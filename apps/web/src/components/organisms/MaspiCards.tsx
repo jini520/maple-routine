@@ -125,7 +125,7 @@ export function MarketItemHead({ itemKey, market }: { readonly itemKey: string; 
       {market === null ? null : (
         <>
           <p className="text-2xl font-bold text-text tabular-nums">{formatMesoUnits(market.price)}</p>
-          <span className={`self-start rounded-full px-2 py-[3px] text-chip font-bold tabular-nums ${TONE_CHIP[toneOf(market.changePct)]}`}>
+          <span className={`self-start rounded-full px-2 py-[3px] text-chip font-semibold tabular-nums ${TONE_CHIP[toneOf(market.changePct)]}`}>
             {`전일 대비 ${formatChangePct(market.changePct)}`}
           </span>
         </>

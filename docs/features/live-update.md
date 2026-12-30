@@ -119,7 +119,7 @@ OTA 부팅 확인은 `boot.ts` 의 `loadGameData()` 가 게임 데이터 사본�
 
 ### 시작하기 전에: 지금 상태부터 본다
 
-메모나 이전 대화에 적힌 버전을 믿지 않는다. 발행할 때마다 아래 세 가지를 직접 확인한다.
+메모나 이전 대화에 적힌 버전을 믿지 않는다. 발행할 때마다 아래 네 가지를 직접 확인한다.
 
 1. 지금 서버에 발행돼 있는 것. 캐시를 피하려고 `t=` 를 붙인다. 두 값이 `null` 이면 아직 서버로 발행된 적이 없다.
    주소는 발행할 트리의 `apps/mobile/app.json` 에 있는 매니페스트 주소의 서버다(아래 `서버와 Worker` 의 주소 표). main 과 develop 은
@@ -133,6 +133,14 @@ OTA 부팅 확인은 `boot.ts` 의 `loadGameData()` 가 게임 데이터 사본�
 2. 스토어에 게시된 버전. iOS 는 `https://itunes.apple.com/lookup?bundleId=com.mapleroutine.app&country=kr`
    의 `version` 이다. `country=kr` 이 없으면 빈 결과가 온다. Android 는 Play 상세 페이지의 버전이다.
 3. 그 스토어 바이너리를 빌드한 커밋. 커밋 메시지가 `chore(release):` 로 시작하는 버전 올림 커밋이다.
+4. develop 에만 있고 main 에 없는 앱 코드. main 에서 발행하면 이것이 빠진다. 발행하기 전에 빠지는 PR 을 사용자에게
+   알린다. 알리지 않으면 사용자는 머지한 것이 모두 나간다고 알고, 빠진 것을 내려고 발행을 한 번 더 하게 된다.
+   첫 명령이 아무것도 내지 않으면 빠지는 것이 없다. 둘째 명령이 그 PR 을 낸다(main 을 받은 `chore/merge-…` 는 뺀다).
+
+   ```bash
+   git diff --stat origin/main origin/develop -- apps/mobile/src packages/core packages/tokens | tail -1
+   git log --merges --first-parent --format=%s origin/main..origin/develop -- apps/mobile/src packages/core packages/tokens
+   ```
 
 ### 발행할 트리를 고른다
 
@@ -146,6 +154,9 @@ OTA 번들은 스토어 바이너리와 지문이 같은 트리에서만 받힌�
   머지한 `patch/x.y.z` 를 main 으로 PR 하고 그 트리에서 발행한다([[ADR-188]] 결정 12).
 - 사용자가 그 변경을 어느 버전에 내기로 했는지 이슈 마일스톤으로 확인한다. 마일스톤이 다음 스토어 버전이면
   OTA 로 내지 않고 develop 으로 보낸다.
+- develop 에 모인 새 버전의 작업을 사용자가 OTA 로 내기로 하면, main 에서 딴 `hotfix/<slug>` 에 develop 을 머지하고 그
+  트리에서 발행한다([[ADR-188]] 결정 6). 그 이슈의 마일스톤은 이 OTA 의 것으로 옮긴다. 발행하기 전에 아래 `준비` 4 로
+  그 트리의 지문이 스토어 바이너리와 같은지 잰다. develop 에 네이티브 변경이 있으면 지문이 달라 이 방법으로 낼 수 없다.
 
 ### 준비
 
@@ -190,10 +201,10 @@ OTA 번들은 스토어 바이너리와 지문이 같은 트리에서만 받힌�
    | `apps/mobile/ios/.xcode.env.local` | ios |
    | `apps/mobile/ios/app.xcodeproj/project.xcworkspace/` · `apps/mobile/ios/app.xcworkspace/xcshareddata/` | ios. 빌드한 체크아웃에 있는 쪽만 둔다 |
 
-   옛 커밋으로 워크트리를 만들어 node_modules 를 새로 깔았다면
+   워크트리를 새로 만들어 node_modules 를 깔았다면 main 에서 딴 hotfix 라도
    `node_modules/@react-native-masked-view/masked-view/android/src/main/AndroidManifest.xml` 도 바이너리를 빌드한 체크아웃에서
    복사한다. 새로 깐 파일에는 `package` 속성이 있고 바이너리를 빌드한 체크아웃의 파일에는 없다. 스토어 바이너리는 속성이 없는
-   쪽으로 빌드됐고, 이 파일 하나로 두 지문이 함께 바뀐다(1.0.12+6 에서 확인).
+   쪽으로 빌드됐고, 이 파일 하나로 두 지문이 함께 바뀐다(1.0.12+6 · 1.1.0+7 에서 확인).
 
    node_modules 는 발행하는 트리에서 저장소 루트의 `pnpm install --frozen-lockfile` 로 깐다. 다른 체크아웃의 node_modules 를
    복제하면 그 체크아웃의 패치(`apps/mobile/patches/`)와 패키지 버전이 함께 따라와, 패치가 고친 네이티브 파일 때문에 그 플랫폼의

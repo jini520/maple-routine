@@ -26,7 +26,7 @@ import {
   type DropPriceEntry,
   type DropPriceGroup,
 } from '@maple-routine/core/features/boss-profit/drop-price-store'
-import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { failWithToast } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { formatMesoShort } from '@maple-routine/core/lib/boss/boss-profit-delta'
 import {
   formatBossProfitPeriodLabel,
@@ -49,6 +49,7 @@ import {
   Text,
 } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
+import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { ErrorState } from '../../components/molecules/ErrorState/ErrorState'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
@@ -59,6 +60,8 @@ import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
+import { SUMMARY_CLASS, SUMMARY_COUNTS_STYLE } from './drop-price-summary'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
@@ -188,6 +191,7 @@ export function DropPriceScreen(): React.JSX.Element {
   const { params } = useRoute<RouteProp<RootStackParamList, 'DropPrice'>>()
   const { status, periodKey: readPeriodKey, groups, load, savePrice, excludePrice } = useDropPriceStore()
   const gradeContext = useMvpGradeContext()
+  const tablet = isTabletLayout(useScreenLayout())
 
   // 화면이 한 번만 만든 지금. 두 번 부르면 기간 경계를 사이에 두고 갈릴 수 있다.
   const [now] = useState(() => new Date())
@@ -247,8 +251,11 @@ export function DropPriceScreen(): React.JSX.Element {
     const characterName = groups.find((group) => group.ocid === target.ocid)?.characterName ?? ''
     const edit = edits.get(index)
 
-    /** 값을 쓰고 자리를 옮긴다. 빈 칸이나 0 이면 쓰지 않고 옮기기만 한다. 0메소는 매긴 것이 아니다. */
-    function move(to: number, next: string, share?: ShareValue, fees?: FeesValue): void {
+    /**
+     * 값을 쓰고 자리를 옮긴다. 빈 칸이나 0 이면 쓰지 않고 옮기기만 한다. 0메소는 매긴 것이 아니다. 쓸 때는 약속을 돌려줘서, 서버가
+     * 받을 때까지 카드가 그 건을 든 채 열려 있다.
+     */
+    function move(to: number, next: string, share?: ShareValue, fees?: FeesValue): void | Promise<void> {
       if (next === '' || mesoValueOf(next) === 0) {
         openPriceCard(items, to, edits)
         return
@@ -256,7 +263,7 @@ export function DropPriceScreen(): React.JSX.Element {
       const meso = mesoValueOf(next)
       const 몫 = share ?? target.defaultShare
       const 다음편집 = new Map(edits).set(index, { meso, share: 몫, fees })
-      void runWrite(() => savePrice(target, meso, 몫, fees), items, to, 다음편집)
+      return runWrite(() => savePrice(target, meso, 몫, fees), items, to, 다음편집)
     }
 
     openInputCard(
@@ -269,7 +276,7 @@ export function DropPriceScreen(): React.JSX.Element {
         onExclude: () => {
           const 다음편집 = new Map(edits)
           다음편집.delete(index)
-          void runWrite(() => excludePrice(target), items, index + 1, 다음편집)
+          return runWrite(() => excludePrice(target), items, index + 1, 다음편집)
         },
         prev:
           index > 0
@@ -280,20 +287,18 @@ export function DropPriceScreen(): React.JSX.Element {
     )
   }
 
-  /** 쓰고 나서 그 자리로. 실패하면 **안 넘어간다**. 넘어가면 못 쓴 건을 지나친다. */
+  /**
+   * 쓰고 나서 그 자리로. 서버가 받지 않으면 알리고 던져서 **안 넘어간다**. 넘어가면 못 쓴 건을 지나친다. 카드는 던진 것을 받아 그 건을
+   * 든 채 남는다.
+   */
   async function runWrite(
     write: () => Promise<void>,
     items: DropPriceEntry[],
     to: number,
     edits: Map<number, PriceEdit>,
   ): Promise<void> {
-    try {
-      await write()
-      openPriceCard(items, to, edits)
-    } catch {
-      // 조용히 삼키면 저장된 줄 알고 화면을 떠난다(예외 원문 대신 토스트).
-      useToastStore.getState().showError('가격을 저장하지 못했습니다')
-    }
+    await failWithToast(write, '가격을 저장하지 못했습니다')
+    openPriceCard(items, to, edits)
   }
 
   return (
@@ -348,7 +353,7 @@ export function DropPriceScreen(): React.JSX.Element {
             />
           ) : (
             <>
-              <View testID="drop-price-summary" className="gap-2 rounded-[14px] bg-surface p-3">
+              <View testID="drop-price-summary" className={tablet ? SUMMARY_CLASS.tablet : SUMMARY_CLASS.phone}>
                 <Text className="text-11 font-bold text-text-muted">
                   {cycle === 'weekly' ? '이 주' : '이 달'} 아이템 수입
                 </Text>
@@ -366,7 +371,7 @@ export function DropPriceScreen(): React.JSX.Element {
                 </View>
                 {/* 입력은 가격을 **입력한** 것만 센다. 기록 안함은 값을 매기지 않기로 한 결정이고,
                     스킵은 아무것도 저장하지 않아 미입력에 머무른다. */}
-                <View className="flex-row gap-1.5">
+                <View className="flex-row gap-1.5" style={tablet ? SUMMARY_COUNTS_STYLE : undefined}>
                   <SummaryCount testID="drop-price-count-entered" label="입력" count={entered} tone="text-text" />
                   <SummaryCount testID="drop-price-count-unpriced" label="미입력" count={unpriced} tone="text-primary-ink" />
                   <SummaryCount testID="drop-price-count-excluded" label="기록 안함" count={excluded} tone="text-text-disabled" />
@@ -413,9 +418,11 @@ export function DropPriceScreen(): React.JSX.Element {
                     </Text>
                   </View>
                   <View className="gap-1.5 px-3 pb-3">
-                    {group.entries.map((entry) => (
-                      <EntryRow key={entry.id} entry={entry} onSelect={() => openPriceCard([entry], 0)} />
-                    ))}
+                    <ColumnGrid columns={tablet ? 2 : 1} testID="drop-price-entries">
+                      {group.entries.map((entry) => (
+                        <EntryRow key={entry.id} entry={entry} onSelect={() => openPriceCard([entry], 0)} />
+                      ))}
+                    </ColumnGrid>
                   </View>
                 </View>
               ))}

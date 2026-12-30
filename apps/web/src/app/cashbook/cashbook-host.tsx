@@ -1,13 +1,11 @@
 'use client'
 
 import { loadSheetAccounts, type SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
-import { dayColumnsOf } from '@maple-routine/core/features/cashbook/day-rows'
 import { useLedgerDays } from '@maple-routine/core/features/cashbook/ledger-query'
 import { apiWindowRange, monthWindow } from '@maple-routine/core/features/cashbook/range'
 import { loadMesoRate } from '@maple-routine/core/features/cashbook/meso-rate'
 import { removeManualRecord, saveIncomeRecord, saveIncomeRecords, saveRecordEdit, saveSpendRecord } from '@maple-routine/core/features/cashbook/record-actions'
 import {
-  dayTotalsOf,
   exchangeSpendViewOf,
   loadFragmentStorage,
   loadHexaOwnerOf,
@@ -21,7 +19,6 @@ import {
   loadLastHunts,
   loadLastPointRate,
   loadTypedMesoRates,
-  loadTrackedCharacters,
   nextLastBossIncomeTransfers,
   nextLastEpicDungeonRewards,
   nextLastHunts,
@@ -34,6 +31,7 @@ import {
   type SpendDraft,
   type SpendSheetState,
 } from '@maple-routine/core/features/cashbook/records'
+import { useTrackedCharacters } from '@maple-routine/core/features/cashbook/use-tracked-characters'
 import { loadRememberedLevels } from '@maple-routine/core/features/cashbook/remembered-levels'
 import { useCashbookPeriod } from '@maple-routine/core/features/cashbook/use-cashbook-period'
 import { useMonthDays } from '@maple-routine/core/features/cashbook/use-month-days'
@@ -41,43 +39,34 @@ import { loadWeekCrystalMeso } from '@maple-routine/core/features/cashbook/week-
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { LedgerDataProvider } from '@maple-routine/core/features/ledger/LedgerDataProvider'
 import { useLedgerData } from '@maple-routine/core/features/ledger/useLedgerData'
+import { useLedgerRecords } from '@maple-routine/core/features/ledger/useLedgerRecords'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
-import { WEEKDAY_LABELS_RESET, formatDayLabel, monthIncomeMax, monthKeyOf, periodTotals } from '@maple-routine/core/lib/calendar'
-import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
+import { useRecordGroupReceived } from '@maple-routine/core/features/server-sync/scope'
+import { monthKeyOf, type CalendarAmounts } from '@maple-routine/core/lib/calendar'
+import { weeksOfMonth } from '@maple-routine/core/lib/record-scope'
 import type { HexaStorageChecks } from '@maple-routine/core/storage/hexa-storage-checks'
 import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-boss-income-transfers'
 import type { LastEpicDungeonRewards } from '@maple-routine/core/storage/last-epic-dungeon-rewards'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
 import type { TypedMesoRates } from '@maple-routine/core/storage/typed-meso-rates'
-import { ShoppingCart } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
-import { ProfitIcon } from '../../components/atoms/icons'
-import { AddMenu, type AddMenuItem } from '../../components/organisms/AddMenu'
-import { CalendarGrid } from '../../components/organisms/CalendarGrid'
-import type { CashbookCharacter } from '../../components/organisms/CashbookFields'
 import { CashbookModal, isWebIncomeKey, isWebSpendRecord, type CashbookEditing } from '../../components/organisms/CashbookModal'
 import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryModal'
 import { EnhancementCorrectionModal } from '../../components/organisms/EnhancementCorrectionModal'
-import { LedgerDayColumns } from '../../components/organisms/LedgerDayColumns'
-import { PeriodSummary } from '../../components/organisms/PeriodSummary'
 import { SpeedDial } from '../../components/organisms/SpeedDial'
-import { CashbookBody } from '../../components/templates/CashbookBody'
 import { clearTradeHandoff, peekTradeHandoff } from '../../features/cashbook/trade-handoff'
 import { useInventoryWindowStore } from '../../features/inventory/window-store'
+import { useFrame } from '../../frame/use-frame'
+import { useBackClosesWindow } from '../../navigation/phone-pages'
 import { LedgerLoading } from '../ledger-loading'
+import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
+import { CashbookView, RECORD_ITEMS } from './cashbook-view'
 
 const NO_RECORDS: readonly DayRecord[] = []
-/** 빈 열 안내의 둘째 줄. 웹은 머리 줄의 버튼이 기록을 더하는 곳이다. 떠 있는 ＋ 는 머리 줄이 안 보일 때만 선다 */
-const EMPTY_HINT = '‘＋ 기록 추가’ 를 눌러 적어 보세요'
-
-/** 기록 추가 메뉴. 앱의 떠 있는 ＋ 와 같은 두 항목이다 */
-const RECORD_ITEMS: readonly AddMenuItem<'income' | 'spend'>[] = [
-  { key: 'income', label: '수입', description: '사냥 · 아이템 판매 등을 기록', icon: ProfitIcon },
-  { key: 'spend', label: '지출', description: '컨텐츠 · 아이템 구매 등을 기록', icon: ShoppingCart },
-]
+const NO_AMOUNTS: CalendarAmounts = {}
 
 /**
  * 고치는 창이 여는 기록. 수입으로 저장된 메소마켓 환전은 그 기록을 적은 지출 폼으로 열도록 지출 모양으로 바꾼다. 앱의 시트와 같은 규칙이다.
@@ -100,8 +89,8 @@ function recordDateKeyOf(entry: ManualDayRecord): string {
 }
 
 /** 주간 보스 수입 이전의 체크가 부르는 그 주 결정석 몫. 모듈에 두어야 폼의 조회가 렌더마다 다시 돌지 않는다 */
-function loadWeekCrystal(ocid: string, dateKey: string): Promise<number> {
-  return loadWeekCrystalMeso(ocid, dateKey, new Date())
+function loadWeekCrystal(ocid: string, dateKey: string, onWait: () => void): Promise<number> {
+  return loadWeekCrystalMeso(ocid, dateKey, new Date(), onWait)
 }
 
 /** 열린 기록 창. 새 기록은 수입 · 지출 가운데 무엇인지, 고치기는 그 기록이다 */
@@ -116,8 +105,12 @@ function CashbookContent() {
   // `now` 는 렌더당 한 번 만든다. 두 번 만들면 기간 경계를 사이에 두고 오늘과 기간 이름이 서로 다른 기간을 가리킬 수 있다.
   const now = new Date()
   const period = useCashbookPeriod(now)
-  const { isWeekly, selectedDateKey, todayDateKey, todayMonthKey, weeks, heatMonthKey, heatWeeks } = period
+  const { selectedDateKey, todayDateKey, todayMonthKey, heatMonthKey } = period
   const ledger = useLedgerData()
+  // 새로 로그인한 브라우저는 보는 달의 기록을 여기서 받는다. 받기 전에는 금액 · 목록을 그리지 않는다.
+  const records = useLedgerRecords({ weeks: weeksOfMonth(heatMonthKey), whole: ['cashbook'] })
+  // 창은 달이 아니라 가계부 묶음을 본다. 창을 연 채 받지 않은 달로 옮겨도 닫히지 않는다.
+  const canEnter = useRecordGroupReceived('cashbook')
   const fetchedAt = useRealtimeFetchedAt()
   /** 펼친 줄. 한 번에 하나다. 줄의 신원이 날짜를 안 들어 날 · 기간을 바꿀 때 접는다 */
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
@@ -129,9 +122,11 @@ function CashbookContent() {
   const [recordWindow, setRecordWindow] = useState<RecordWindow | null>(() =>
     arrival?.kind === 'entry' && canOpenOnWeb(arrival.entry) ? { kind: 'edit', entry: arrival.entry } : null,
   )
+  // 받는 중이라 창이 아직 서지 않은 동안은 뒤로 가기가 페이지를 떠난다.
+  useBackClosesWindow(recordWindow !== null && canEnter, useFrame() === 'phone', () => setRecordWindow(null))
   const [priceDrop, setPriceDrop] = useState(() => (arrival?.kind === 'drop' ? arrival : null))
   /** 창의 캐릭터 고르개 · 메이플 ID 보기 · 메포 시세 기본값. 들어올 때 한 번 읽는다. 추적 목록이 창을 여는 사이에 바뀌지 않는다 */
-  const [characters, setCharacters] = useState<readonly CashbookCharacter[]>([])
+  const characters = useTrackedCharacters()
   const [accounts, setAccounts] = useState<readonly SheetAccount[]>([])
   const [lastPointRate, setLastPointRate] = useState<number | null>(null)
   /** 캐릭터별 마지막 사냥. 저장한 사냥이 다음 새 사냥의 기본값이라 저장할 때 다시 읽지 않고 저장과 같은 규칙으로 든다 */
@@ -156,7 +151,6 @@ function CashbookContent() {
   }, [])
 
   useEffect(() => {
-    void loadTrackedCharacters().then(setCharacters)
     void loadSheetAccounts().then(setAccounts, () => undefined)
     void loadLastPointRate().then(setLastPointRate)
     void loadLastHunts().then(setLastHunts)
@@ -201,10 +195,9 @@ function CashbookContent() {
   const cachedDayRecords = monthDays.recordsOn(selectedDateKey)
   const outsideDayRecords = selectedInWindow || outsideDay.days === null ? null : (outsideDay.days[selectedDateKey] ?? NO_RECORDS)
   // 아직 안 읽은 날과 읽었더니 없는 날은 다르다. 안 가르면 들어오자마자 빈 열이 한 번 번쩍인다.
-  const dayLoading = cachedDayRecords === null && outsideDayRecords === null
+  const dayLoading = records.state !== 'ready' || (cachedDayRecords === null && outsideDayRecords === null)
   const dayRecords = cachedDayRecords ?? outsideDayRecords ?? NO_RECORDS
-  const amounts = monthDays.amounts
-  const sums = periodTotals(weeks, amounts)
+  const amounts = records.state === 'ready' ? monthDays.amounts : NO_AMOUNTS
 
   function selectDate(dateKey: string): void {
     setExpandedKey(null)
@@ -223,67 +216,38 @@ function CashbookContent() {
 
   return (
     <>
-      <CashbookBody
+      <StatusStripsHost page="cashbook" />
+      <CashbookView
         faq={faq}
-        caption={formatFetchedAt(fetchedAt)}
-        actions={
-          <span ref={addRef} className="flex">
-            <AddMenu label="기록 추가" triggerLabel="기록 추가" items={RECORD_ITEMS} onSelect={(kind) => setRecordWindow({ kind })} />
-          </span>
-        }
-        head={{
-          view: isWeekly ? 'weekly' : 'monthly',
-          onSelectView: (view) => (view === 'weekly' ? period.showWeekly() : period.showMonthly()),
-          period: {
-            primary: period.label.primary,
-            secondary: period.label.secondary,
-            year: period.year,
-            prev: { label: isWeekly ? '이전 주' : '이전 달', disabled: period.isEarliest, onClick: () => movePeriod(-1) },
-            next: { label: isWeekly ? '다음 주' : '다음 달', disabled: period.isLatest, onClick: () => movePeriod(1) },
-            jumpForward: { label: isWeekly ? '이번 주로 이동' : '이번 달로 이동', disabled: period.isLatest, onClick: goToToday },
-          },
+        fetchedAt={fetchedAt}
+        period={period}
+        amounts={amounts}
+        dayRecords={dayLoading ? null : dayRecords}
+        expandedKey={expandedKey}
+        onRetry={records.state === 'failed' ? records.retry : undefined}
+        addRef={addRef}
+        onAdd={(kind) => setRecordWindow({ kind })}
+        onMovePeriod={movePeriod}
+        onToday={goToToday}
+        onSelectDate={selectDate}
+        onToggleRow={(key) => setExpandedKey((current) => (current === key ? null : key))}
+        onOpenRecord={(entry) => {
+          if (canOpenOnWeb(entry)) setRecordWindow({ kind: 'edit', entry })
         }}
-        summary={<PeriodSummary incomeMeso={sums.incomeMeso} expenseMeso={sums.expenseMeso} />}
-        calendar={
-          <CalendarGrid
-            weeks={weeks}
-            selectedDateKey={selectedDateKey}
-            todayDateKey={todayDateKey}
-            amounts={amounts}
-            weekdayLabels={isWeekly ? WEEKDAY_LABELS_RESET : undefined}
-            // 열지도 기준은 그 달 격자(`heatWeeks`)다. 주간이 받은 이레로 내면 아무것도 안 한 주도 한 칸이 새까매진다.
-            incomeMax={monthIncomeMax(heatWeeks, amounts)}
-            earliestDateKey={period.earliestDateKey}
-            onSelectDate={selectDate}
-          />
-        }
-        day={
-          dayLoading ? null : (
-            <LedgerDayColumns
-              label={formatDayLabel(selectedDateKey)}
-              columns={dayColumnsOf(dayRecords)}
-              totals={dayTotalsOf(dayRecords)}
-              expandedKey={expandedKey}
-              emptyHint={EMPTY_HINT}
-              onToggle={(key) => setExpandedKey((current) => (current === key ? null : key))}
-              onOpenRecord={(entry) => {
-                if (canOpenOnWeb(entry)) setRecordWindow({ kind: 'edit', entry })
-              }}
-              canOpenRecord={canOpenOnWeb}
-              onOpenEnhancedItem={setCorrectingItem}
-            />
-          )
-        }
+        canOpenRecord={canOpenOnWeb}
+        onOpenEnhancedItem={setCorrectingItem}
       />
-      <SpeedDial
-        label="기록 추가"
-        items={RECORD_ITEMS}
-        watch={addRef}
-        onSelect={(kind) => setRecordWindow({ kind })}
-        // 같은 오른쪽 아래에 떠 있는 인벤토리 가방 단추가 ＋ 를 가리지 않게 위로 비킨다.
-        onShownChange={useInventoryWindowStore.getState().setRaised}
-      />
-      {recordWindow === null ? null : (
+      {records.state === 'failed' ? null : (
+        <SpeedDial
+          label="기록 추가"
+          items={RECORD_ITEMS}
+          watch={addRef}
+          onSelect={(kind) => setRecordWindow({ kind })}
+          // 같은 오른쪽 아래에 떠 있는 인벤토리 가방 단추가 ＋ 를 가리지 않게 위로 비킨다.
+          onShownChange={useInventoryWindowStore.getState().setRaised}
+        />
+      )}
+      {recordWindow === null || !canEnter ? null : (
         <CashbookModal
           kind={recordWindow.kind === 'edit' ? editingOf(recordWindow.entry).kind : recordWindow.kind}
           editing={recordWindow.kind === 'edit' ? editingOf(recordWindow.entry) : undefined}
@@ -319,7 +283,8 @@ function CashbookContent() {
           onSaveMany={saveIncomeRecords}
           onSaveSpend={recordWindow.kind === 'edit' ? (draft: SpendDraft) => saveRecordEdit(recordWindow.entry, draft) : saveSpend}
           onDelete={recordWindow.kind === 'edit' ? () => removeManualRecord(recordWindow.entry) : undefined}
-          onClose={() => setRecordWindow(null)}
+          // 저장하는 동안 닫고 다른 창을 열었으면, 끝난 저장이 새 창을 닫지 않는다.
+          onClose={() => setRecordWindow((current) => (current === recordWindow ? null : current))}
         />
       )}
       {priceDrop === null ? null : <DropPriceEntryModal drop={priceDrop.drop} characterName={priceDrop.characterName} onClose={() => setPriceDrop(null)} />}

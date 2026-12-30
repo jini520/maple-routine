@@ -30,7 +30,7 @@
 | `navigation/PageVisitBoundary.tsx` | 탭 페이지를 떠나면 그 화면을 새로 마운트하는 감싸개 |
 | `navigation/layer-swipe.ts` | 가장자리 스와이프로 닫히기 시작한 층. `LayerStack` 이 적고, 바가 그 아래 층의 페이지를 그린다(`barPagesOf`) |
 | `navigation/push-screen-options.ts` | `PUSH_SCREEN_OPTIONS`(하위 페이지) · `LAYER_SCREEN_OPTIONS`(바 행의 층). 두 스택이 같은 전환과 제스처를 쓰게 하는 상수. 안드로이드의 층만 움직임 없이 바뀐다 |
-| `navigation/routes.ts` | `ROUTE_TABLE`, `INITIAL_TAB_ROUTE`, `LAYER_STACK_ID`. 라우트 이름 타입은 `navigation/route-names.ts` 에서 다시 내보낸다 |
+| `navigation/routes.ts` | `ROUTE_TABLE`, `INITIAL_TAB_ROUTE`, `LAYER_STACK_ID`. 줄마다 그 화면의 종류(`screenKind`. 기록을 적는 화면 `record` · 보기만 하는 화면 `view` · 기록과 상관없는 화면 `other` · 앱을 열기 전의 화면 `entry`)가 있고, `screenKindOfRoute` 가 화면 이름으로 찾는다. `AppNavigation` 이 서 있는 화면의 종류를 `features/screen-kind/kind.ts` 에 넣는다([[ADR-575]] 결정 1). 라우트 이름 타입은 `navigation/route-names.ts` 에서 다시 내보낸다 |
 | `navigation/page-from-layer-state.ts` | `LayerStack` 상태에서 지금 페이지를 읽는다 |
 | `navigation/tab-navigate.ts` | 페이지 이름을 두 단계로 중첩된 이동 인자로 바꾼다 |
 | `navigation/scroll-to-top.ts` | 라우트 이름별 맨 위 스크롤 함수 표 |
@@ -139,7 +139,8 @@ RootStack
 | 컨테이너 밖에서 이동(알림 탭) | `AppNavigation` 의 `navigationRef`. 목적지가 화면 목록에 생긴 뒤에 push 한다 |
 
 하위 페이지를 더할 때 고칠 곳은 `routes.ts` 의 `ROUTE_TABLE` 한 줄과 `RootNavigator.tsx` 의 `STACK_SCREENS` 한
-줄이다. `STACK_SCREENS` 가 `Record<StackRouteName, …>` 이어서 하나만 고치면 컴파일이 안 된다.
+줄이다. `STACK_SCREENS` 가 `Record<StackRouteName, …>` 이어서 하나만 고치면 컴파일이 안 된다. `ROUTE_TABLE` 의 줄은 화면의 종류
+(`screenKind`)를 꼭 적어야 한다. 종류에 따라 서버에서 받는 때가 달라서([[ADR-575]]), 빠뜨린 화면이 없게 필수 칸으로 두었다.
 
 ### 페이지를 떠나면
 
@@ -217,7 +218,9 @@ iOS 는 누르면 알약이 누른 칸으로 바로 가고, 하위가 있는 그
 ### 주소
 
 웹 페이지의 주소는 앱 경로 표(`navigation/routes.ts` 의 `ROUTE_TABLE`)의 `path` 와 같다. 같은 화면을 앱과 웹이 같은 이름으로 부르게
-하려는 것이다. 앱 경로 표에 없는 웹 주소는 비로그인 홈 `/` 와 넥슨 로그인에서 돌아오는 `/auth/nexon` 둘이다. 페이지는 정적 HTML 로 구워 내보낸다([[ADR-307]] 결정 2).
+하려는 것이다. 앱 경로 표에 없는 웹 주소는 비로그인 홈 `/` 와 넥슨 로그인에서 돌아오는 `/auth/nexon` 둘이다. 웹 페이지의 종류는
+주소 표 `apps/web/src/navigation/screen-kinds.ts` 의 `SCREEN_KINDS` 에 있고, 웹 셸(`web-shell.tsx`)이 지금 주소의 종류를 넣는다. 루트의
+`__tests__/web-routes.test.ts` 가 페이지마다 종류가 있고 앱 경로 표의 같은 주소와 같은지 본다([[ADR-575]] 결정 1). 페이지는 정적 HTML 로 구워 내보낸다([[ADR-307]] 결정 2).
 
 | 묶음 | 1차 칸이 가는 주소 | 2차 칸 |
 |---|---|---|
@@ -228,7 +231,7 @@ iOS 는 누르면 알약이 누른 칸으로 바로 가고, 하위가 있는 그
 | 더보기 | `/settings` | 없음 |
 
 묶음 이름은 앱 하단바(`BAR_GROUPS`)와 같고, 2차 칸 이름은 today 의 빠른 이동(`QUICK_LINK_NAMES`)과 같다. 2차 칸이 앱 하단바의 하위 행과
-다른 곳은 넷이다. 인벤토리는 페이지가 아니라 떠 있는 창이라 칸이 없고 오른쪽 아래에 떠 있는 가방 단추가 창을 열며
+다른 곳은 넷이다. 인벤토리는 주소가 없는 창(좁은 폭은 보던 페이지 대신 여는 페이지)이라 칸이 없고 오른쪽 아래에 떠 있는 가방 단추가 창을 열며
 ([[ADR-422]] 결정 1 · [[ADR-335]] 결정 36), 거래 내역은 가계부 아래가 아니라 따로 페이지라 칸이 있다([[ADR-411]] 결정 1). 유틸리티 도구는 앱에서 도구 목록
 안의 하위 화면이지만 웹은 2차 칸으로 오간다. 보스 관리도 앱에서 보스 탭의 하위 화면이지만 웹은 2차 칸의 페이지다([[ADR-364]] 결정 1).
 
@@ -267,14 +270,14 @@ iOS 는 누르면 알약이 누른 칸으로 바로 가고, 하위가 있는 그
   누르면 갈 테마를 보인다. 누르면 지금 테마의 반대를 걸고, 설정의 테마 창처럼 이 브라우저에 남긴다(`design-system.md` 의 웹 테마).
 - 설정 단추는 더보기 제목 줄과 같은 톱니이고 설정 페이지(`/settings/app`)로 간다. 비로그인에게는 없다. 설정은 로그인해야 여는
   페이지이기 때문이다. 얼굴은 보던 페이지 위에 캐릭터 관리 창을 연다(`features/inventory.md` 의 `## 웹`).
-- 인벤토리 창은 상단 바가 아니라 오른쪽 아래에 떠 있는 가방 단추가 연다(`features/inventory.md` 의 `## 웹`).
+- 인벤토리는 상단 바가 아니라 오른쪽 아래에 떠 있는 가방 단추가 연다. 떠 있는 창이고, 좁은 폭에서는 본문 대신 여는 페이지다
+  (`features/inventory.md` 의 `## 웹`).
 - 저장된 로그인을 읽기 전에는 오른쪽 단추 자리를 모두 비운다. 로그인한 사람에게 `로그인` 단추가 잠깐 보이지 않게 하려는 것이다.
   다크 모드 단추만 먼저 세우면 읽은 뒤 단추가 붙으며 옆으로 밀린다.
 
 ### 폭 구간마다의 상단 바
 
-위 표는 넓은 폭(1024 이상)이다. 틀의 폭 구간은 `design-system.md` 의 페이지 틀에 있고, 구간 스위치 `FRAME_RESPONSIVE` 가 꺼져 있는 동안은
-늘 넓은 폭이다([[ADR-335]] 결정 37).
+위 표는 넓은 폭(1024 이상)이다. 틀의 폭 구간은 `design-system.md` 의 페이지 틀에 있다([[ADR-335]] 결정 37).
 
 | 구간 | 줄 | 1차 메뉴 | 2차 메뉴 |
 |---|---|---|---|

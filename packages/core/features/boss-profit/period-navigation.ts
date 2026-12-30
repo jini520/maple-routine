@@ -1,16 +1,28 @@
 /**
  * 기간 네비게이션이 기대는 물음. **이전·다음 기간이 어디인가**와 **더 뒤로 갈 수 있나**.
  *
- * 조회는 여기 없다. 창 동기화(`features/schedule-window`)가 진입할 때 창 안 기간을 다 채우므로
- * 이 파일이 API 를 부를 일이 사라졌다.
+ * 넥슨 조회는 여기 없다. 창 동기화(`features/schedule-window`)가 진입할 때 창 안 기간을 다 채운다.
+ *
+ * 서버의 기록을 일부만 받은 기기는 받지 않은 기간을 서버의 요약(`server-sync/record-summary.ts`)에서 찾는다. 요약을 모르면 바로 옆
+ * 기간이다. 가지 못하게 막으면 지난 기록을 여는 방법이 없다.
  */
 
-import { getCurrentBossProfitPeriod } from '../../lib/boss/boss-profit-period'
+import { getAdjacentPeriodKey, getCurrentBossProfitPeriod } from '../../lib/boss/boss-profit-period'
+import { periodKeyOfCode } from '../../lib/boss/period-code'
 import { resetWeekStartOf } from '../../lib/calendar'
+import { isDateReceived, weeksOfPeriod } from '../../lib/record-scope'
+import type { SyncSummary } from '../../server/sync'
 import { findAdjacentPeriodKeyWithRecords, getMonthlyDefeatDates } from '../../storage/boss-profit'
 import { getStartWeekKey } from '../../storage/data-start-date'
+import { getServerSyncScope } from '../../storage/server-sync-scope'
 import type { BossCycle } from '../../types'
+import { loadHiddenMapleIds } from '../maple-id/inactive'
+import { nexonIdHashOf } from '../server-sync/push-records'
+import { askRecordSummary, cachedRecordSummary } from '../server-sync/record-summary'
 import { withSqliteFallback } from './sqlite-guards'
+
+/** 서버의 요약을 보는 방법. `ask` 는 받아 둔 것이 없으면 서버를 기다리고, `cached` 는 받아 둔 것만 본다. */
+export type SummarySource = 'ask' | 'cached'
 
 /**
  * 이전 기간. **기록이 있는 가장 가까운 기간**이고 없으면 `null`(안 움직인다).
@@ -28,18 +40,54 @@ export async function resolvePreviousPeriodKey(
   tab: BossCycle,
   periodKey: string,
   ocids: string[],
+  source: SummarySource = 'ask',
 ): Promise<string | null> {
   const startWeekKey = await readStartWeekKey()
+  const unreceived = await unreceivedPeriodKeys(tab, startWeekKey, source)
+  if (unreceived === null) {
+    const beside = getAdjacentPeriodKey(tab, periodKey, 'prev')
+    return isShownPeriod(beside, startWeekKey) ? beside : null
+  }
   const [byRecords, byMonthlyKill] = await Promise.all([
     withSqliteFallback(findAdjacentPeriodKeyWithRecords(ocids, tab, periodKey, 'prev', startWeekKey), null),
     monthlyKillWeeks(tab, ocids, startWeekKey),
   ])
-  const earlier = byMonthlyKill.filter((week) => week < periodKey)
-  const nearest = earlier.length === 0 ? null : earlier.reduce((a, b) => (a > b ? a : b))
-  if (byRecords === null || nearest === null) {
-    return byRecords ?? nearest
-  }
-  return byRecords > nearest ? byRecords : nearest
+  const earlier = [...byMonthlyKill, ...unreceived].filter((key) => key < periodKey)
+  if (byRecords !== null) earlier.push(byRecords)
+  return earlier.sort().at(-1) ?? null
+}
+
+/**
+ * 서버에 기록이 있고 이 기기는 받지 않은 기간. 주간 탭이면 월간 처치가 선 주도 든다. 전부 받은 기기면 빈 목록이고, 요약을 모르면
+ * `null` 이다.
+ *
+ * 받은 주의 기간은 뺀다. 이 기기가 지웠는데 아직 올리지 않은 기록이 요약에는 남아 있다.
+ */
+async function unreceivedPeriodKeys(
+  tab: BossCycle,
+  startWeekKey: string | null,
+  source: SummarySource,
+): Promise<string[] | null> {
+  const scope = await getServerSyncScope().catch(() => null)
+  if (scope === null) return []
+  const summary: SyncSummary | null = source === 'ask' ? await askRecordSummary() : cachedRecordSummary()
+  if (summary === null) return null
+
+  // 서버는 이 기기가 어느 메이플 ID 의 기록을 숨기는지 모른다.
+  const hidden = new Set([...(await loadHiddenMapleIds()).mapleIds].map(nexonIdHashOf))
+  const keys = Object.entries(summary.periods)
+    .filter(([mapleIdHash]) => !hidden.has(mapleIdHash))
+    .flatMap(([, { codes, monthlyClearedDates }]) => [
+      ...codes.flatMap((code) => periodKeyOfCode(code) ?? []),
+      ...(tab === 'weekly' ? monthlyClearedDates.map(resetWeekStartOf) : []),
+    ])
+    .filter((key) => isShownPeriod(key, startWeekKey) && weeksOfPeriod(key).some((week) => !isDateReceived(scope, week)))
+  return tab === 'weekly' ? keys.filter((key) => key.length > 'YYYY-MM'.length) : keys.map((key) => key.slice(0, 'YYYY-MM'.length))
+}
+
+/** 시작 주 목요일 앞의 기간인지 본다. 월간은 그 목요일이 든 달부터 보인다. */
+function isShownPeriod(periodKey: string, startWeekKey: string | null): boolean {
+  return startWeekKey === null || periodKey >= startWeekKey.slice(0, periodKey.length)
 }
 
 /**
@@ -76,36 +124,34 @@ export async function resolveNextPeriodKey(
   periodKey: string,
   ocids: string[],
   now: Date,
+  source: SummarySource = 'ask',
 ): Promise<string | null> {
   const current = getCurrentBossProfitPeriod(tab, now).periodKey
   if (periodKey >= current) {
     return null
   }
   const startWeekKey = await readStartWeekKey()
+  const unreceived = await unreceivedPeriodKeys(tab, startWeekKey, source)
+  if (unreceived === null) return getAdjacentPeriodKey(tab, periodKey, 'next')
   const [byRecords, byMonthlyKill] = await Promise.all([
     withSqliteFallback(findAdjacentPeriodKeyWithRecords(ocids, tab, periodKey, 'next', startWeekKey), null),
     monthlyKillWeeks(tab, ocids, startWeekKey),
   ])
-  const later = byMonthlyKill.filter((week) => week > periodKey)
-  const nearest = later.length === 0 ? null : later.reduce((a, b) => (a < b ? a : b))
-  const found =
-    byRecords === null || nearest === null
-      ? (byRecords ?? nearest)
-      : byRecords < nearest
-        ? byRecords
-        : nearest
+  const later = [...byMonthlyKill, ...unreceived].filter((key) => key > periodKey)
+  if (byRecords !== null) later.push(byRecords)
+  const found = later.sort()[0]
   // 찾은 것이 지금보다 뒤일 수는 없지만, 값이 그렇게 오더라도 지금에서 멈춘다.
-  return found === null || found > current ? current : found
+  return found === undefined || found > current ? current : found
 }
 
 /**
  * 이전 화살표가 사는가. `resolvePreviousPeriodKey` 와 **같은 판정**이라 눌렀는데 안 움직이는
- * 일이 없다.
+ * 일이 없다. 서버를 기다리지 않아, 일부만 받은 기기가 요약을 받기 전에는 살아 있다. today 도 이 판정이 든 스냅샷을 그린다.
  */
 export async function canReachPreviousPeriod(
   tab: BossCycle,
   periodKey: string,
   ocids: string[],
 ): Promise<boolean> {
-  return (await resolvePreviousPeriodKey(tab, periodKey, ocids)) !== null
+  return (await resolvePreviousPeriodKey(tab, periodKey, ocids, 'cached')) !== null
 }

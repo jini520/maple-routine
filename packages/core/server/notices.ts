@@ -12,6 +12,7 @@
  */
 import { isNoticeKind, type Notice, type NoticeBlock, type NoticeKind, type NoticeLookup } from '../types/notice'
 import { API_BASE_URL } from './base-url'
+import { whenAdmitted } from './admission'
 
 /**
  * 얼마나 기다리나. **짧게 잡는다.**
@@ -116,6 +117,7 @@ export async function fetchNotices(
   limit = 20,
   kinds: readonly NoticeKind[] = [],
 ): Promise<Notice[] | null> {
+  await whenAdmitted()
   const query = kinds.length === 0 ? '' : `&kind=${kinds.join(',')}`
   const response = await getJson(`/notices?limit=${limit}${query}`)
   if (response === null || !('body' in response)) return null
@@ -139,6 +141,8 @@ export async function fetchNotices(
  *
  * **404 만 없다는 답이다.** 200 인데 계약을 어긴 본문은 실패로 읽는다. 없다로 읽으면 사본에서 멀쩡한
  * 공지가 빠진다.
+ *
+ * **서버가 들이기를 기다리지 않는다.** 공지 알림으로 열면 다른 요청을 멈춘 채 이 공지부터 보인다.
  */
 export async function fetchNotice(id: string): Promise<NoticeLookup> {
   // 인코딩을 안 하면 공백이나 슬래시가 든 id 가 주소를 깬다.

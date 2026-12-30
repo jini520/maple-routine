@@ -27,13 +27,14 @@ export function EtcForm(props: SpendFormProps): React.JSX.Element {
   const editing = props.editing !== undefined
   const form = useEtcSpendForm(props.editing, { lastPointRate: props.lastPointRate, dateKey: props.dateKey })
   const { owner, setOwner, name, setName, currency, setCurrency, typedText, setTypedText, rateText, setRateText, rate } = form
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
 
   useSaveSlot(props.setSave, {
     showSave: true,
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => void submit(form.draft),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })

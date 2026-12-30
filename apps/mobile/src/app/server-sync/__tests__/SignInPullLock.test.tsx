@@ -1,4 +1,4 @@
-import { fireEvent } from '@testing-library/react-native'
+import { act, fireEvent } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import {
@@ -18,40 +18,24 @@ describe('SignInPullLock', () => {
     expect(view.queryByTestId('sign-in-pull-lock')).toBeNull()
   })
 
-  // 넥슨에서 돌아오면 바로 선다. 무엇을 받을지 세기 전이라 막대는 비고 건수는 적지 않는다.
-  it('넥슨 로그인을 확인하는 동안 첫 줄이 돌고 기록 묶음 넷은 대기이며 막대는 0% 다', async () => {
+  // 받는 양이 한 번의 응답에 들어 건수와 막대를 보일 시간이 없다.
+  it('넥슨 로그인을 확인하는 동안 첫 줄이 돌고 받기는 대기이며, 받기를 시작하면 받기 줄이 돈다. 건수와 막대는 없다', async () => {
     beginSignInPull('nexon')
-
     const view = await renderOverlay(<SignInPullLock />)
 
     expect(view.getByText('기록을 받고 있어요')).toBeTruthy()
     expect(view.getByText('다 받으면 앱이 열려요')).toBeTruthy()
-    expect(view.getByTestId('sign-in-pull-step-0-run')).toBeTruthy()
     expect(view.getByText('넥슨 로그인 확인')).toBeTruthy()
-    expect(view.getAllByText('대기')).toHaveLength(4)
-    expect(view.getByText('0%')).toBeTruthy()
-    expect(view.queryByText(/건$/)).toBeNull()
-    expect(view.queryByLabelText('닫기')).toBeNull()
-  })
+    expect(view.getByTestId('sign-in-pull-step-0-run')).toBeTruthy()
+    expect(view.getByTestId('sign-in-pull-step-1-wait')).toBeTruthy()
 
-  it('받는 동안 묶음마다 받은 줄과 전체 줄, 막대 아래에 네 묶음을 더한 건수와 퍼센트를 보인다', async () => {
-    beginSignInPull('key')
-    signInPullReporter.page({
-      delivered: { trackedCharacters: 86, bossProfitEntries: 612, cashbookEntries: 214 },
-      remaining: { trackedCharacters: 86, bossProfitEntries: 612, cashbookEntries: 388, enhancementTotals: 226 },
-    })
+    await act(async () => signInPullReporter.pulling())
 
-    const view = await renderOverlay(<SignInPullLock />)
-
-    expect(view.getByText('API 키 확인')).toBeTruthy()
     expect(view.getByTestId('sign-in-pull-step-0-done')).toBeTruthy()
-    expect(view.getByText('86건')).toBeTruthy()
-    expect(view.getByText('612건')).toBeTruthy()
-    expect(view.getByTestId('sign-in-pull-step-3-run')).toBeTruthy()
-    expect(view.getByText('214 / 388건')).toBeTruthy()
-    expect(view.getByTestId('sign-in-pull-step-4-wait')).toBeTruthy()
-    expect(view.getByText('912 / 1,312건')).toBeTruthy()
-    expect(view.getByText('69%')).toBeTruthy()
+    expect(view.getByTestId('sign-in-pull-step-1-run')).toBeTruthy()
+    expect(view.queryByTestId('sign-in-pull-step-2-wait')).toBeNull()
+    expect(view.queryByText(/건$|%$/)).toBeNull()
+    expect(view.queryByLabelText('닫기')).toBeNull()
   })
 
   // 닫으면 받은 데까지로 앱을 연다. 남은 기록은 평소의 동기화가 받는다.

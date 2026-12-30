@@ -35,8 +35,9 @@ export const WIDGETS: readonly WidgetDefinition[] = [
   {
     id: 'next-party-schedule',
     width: 4,
-    // 보여 줄 회차가 없으면 맨 아래 줄로 내려가 새 스케줄 등록 칸을 그린다.
-    placeLast: (data) => data.nextParty.length === 0,
+    // 보여 줄 회차가 없으면 맨 아래 줄로 내려가 새 스케줄 등록 칸을 그린다. 이번 주 시간을 정할 파티가 있으면 그 일이 보이도록
+    // 제자리에 남는다.
+    placeLast: (data) => data.nextParty.length === 0 && data.undecidedParties.length === 0,
     Component: NextPartyScheduleWidget,
   },
 ]

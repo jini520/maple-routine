@@ -13,9 +13,11 @@ import { trendBubbleAt, type ChartBubbleCaret } from '@maple-routine/core/lib/st
 import { statsAxisLines, statsPeriodTitle } from '@maple-routine/core/lib/stats/period-labels'
 import { trendScale } from '@maple-routine/core/lib/stats/trend-scale'
 
+import { trendChartHeight } from '../../../src/app/stats/stats-layout'
 import type { TrendSection as AppTrendSection } from '../../../src/app/stats/TrendSection'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import { buildPopoverScopeVariables } from '../../../src/theme/theme-vars'
+import { useDesignLayout } from '../../device'
 import { Pressable, View } from '../../native'
 import { Text } from '../../parts/atoms/Text'
 import { PopoverCaret } from '../../parts/molecules/Popover'
@@ -23,7 +25,6 @@ import { Segment } from '../../parts/molecules/Segment'
 import { useThemeAppearance } from '../../theme'
 import { StatsSection, useBoxSize } from './StatsSection'
 
-const CHART_HEIGHT = 162
 const AXIS_LEFT = 46
 /** 축 글자 두 줄(`10월` · `1주차`) 자리 */
 const AXIS_BOTTOM = 32
@@ -114,7 +115,8 @@ export function TrendSection(
   const net = mode === '순수익'
 
   const plotWidth = Math.max(width - AXIS_LEFT, 1)
-  const plotHeight = CHART_HEIGHT - TOP_PAD - AXIS_BOTTOM
+  const chartHeight = trendChartHeight(useDesignLayout())
+  const plotHeight = chartHeight - TOP_PAD - AXIS_BOTTOM
   const slot = plotWidth / series.length
   const { low, high, ticks } = trendScale(values)
   const y = (value: number): number => TOP_PAD + ((high - value) / (high - low)) * plotHeight
@@ -125,7 +127,7 @@ export function TrendSection(
   const span = props.cycle === 'weekly' ? `${series.length}주` : `${series.length}개월`
   const bubble = trendBubbleAt({
     chartWidth: width,
-    chartHeight: CHART_HEIGHT,
+    chartHeight,
     barCenterX: AXIS_LEFT + slot * (selected ?? 0) + slot / 2,
     barWidth,
     // 음수 막대의 위끝은 0 선이다.
@@ -145,7 +147,7 @@ export function TrendSection(
       trailing={<Segment size="sm" options={STATS_VALUE_MODES} selected={mode} onSelect={setMode} />}
     >
       <div ref={chartRef} className="rn-view">
-        <svg width={width} height={CHART_HEIGHT} style={SVG_FONT}>
+        <svg width={width} height={chartHeight} style={SVG_FONT}>
           {ticks.map((tick) => (
             <line
               key={`grid-${tick}`}
@@ -188,7 +190,7 @@ export function TrendSection(
               <text
                 key={`x-${range.periodKey}-${row}`}
                 x={AXIS_LEFT + slot * index + slot / 2}
-                y={CHART_HEIGHT - 5 - (lines.length - 1 - row) * AXIS_LINE}
+                y={chartHeight - 5 - (lines.length - 1 - row) * AXIS_LINE}
                 fontSize={9}
                 fontWeight={index === selected ? '700' : '400'}
                 fill={index === selected ? definition.text : definition.textMuted}

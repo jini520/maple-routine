@@ -16,7 +16,8 @@ import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { summarizeWorldCrystals } from '@maple-routine/core/features/boss-profit/character-groups'
 import type { CharacterGroup, CrystalLimitLine } from '@maple-routine/core/features/boss-profit/character-groups'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
-
+import { useScreenLayout } from '../../lib/screen-layout'
+import { characterListWidth } from './character-list-width'
 
 // 총 수익 카드 셋째 줄의 결정석 칸. 주간 몫과 그 주에 잡은 월간 보스의 월간 몫을 칸 둘로 나눠 적는다.
 // 둘 다 분모 없이 개수만 적고, 안 잡은 주에도 `0개` 로 선다. 주간 한도는 한도 줄마다 따로라 칸에 분모를 두면
@@ -37,6 +38,8 @@ export function CrystalSummaryChip(props: {
   mapleIds?: MapleIdOwners | null
 }): React.JSX.Element | null {
   const nameOf = useMapleIdNameOf()
+  // 한 칸 배치는 카드 폭을 채우고, 두 칸 배치는 금액 오른쪽에 글자만큼 선다.
+  const fill = characterListWidth(useScreenLayout()) === undefined ? 'flex-1 ' : ''
   const monthlyOnly = props.variant === 'monthly'
   // 구조 분해가 필수다. `popover.toggle` 처럼 프로퍼티로 읽으면 `react-hooks/refs` 가 그 접근을
   // 렌더 중 ref 접근으로 본다. 훅이 안에서 `useRef` 를 쓴다.
@@ -85,7 +88,7 @@ export function CrystalSummaryChip(props: {
   const chipContent = (
     <>
       {!monthlyOnly && (
-        <View className={`flex-1 ${cellClassName}`}>
+        <View className={`${fill}${cellClassName}`}>
           {weeklyCrystalIcon !== null && (
             <Image source={weeklyCrystalIcon} resizeMode="contain" className="h-4 w-4 shrink-0" />
           )}
@@ -96,7 +99,7 @@ export function CrystalSummaryChip(props: {
           </Text>
         </View>
       )}
-      <View className={`${monthlyOnly ? 'flex-1 ' : ''}${cellClassName}`}>
+      <View className={`${monthlyOnly ? fill : ''}${cellClassName}`}>
         {monthlyCrystalIcon !== null && (
           <Image source={monthlyCrystalIcon} resizeMode="contain" className="h-4 w-4 shrink-0" />
         )}
@@ -110,7 +113,7 @@ export function CrystalSummaryChip(props: {
     </>
   )
 
-  const chipClassName = 'flex-1 flex-row items-center gap-1.5'
+  const chipClassName = `${fill}flex-row items-center gap-1.5`
 
   // 단일 월드는 펼칠 것이 없어 버튼으로 두지 않는다. 수치만으로는 무엇의 비율인지 읽히지 않으므로
   // 칩 전체에 레이블 하나를 주고 아이콘은 장식으로 남긴다.

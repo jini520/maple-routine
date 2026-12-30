@@ -1,12 +1,14 @@
 /**
  * 캐릭터 관리 본문 organism 과 그 격자 · 두 카드 바탕의 브라우저 판. 앱의 정렬 격자 자리에 위 층 행 · 구분자 칸 · 후보 행을 차례로 쌓고
- * 끌기는 없다. 두 카드 바탕은 본문이 머리글과 구분자 칸의 자리를 재서 그린다. 앱도 칸 자리를 재기 전에는 바탕을 그리지 않는다
+ * 끌기는 없다. 태블릿은 두 목록이 두 열이고 열마다 격자가 하나씩이다. 두 카드 바탕은 본문이 머리글과 구분자 칸의 자리를 재서 그린다. 앱도 칸 자리를 재기 전에는 바탕을 그리지 않는다
  */
 import { useEffect, useRef, useState } from 'react'
 
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import type { SelectedCharacterView } from '@maple-routine/core/features/character-manage/derivations'
 import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
+import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 import { formatRosterError, formatStaleRosterError, type RosterErrorPlace } from '@maple-routine/core/features/schedule-sync/format'
 import type { CharacterPickerEntry } from '@maple-routine/core/types'
 
@@ -14,6 +16,8 @@ import { CARD_GAP, UPPER_CARD_TAIL, backdropFrames } from '../../../src/componen
 import type { CharacterLayerGridProps } from '../../../src/components/organisms/CharacterManage/CharacterLayerGrid'
 import type { CharacterManageBodyProps } from '../../../src/components/organisms/CharacterManage/CharacterManageBody'
 import { CANDIDATE_ROW_TEST_ID, SELECTED_ROW_TEST_ID } from '../../../src/components/organisms/CharacterManage/row-test-ids'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
+import { useDesignLayout } from '../../device'
 import { View } from '../../native'
 import { Spinner } from '../atoms/Spinner'
 import { Text } from '../atoms/Text'
@@ -134,6 +138,9 @@ export function CharacterLayerGrid(props: GridProps): React.JSX.Element {
   )
 }
 
+/** 태블릿의 왼쪽 카드에서 마지막 행 아래에 두는 빈칸(px). 오른쪽 카드의 아래 끝과 같다 */
+const SELECTED_COLUMN_TAIL_PX = 15
+
 /** 대기 자리. 마크와 문구가 함께 선다 */
 function Waiting(props: { label: string }): React.JSX.Element {
   return (
@@ -158,18 +165,15 @@ function Notice(props: { children: React.ReactNode }): React.JSX.Element {
 
 /** 후보 행을 격자에 못 넣는 상태에 그리는 배너 · 대기 · 실패 */
 function CandidateNotice({ manage, place }: { manage: CharacterManageController; place: RosterErrorPlace }): React.JSX.Element | null {
-  if (manage.selectableCount > 0) {
-    if (manage.rosterError !== null) {
-      const stale = formatStaleRosterError(manage.rosterError, place)
-      if (stale === null) return null
-      return (
-        <StaleBanner
-          message={stale.message}
-          action={stale.action === undefined ? undefined : { label: stale.action.label, onClick: manage.retryRoster }}
-        />
-      )
-    }
-    return manage.candidates.length > 0 ? null : <Notice>표시할 캐릭터가 없어요</Notice>
+  if (manage.candidates.length > 0) {
+    const stale = manage.rosterError === null ? null : formatStaleRosterError(manage.rosterError, place)
+    if (stale === null) return null
+    return (
+      <StaleBanner
+        message={stale.message}
+        action={stale.action === undefined ? undefined : { label: stale.action.label, onClick: manage.retryRoster }}
+      />
+    )
   }
   if (manage.isRosterLoading) return <Waiting label="캐릭터 목록을 불러오고 있어요" />
   if (manage.rosterError !== null) {
@@ -182,6 +186,7 @@ function CandidateNotice({ manage, place }: { manage: CharacterManageController;
       />
     )
   }
+  if (manage.selectableCount > 0) return <Notice>표시할 캐릭터가 없어요</Notice>
   return <Notice>이 메이플 ID 의 캐릭터는 모두 조회할 수 없어요</Notice>
 }
 
@@ -208,6 +213,8 @@ function offsetWithin(node: HTMLElement, root: HTMLElement): number {
 }
 
 export function CharacterManageBody({ manage, place, onBackToSignIn }: BodyProps): React.JSX.Element {
+  const isTablet = isTabletLayout(useDesignLayout())
+  const maintenance = useNexonMaintenanceStore((state) => state.active)
   const root = useRef<HTMLDivElement>(null)
   const [frame, setFrame] = useState<{ headerHeight: number; separatorTop: number | null }>({ headerHeight: 0, separatorTop: null })
   useEffect(() => {
@@ -256,53 +263,96 @@ export function CharacterManageBody({ manage, place, onBackToSignIn }: BodyProps
     )
   }
 
-  return (
-    <div ref={root} data-testid="character-manage-body" className="rn-view">
-      <CardBackdrop headerHeight={frame.headerHeight} separatorTop={frame.separatorTop} />
-      <View testID="character-manage-selected" className="flex-row items-center justify-between px-4 pb-[5px] pt-3">
+  const selectedHeader = (
+    <View testID="character-manage-selected">
+      <View className="flex-row items-center justify-between px-4 pb-[5px] pt-3">
         <SectionLabel>선택된 캐릭터</SectionLabel>
         <Text className="text-xs font-bold text-primary-ink">{manage.selectedOcids.length}개</Text>
       </View>
+      {maintenance && manage.selectedViews.some((view) => view.imageUrl === null && !view.unavailable) && (
+        <View className="px-4 pb-1">
+          <Text className="text-xs text-text-muted">{MAINTENANCE_CHARACTER_TEXT}</Text>
+        </View>
+      )}
+    </View>
+  )
+
+  const candidateHeader = (
+    <View className="gap-1.5 px-3 pb-[3px] pt-3">
+      {manage.isAccountsLoading && manage.accounts.length === 0 ? (
+        <Waiting label="메이플 ID 를 불러오고 있어요" />
+      ) : manage.accounts.length === 0 ? (
+        <AccountsError manage={manage} place={place} />
+      ) : (
+        <View className="gap-2">
+          {manage.selectedAccountId !== null && (
+            <AccountSelect
+              accounts={manage.accounts}
+              groupOf={manage.accountGroups}
+              selectedAccountId={manage.selectedAccountId}
+              portraitByAccountId={manage.portraitByAccountId}
+              inactiveMapleIds={manage.inactiveMapleIds}
+              onSelect={manage.selectAccount}
+            />
+          )}
+          <View className="px-1 pt-1.5">
+            <SectionLabel>캐릭터 추가</SectionLabel>
+          </View>
+        </View>
+      )}
+    </View>
+  )
+
+  const candidateNotice = (
+    <View testID="character-manage-candidates" className="px-3 pb-3 pt-[3px]">
+      <CandidateNotice manage={manage} place={place} />
+    </View>
+  )
+
+  const gridProps = {
+    representativeOcid: manage.representativeOcid,
+    onOrderChange: manage.replaceSelection,
+    onAdd: manage.addCharacter,
+    onRemove: manage.removeCharacter,
+    onSelectRepresentative: manage.setRepresentative,
+  }
+
+  if (isTablet) {
+    return (
+      <View testID="character-manage-body" className="flex-row items-start gap-3">
+        <View testID="character-manage-selected-column" className="min-w-0 flex-1 rounded-[14px] bg-surface">
+          {selectedHeader}
+          <CharacterLayerGrid
+            {...gridProps}
+            views={manage.selectedViews}
+            candidates={[]}
+            separator={<View style={{ height: SELECTED_COLUMN_TAIL_PX }} />}
+          />
+        </View>
+        <View testID="character-manage-candidates-column" className="min-w-0 flex-1 rounded-[14px] bg-surface">
+          <CharacterLayerGrid {...gridProps} views={[]} candidates={manage.candidates} separator={candidateHeader} />
+          {candidateNotice}
+        </View>
+      </View>
+    )
+  }
+
+  return (
+    <div ref={root} data-testid="character-manage-body" className="rn-view">
+      <CardBackdrop headerHeight={frame.headerHeight} separatorTop={frame.separatorTop} />
+      {selectedHeader}
       <CharacterLayerGrid
+        {...gridProps}
         views={manage.selectedViews}
         candidates={manage.candidates}
-        representativeOcid={manage.representativeOcid}
-        onOrderChange={manage.replaceSelection}
-        onAdd={manage.addCharacter}
-        onRemove={manage.removeCharacter}
-        onSelectRepresentative={manage.setRepresentative}
         separator={
           <View testID="character-manage-divider">
             <View style={{ height: UPPER_CARD_TAIL + CARD_GAP }} />
-            <View className="gap-1.5 px-3 pb-[3px] pt-3">
-              {manage.isAccountsLoading && manage.accounts.length === 0 ? (
-                <Waiting label="메이플 ID 를 불러오고 있어요" />
-              ) : manage.accounts.length === 0 ? (
-                <AccountsError manage={manage} place={place} />
-              ) : (
-                <View className="gap-2">
-                  {manage.selectedAccountId !== null && (
-                    <AccountSelect
-                      accounts={manage.accounts}
-                      groupOf={manage.accountGroups}
-                      selectedAccountId={manage.selectedAccountId}
-                      portraitByAccountId={manage.portraitByAccountId}
-                      inactiveMapleIds={manage.inactiveMapleIds}
-                      onSelect={manage.selectAccount}
-                    />
-                  )}
-                  <View className="px-1 pt-1.5">
-                    <SectionLabel>캐릭터 추가</SectionLabel>
-                  </View>
-                </View>
-              )}
-            </View>
+            {candidateHeader}
           </View>
         }
       />
-      <View testID="character-manage-candidates" className="px-3 pb-3 pt-[3px]">
-        <CandidateNotice manage={manage} place={place} />
-      </View>
+      {candidateNotice}
     </div>
   )
 }

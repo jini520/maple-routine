@@ -13,7 +13,7 @@ import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mv
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useScheduleSyncErrorToast } from '@maple-routine/core/features/schedule-sync/use-sync-error-toast'
-import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { saveSettled } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
 import type { MatchedBoss } from '@maple-routine/core/lib/boss/boss-matching'
@@ -36,6 +36,8 @@ import {
   type BossSchedulerState,
 } from '../../components/templates/BossSchedulerBody'
 import { useFrame } from '../../frame/use-frame'
+import { scrollBackTo } from '../../navigation/back-closes-page'
+import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
 import { BossManageHost, BossManagePage } from './boss-manage-host'
 
@@ -119,7 +121,7 @@ type ManageTarget = { readonly kind: 'window'; readonly ocid: string } | { reado
 function BossSchedulerContent() {
   const faq = useFaqSheet('boss')
   const { status, characters: storeCharacters, error, trackedOcids, manualCompletedByOcid, refresh } = useBossSchedule()
-  const { partySizes, partyShares, manualTrackedByOcid, setPartySetting, setManualBossDifficulty, partyFilter, setPartyFilter, resetPartyFilter } =
+  const { partySizes, partyShares, manualTrackedByOcid, setPartySetting, partyFilter, setPartyFilter, resetPartyFilter } =
     useBossSchedulerStore()
   const { mode } = useTrackingModeStore()
   const gradeContext = useMvpGradeContext()
@@ -142,8 +144,7 @@ function BossSchedulerContent() {
   )
   const closePage = useCallback(() => {
     setManaging(null)
-    // 스케줄러를 먼저 그려야 그 높이에서 연 때의 위치로 굴릴 수 있다.
-    requestAnimationFrame(() => window.scrollTo(0, listScroll.current))
+    scrollBackTo(listScroll.current)
   }, [])
   // KST 자정을 넘기면 다시 그린다. 시즌 · 주간 한도가 렌더 때의 시각으로 정해진다.
   useResetBoundaryTick()
@@ -186,30 +187,30 @@ function BossSchedulerContent() {
   }
 
   /**
-   * `적용` 을 누른 자리. 여기서 처음 쓴다. 난이도가 먼저다. 수동 모드에서 그것이 추적 목록을 바꾸는데, 파티 설정은 (보스 · 난이도)에 붙어 있어
-   * 목록에 없는 난이도에 먼저 쓰면 갈 곳 없는 줄이 생긴다.
+   * `적용` 을 누른 자리. 여기서 처음 쓴다. 수동 모드에서 난이도를 바꿨으면 추적 목록의 난이도도 같은 저장에서 옮긴다. 파티 설정은
+   * (보스 · 난이도)에 붙어 있어 목록에 없는 난이도에만 쓰면 갈 곳 없는 줄이 생긴다.
    */
   async function applyParty(next: { partySize: number; shares: BossPartyShareColumns }): Promise<void> {
     const target = party
-    setParty(null)
     if (target === null) return
-    if (mode === 'manual' && target.difficulty !== target.opened) {
-      try {
-        await setManualBossDifficulty(target.ocid, target.bossKey, target.difficulty)
-      } catch {
-        useToastStore.getState().showError('추적 목록을 저장하지 못했습니다')
-        return
-      }
-    }
-    try {
-      await setPartySetting(target.ocid, target.bossKey, target.difficulty, {
-        // 비율을 쓰면 두 쪽이라 2 다. 배지 · 필터가 그 수를 본다.
-        partySize: partySizeForShares({ myShare: next.shares.crystalMyShare, sharesTotal: next.shares.crystalSharesTotal, splitFeePercent: null }, next.partySize),
-        shares: next.shares,
-      })
-    } catch {
-      useToastStore.getState().showError('파티원 수를 저장하지 못했습니다')
-    }
+    const moveTracked = mode === 'manual' && target.difficulty !== target.opened
+    // 창은 서버가 받은 뒤에 닫는다. 먼저 닫으면 실패했을 때 고친 값이 사라진다. 다른 기기 때문에 거절되면 저장이 거절 문구를 띄웠으니 닫는다.
+    const closes = await saveSettled(
+      () =>
+        setPartySetting(
+          target.ocid,
+          target.bossKey,
+          target.difficulty,
+          {
+            // 비율을 쓰면 두 쪽이라 2 다. 배지 · 필터가 그 수를 본다.
+            partySize: partySizeForShares({ myShare: next.shares.crystalMyShare, sharesTotal: next.shares.crystalSharesTotal, splitFeePercent: null }, next.partySize),
+            shares: next.shares,
+          },
+          moveTracked,
+        ),
+      moveTracked ? '추적 목록을 저장하지 못했습니다' : '파티원 수를 저장하지 못했습니다',
+    )
+    if (closes) setParty(null)
   }
 
   function openManage(ocid: string): void {
@@ -248,6 +249,7 @@ function BossSchedulerContent() {
 
   return (
     <>
+      <StatusStripsHost page="boss" />
       <BossSchedulerBody
         faq={faq}
         caption={formatFetchedAt(fetchedAt)}
@@ -272,7 +274,7 @@ function BossSchedulerContent() {
           // 설정은 앞으로 적힐 기록의 약속이라 이번 주 등급을 보인다.
           autoFee={gradeContext === null ? null : autoFeeFrom(gradeContext, party.ocid, getCurrentKstDateKey(new Date()))}
           onSelectDifficulty={(difficulty) => setParty({ ...party, difficulty })}
-          onApply={(next) => void applyParty(next)}
+          onApply={applyParty}
           onClose={() => setParty(null)}
         />
       )}

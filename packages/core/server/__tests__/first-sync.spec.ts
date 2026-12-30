@@ -62,7 +62,8 @@ it('정한 시간 안에 답이 없으면 요청을 끊고 던진다', async () 
 
   const asked = fetchFirstSyncWaiting(HEADERS)
   const settled = expect(asked).rejects.toThrow()
-  jest.advanceTimersByTime(FIRST_SYNC_TIMEOUT_MS)
+  // 시간 제한 타이머는 서버가 들이기를 기다린 뒤에 켜진다.
+  await jest.advanceTimersByTimeAsync(FIRST_SYNC_TIMEOUT_MS)
 
   await settled
 })

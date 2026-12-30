@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import { TradeHistoryBody } from '../../templates/TradeHistoryBody'
 import { TradeDetailModal } from '../TradeDetailModal'
-import { TradeFilterCard } from '../TradeFilterCard'
+import { TradeFilterCard, type TradeFilterPlace } from '../TradeFilterCard'
 
 const noop = () => {}
 const html = (element: ReactElement) => renderToStaticMarkup(element)
@@ -79,8 +79,9 @@ const 구매 = spend({ id: 'buy', category: 'item_purchase', itemKey: 'dreamy_be
 const rows = tradeRowsOf([판매, 구매], [])
 const row = (key: string): TradeRow => rows.find((each) => each.key === key)!
 
-const filters = (
+const filters = (place: TradeFilterPlace) => (
   <TradeFilterCard
+    place={place}
     from="2026-08-14"
     to={TODAY}
     todayDateKey={TODAY}
@@ -100,6 +101,14 @@ function body(sections: ReturnType<typeof tradeSectionsOf> | null): string {
 }
 
 describe('거래 내역 페이지', () => {
+  it('기록을 받지 못하면 불러오는 중 대신 실패 안내가 선다', () => {
+    const markup = html(
+      <TradeHistoryBody faq={null} caption="" side="all" onSelectSide={noop} filters={filters} failed={<p>실패 안내</p>} sections={null} onOpenRow={noop} />,
+    )
+    expect(markup).toContain('실패 안내')
+    expect(markup).not.toContain('불러오고 있어요')
+  })
+
   // 앱과 같은 네 필터다. 기간 알약은 요일 없이, 캐릭터는 `전체` 로 연다.
   it('제목 줄 오른쪽에 판매 · 구매 세그먼트가 서고, 필터 카드에 요일 없는 기간 알약 · 캐릭터 · 검색 칸이 선다', () => {
     const markup = body(tradeSectionsOf(rows, TODAY))

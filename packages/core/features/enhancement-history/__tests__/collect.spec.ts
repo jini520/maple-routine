@@ -37,6 +37,8 @@ jest.mock('../anomalies', () => ({ ...jest.requireActual('../anomalies'), report
 jest.mock('../../../lib/enhancement/recompute-requests', () => ({ ...jest.requireActual('../../../lib/enhancement/recompute-requests'), RECOMPUTE_REQUESTS: [] }))
 jest.mock('../../settlement/store', () => ({ settlingYesterdayOf: jest.fn() }))
 jest.mock('../../../storage/data-start-date', () => ({ getDataStartDate: jest.fn() }))
+jest.mock('../../../storage/server-sync-scope', () => ({ getServerSyncScope: jest.fn() }))
+jest.mock('../../server-sync/fill', () => ({ tryFillRecords: jest.fn() }))
 
 const { getAuthConfig } = jest.requireMock('../../../storage/api-key') as Record<string, jest.Mock>
 const { fetchEnhancementHistory } = jest.requireMock('../../../nexon/history/client') as Record<string, jest.Mock>
@@ -58,6 +60,8 @@ const { RECOMPUTE_REQUESTS } = jest.requireMock('../../../lib/enhancement/recomp
 const { reportEnhancementAnomalies } = jest.requireMock('../anomalies') as Record<string, jest.Mock>
 const { settlingYesterdayOf } = jest.requireMock('../../settlement/store') as Record<string, jest.Mock>
 const { getDataStartDate } = jest.requireMock('../../../storage/data-start-date') as Record<string, jest.Mock>
+const { getServerSyncScope } = jest.requireMock('../../../storage/server-sync-scope') as Record<string, jest.Mock>
+const { tryFillRecords } = jest.requireMock('../../server-sync/fill') as Record<string, jest.Mock>
 const setRequests = (requests: unknown[]) => RECOMPUTE_REQUESTS.splice(0, RECOMPUTE_REQUESTS.length, ...requests)
 
 const NOW = new Date('2026-09-06T12:00:00+09:00')
@@ -81,6 +85,8 @@ beforeEach(() => {
   queryClient.clear()
   settlingYesterdayOf.mockReset().mockResolvedValue(null)
   getDataStartDate.mockReset().mockResolvedValue(null)
+  getServerSyncScope.mockReset().mockResolvedValue(null)
+  tryFillRecords.mockReset().mockResolvedValue(true)
   getAuthConfig.mockReset().mockResolvedValue({ login: null, mainKeyId: 'account-key', apiKeys: [{ type: 'key', id: 'account-key', label: '', value: 'k', loginId: null }] })
   fetchCharacterList.mockReset().mockResolvedValue([
     { accountId: 'a', characters: [{ ocid: '1', name: '머리맨들맨둘', world: '스페셜', worldKey: 'special', jobClass: '', level: 1 }] },
@@ -644,6 +650,54 @@ describe('다시 매기기 요청', () => {
 })
 
 // 원본을 버리므로 빠진 줄은 받은 회차에서 알려야 원인을 볼 수 있다.
+// 2026-09-03 은 목요일이다. 받지 않은 주에 쓰면 그 주에 이 기기가 받은 날만 남아 합계가 모자라 보이고, 다른 기기가 이미 받은 날을
+// 넥슨에서 다시 받는다.
+describe('서버의 기록을 일부만 받은 기기', () => {
+  const SCOPE = { from: '2026-09-03', weeks: [], whole: [] }
+  const dates = () => [...new Set(fetchEnhancementHistory.mock.calls.map((call) => (call[3] as { dateKey: string }).dateKey))].sort()
+
+  it('화면이 넘긴 날 가운데 받은 주의 날만 세고 받는다', async () => {
+    getServerSyncScope.mockResolvedValue(SCOPE)
+
+    expect((await measureEnhancementHistory(['2026-08-20', '2026-09-04'], NOW)).total).toBe(3)
+    await collectEnhancementHistory(['2026-08-20', '2026-09-04'], NOW)
+
+    expect(dates()).toEqual(['2026-09-04'])
+  })
+
+  it('이관이 지운 날도 받은 주의 날만 받고, 받지 않은 주의 날은 지우지 않는다', async () => {
+    getServerSyncScope.mockResolvedValue(SCOPE)
+    refetches.loadEnhancementRefetches.mockResolvedValue([{ kind: 'cube', dateKey: '2026-08-20' }])
+
+    await collectEnhancementRefetches(NOW)
+
+    expect(fetchEnhancementHistory).not.toHaveBeenCalled()
+    expect(refetches.removeEnhancementRefetch).not.toHaveBeenCalled()
+  })
+
+  // 요청의 날은 화면이 연 달과 상관없다. 받지 않고 진행을 적으면 그 날은 옛 계산으로 남는다.
+  it('다시 매기기의 날은 그 주를 먼저 받고, 받지 못한 요청은 진행을 적지 않고 다음 회차에 맡긴다', async () => {
+    setRequests([{ id: 'r-1', from: '2026-08-20', to: '2026-08-21', kinds: ['cube'], superiorOnly: false }])
+    getServerSyncScope.mockResolvedValue(SCOPE)
+    tryFillRecords.mockResolvedValue(false)
+
+    await collectEnhancementHistory([], NOW)
+
+    expect(tryFillRecords).toHaveBeenCalledWith({ weeks: ['2026-08-20'], whole: [] })
+    expect(fetchEnhancementHistory).not.toHaveBeenCalled()
+    expect(recomputes.saveRecomputeProgress).not.toHaveBeenCalled()
+
+    tryFillRecords.mockImplementation(async () => {
+      getServerSyncScope.mockResolvedValue({ ...SCOPE, weeks: ['2026-08-20'] })
+      return true
+    })
+    await collectEnhancementHistory([], NOW)
+
+    expect(dates()).toEqual(['2026-08-20', '2026-08-21'])
+    expect(recomputes.saveRecomputeProgress).toHaveBeenCalledWith('account-key', 'r-1', '2026-08-21', true, NOW)
+  })
+})
+
 describe('합계에서 빠진 줄 알리기', () => {
   it('받은 날의 빠진 줄을 세어 알린다', async () => {
     // 이 줄은 시도 전 성수가 없어 비용을 못 매긴다.

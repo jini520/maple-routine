@@ -1,6 +1,7 @@
 // 거래 내역 화면. 사고판 기록을 날짜 제목 아래 최신 순으로 세우고, 줄을 누르면 읽기 전용 상세 시트가 열린다.
 import type { ReactNode } from 'react'
-import { act, fireEvent } from '@testing-library/react-native'
+import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 import type { ManualDayRecord } from '@maple-routine/core/features/cashbook/records'
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
@@ -10,12 +11,16 @@ const mockOpenTab = jest.fn()
 jest.mock('../../../hooks/useOpenTab', () => ({ useOpenTab: () => mockOpenTab }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: () => ({ goBack: jest.fn() }) }))
 jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
-jest.mock('@maple-routine/core/features/cashbook/records', () => ({
-  ...jest.requireActual('@maple-routine/core/features/cashbook/records'),
-  loadTrackedCharacters: jest.fn(async () => []),
-}))
+jest.mock('@maple-routine/core/features/cashbook/use-tracked-characters', () => {
+  const characters: readonly never[] = []
+  return { useTrackedCharacters: () => characters }
+})
 let mockData: unknown = null
-jest.mock('@maple-routine/core/features/trade-history/query', () => ({ useTradeHistory: () => mockData }))
+let mockFailed = false
+const mockRetry = jest.fn()
+jest.mock('@maple-routine/core/features/trade-history/query', () => ({
+  useTradeHistory: () => ({ data: mockData, failed: mockFailed, retry: mockRetry }),
+}))
 
 // 시트 껍데기는 `CashbookScreen.test.tsx` 와 같은 방식으로 세운다.
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -37,8 +42,9 @@ jest.mock('@gorhom/bottom-sheet', () => {
   }
 })
 
-import { renderOverlay } from '../../../components/__tests__/render-atom'
+import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
 import { tradeOwnerOptionsOf, tradeRowsOf } from '@maple-routine/core/features/trade-history/rows'
+import { filterOffsetPx } from '../filter-column'
 import { TradeHistoryScreen } from '../TradeHistoryScreen'
 
 type Rendered = Awaited<ReturnType<typeof renderOverlay>>
@@ -86,6 +92,8 @@ async function 그리기(): Promise<Rendered> {
 beforeEach(() => {
   jest.useFakeTimers({ now: 지금 })
   mockOpenTab.mockReset()
+  mockFailed = false
+  mockRetry.mockReset()
   데이터([판매, 구매])
 })
 
@@ -94,6 +102,20 @@ afterEach(() => {
 })
 
 describe('TradeHistoryScreen', () => {
+  it('기록을 받지 못하면 불러오는 중 대신 실패를 말하고, 다시 시도하면 다시 받는다', async () => {
+    mockData = null
+    mockFailed = true
+    const view = await 그리기()
+
+    expect(view.getByText('거래 내역을 불러오지 못했습니다')).toBeTruthy()
+    expect(view.queryByText('불러오고 있어요')).toBeNull()
+
+    await act(async () => {
+      fireEvent.press(view.getByText('다시 시도'))
+    })
+    expect(mockRetry).toHaveBeenCalledTimes(1)
+  })
+
   // 처음 기간은 오늘부터 3개월 전 같은 날까지다.
   it('기간 칸은 3개월 전 같은 날부터 오늘까지로 열린다', async () => {
     const view = await 그리기()
@@ -182,5 +204,52 @@ describe('TradeHistoryScreen', () => {
 
     expect(view.getByTestId('trade-detail-title')).toHaveTextContent('아이템 구매')
     expect(view.queryByTestId('trade-detail-memo')).toBeNull()
+  })
+})
+
+describe('태블릿', () => {
+  const 폰 = Dimensions.get('window')
+  const 창 = (width: number, height: number) => {
+    const size = { width, height, scale: 2, fontScale: 1 }
+    return act(async () => Dimensions.set({ window: size, screen: size }))
+  }
+  afterEach(() => act(async () => Dimensions.set({ window: 폰, screen: 폰 })))
+
+  /** 필터가 선 자리와 폭. 목록은 늘 다른 칸이다 */
+  function 필터자리(view: Rendered) {
+    const columns = view.getByTestId('trade-history-columns')
+    const list = within(view.getByTestId('trade-history-list'))
+    expect(list.getByTestId('trade-row-sale')).toBeTruthy()
+    expect(list.queryByTestId('trade-history-filters')).toBeNull()
+    return {
+      side: flattenStyle(columns.props.style).flexDirection === 'row' ? '왼쪽' : '위',
+      width: flattenStyle(view.getByTestId('trade-history-filter-column').props.style).width,
+    }
+  }
+
+  it.each([
+    ['화면 폭 800 부터 필터가 목록 왼쪽이다', 800, 1280, { side: '왼쪽', width: 252 }],
+    ['넓은 폭이면 왼쪽 필터가 340 이다', 1180, 820, { side: '왼쪽', width: 340 }],
+    ['800 보다 좁은 태블릿은 폰처럼 필터가 목록 위다', 744, 1133, { side: '위', width: undefined }],
+  ])('%s', async (_name, width, height, expected) => {
+    await 창(width, height)
+
+    expect(필터자리(await 그리기())).toEqual(expected)
+  })
+
+  it('돌려도 고른 필터가 남고, 검색 칸은 다시 마운트되지 않는다', async () => {
+    await 창(744, 1133)
+    const view = await 그리기()
+    await fireEvent.changeText(view.getByTestId('trade-history-search'), '흔적')
+    const 검색칸 = view.getByTestId('trade-history-search')
+
+    await 창(1133, 744)
+
+    expect(view.getByTestId('trade-history-search')).toBe(검색칸)
+    expect(view.queryByTestId('trade-row-buy')).toBeNull()
+  })
+
+  it('왼쪽 필터는 머리글이 지나갈 때까지 제자리이고, 그 뒤로는 내린 만큼 따라 내려온다', () => {
+    expect([-40, 0, 60, 100, 700].map((scrollY) => filterOffsetPx(scrollY, 60))).toEqual([0, 0, 0, 40, 640])
   })
 })

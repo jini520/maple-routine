@@ -2,6 +2,7 @@
 import { act, fireEvent } from '@testing-library/react-native'
 
 import { useBarOrderStore } from '@maple-routine/core/features/bar-order/store'
+import { __resetToastsForTest, useToastStore } from '@maple-routine/core/features/toast/store'
 import { DEFAULT_BAR_ORDER, type BarOrder } from '@maple-routine/core/navigation/bar-groups'
 import { getBarOrder } from '@maple-routine/core/storage/bar-order'
 import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
@@ -10,8 +11,10 @@ import { renderOverlay, type AtomElement } from '../../../components/__tests__/r
 import { SettingsBarOrderScreen } from '../SettingsBarOrderScreen'
 
 const mockGoBack = jest.fn()
+/** 이 화면이 지금 보이는 화면인가. 저장을 기다리는 사이에 뒤로 가면 거짓이 된다 */
+const mockIsFocused = jest.fn(() => true)
 jest.mock('../../../hooks/useSettingsNavigation', () => ({
-  useSettingsNavigation: () => ({ navigate: jest.fn(), goBack: mockGoBack }),
+  useSettingsNavigation: () => ({ navigate: jest.fn(), goBack: mockGoBack, isFocused: mockIsFocused }),
 }))
 
 interface GridProps {
@@ -83,7 +86,9 @@ function previewLabels(view: Rendered, key: 'groups' | 'schedule' | 'ledger'): s
 beforeEach(() => {
   mockGrids = []
   installFakePreferences()
+  __resetToastsForTest()
   useBarOrderStore.setState({ order: DEFAULT_BAR_ORDER })
+  mockIsFocused.mockReturnValue(true)
 })
 
 afterEach(() => {
@@ -137,6 +142,33 @@ describe('SettingsBarOrderScreen', () => {
     expect(useBarOrderStore.getState().order).toEqual(MOVED)
     expect(await getBarOrder()).toEqual(MOVED)
     expect(mockGoBack).toHaveBeenCalledTimes(1)
+  })
+
+  // 한 번 더 돌아가면 그사이 사용자가 옮겨 간 화면이 닫힌다.
+  it('저장을 기다리는 사이에 화면을 떠났으면 저장만 하고 돌아가지 않는다', async () => {
+    const view = await renderOverlay(<SettingsBarOrderScreen />)
+    await drop(0, ['ledger', 'utility', 'schedule'])
+    mockIsFocused.mockReturnValue(false)
+
+    await press(applyButton(view))
+
+    expect(await getBarOrder()).toMatchObject({ groups: MOVED.groups })
+    expect(mockGoBack).not.toHaveBeenCalled()
+  })
+
+  // 돌아가면 저장된 것으로 읽힌다. 고르던 순서를 둔 채 알려야 다시 누를 수 있다.
+  it('저장하지 못하면 돌아가지 않고 고르던 순서를 둔 채 알린다', async () => {
+    const prefs = installFakePreferences()
+    const view = await renderOverlay(<SettingsBarOrderScreen />)
+    await drop(0, ['ledger', 'utility', 'schedule'])
+    prefs.set.mockRejectedValueOnce(new Error('offline'))
+
+    await press(applyButton(view))
+
+    expect(mockGoBack).not.toHaveBeenCalled()
+    expect(previewLabels(view, 'groups')).toEqual(['today', '수입·지출', '유틸리티', '스케줄러', '더보기'])
+    expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual(['저장하지 못했습니다'])
+    expect(applyButton(view).props.accessibilityState?.disabled).toBe(false)
   })
 
   it('적용 없이 나가면 고친 순서를 버린다', async () => {

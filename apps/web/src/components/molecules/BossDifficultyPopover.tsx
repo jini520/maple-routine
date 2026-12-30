@@ -49,7 +49,7 @@ export function BossDifficultyPopover({
           <DifficultyBadge difficulty={one} size="md" />
         </button>
       ))}
-      <button type="button" onClick={onRemove} className="px-1.5 text-xs font-bold text-rise">
+      <button type="button" onClick={onRemove} className="px-1.5 text-xs font-semibold text-rise">
         제거
       </button>
     </AnchoredPopover>

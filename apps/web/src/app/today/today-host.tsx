@@ -12,8 +12,9 @@ import { useContentSchedule } from '@maple-routine/core/features/content-schedul
 import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion/store'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
+import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 import { useMaspi } from '@maple-routine/core/features/market/query'
-import { usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import { useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useQuickLinksStore } from '@maple-routine/core/features/quick-links/store'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
@@ -24,13 +25,16 @@ import { shownOccurrences } from '@maple-routine/core/features/today/next-party'
 import { useTodaySharedMapleIdStore } from '@maple-routine/core/features/today/shared-maple-id'
 import { buildTodayViewModel } from '@maple-routine/core/features/today/view-model'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { hasLoadedCharacters, useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { useEffect, useState } from 'react'
 
 import { FigureMotionModal } from '../../components/organisms/FigureMotionModal'
 import { LoadingWindow } from '../../components/organisms/LoadingWindow'
 import { TodayBody } from '../../components/templates/TodayBody'
+import { useFrame } from '../../frame/use-frame'
 import { useNowMs } from '../../lib/use-now'
+import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
 
 const EMPTY_DROPS = {}
@@ -77,6 +81,7 @@ function TodayContent() {
   const bossStore = useBossSchedulerStore()
   const { mode } = useTrackingModeStore()
   const { appointments: partyAppointments } = usePartyAppointments()
+  const { parties } = useParties()
   const quickLinks = useQuickLinksStore((state) => state.config)
   const figureMotions = useFigureMotionStore((state) => state.motions)
   const profilesByOcid = useCharacterProfiles()
@@ -100,6 +105,7 @@ function TodayContent() {
   useEffect(() => resetSharedMapleId, [resetSharedMapleId])
   const maspi = useMaspi()
   const mapleIdNames = useMapleIdNamesStore((state) => state.names)
+  const nexonMaintenance = useNexonMaintenanceStore((state) => state.active)
   const fetchedAt = useRealtimeFetchedAt()
   // 다음 파티 스케줄의 D-day 와 남은 시간은 1분마다 다시 잰다. 앱 위젯과 같은 간격이다.
   const partyNowMs = useNowMs(MINUTE_MS)
@@ -121,6 +127,7 @@ function TodayContent() {
     dropGroups: dropHistory.groups,
     statsDays,
     partyAppointments,
+    parties,
     quickLinks,
     figureMotions,
     // 좁은 폭의 MASPI 카드가 읽는다. 넓음 · 중간 폭은 상단 공지 줄의 칩이 보인다.
@@ -128,16 +135,23 @@ function TodayContent() {
     mapleIds,
     selectedSharedMapleId,
     mapleIdNames,
+    nexonMaintenance,
   })
 
   const representative = view.representative
 
   // KST 자정을 넘기면 다시 그린다. 초기화 시각과 기간 값은 이 렌더의 `now` 로 정해져서, 다시 그리지 않으면 지난 기간에 머문다.
   useResetBoundaryTick()
+  useTutorialPage('today', {
+    visible: true,
+    ready: hasLoadedCharacters(content.trackedOcids, content.characters),
+    layout: useFrame() === 'phone' ? 'narrow' : 'wide',
+  })
 
   return (
     <>
       <TodayLoading />
+      <StatusStripsHost page="today" />
       <TodayBody
         view={view}
         fetchedAt={fetchedAt}
@@ -146,13 +160,12 @@ function TodayContent() {
         onOpenMotion={() => setMotionOpen(true)}
         onSelectSharedMapleId={selectSharedMapleId}
       />
-      {motionOpen && representative !== null ? (
+      {motionOpen && representative !== null && representative.imageUrl !== null ? (
         <FigureMotionModal
           name={representative.name}
           imageUrl={representative.imageUrl}
           motion={representative.motion}
-          // 저장이 끝난 뒤에 닫는다. 저장이 실패하면 창을 남겨 고른 것을 잃지 않게 한다.
-          onApply={(motion) => void useFigureMotionStore.getState().save(representative.ocid, motion).then(() => setMotionOpen(false))}
+          onApply={(motion) => useFigureMotionStore.getState().save(representative.ocid, motion)}
           onClose={() => setMotionOpen(false)}
         />
       ) : null}

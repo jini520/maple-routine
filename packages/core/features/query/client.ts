@@ -20,6 +20,10 @@ export const queryClient = new QueryClient({
       gcTime: Number.POSITIVE_INFINITY,
       // 돌아올 때 다시 받는 것은 넥슨 · 서버 쿼리가 각자 켠다. 기기 DB 읽기는 표의 판이 오를 때 무효화된다.
       refetchOnWindowFocus: false,
+      // 기본값은 브라우저가 오프라인이면 기기 DB 를 읽는 쿼리까지 미룬다. 그동안 화면에 앞 기간의 값이 남는다.
+      networkMode: 'always',
+      // 위 값이면 꺼지는 기본값이다.
+      refetchOnReconnect: true,
     },
   },
 })
@@ -28,6 +32,14 @@ export const queryClient = new QueryClient({
 // 않으면 저장기가 이 쿼리를 건너뛴다.
 for (const queryKey of [queryKeys.allMesoRates(), queryKeys.eventWorldNames()]) {
   queryClient.setQueryDefaults(queryKey, { meta: { persist: true, source: NEXON_QUERY_SOURCE } })
+}
+
+/**
+ * 저장된 캐시를 올린 뒤 부른다. 기기에 남겨 둔 서버 데이터(공지 목록 · MASPI · 아이템 시세)를 만료로 표시해 처음 보일 때 한 번
+ * 받게 한다. 앱을 켜거나 브라우저를 새로 고치는 것은 지금 상태를 보겠다는 뜻이라 받은 지 5분 안이어도 받는다.
+ */
+export async function expireRestoredServerData(): Promise<void> {
+  await queryClient.invalidateQueries({ predicate: (query) => query.meta?.source === 'server', refetchType: 'none' })
 }
 
 /**

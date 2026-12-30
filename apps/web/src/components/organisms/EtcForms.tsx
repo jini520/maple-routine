@@ -12,7 +12,7 @@ import type { SpendRecord } from '@maple-routine/core/storage/spend'
 import type { ReactNode } from 'react'
 
 import { AmountFigure } from '../molecules/AmountFigure'
-import { AmountRow, FieldCard, RateRow, SaveFooter, SegmentRow, SelectRow, TextRow, ownerSelectOptions, type CashbookCharacter } from './CashbookFields'
+import { AmountRow, CharacterSelectRow, FieldCard, RateRow, SaveFooter, SegmentRow, TextRow, ownerSelectOptions, type CashbookCharacter } from './CashbookFields'
 
 /**
  * 수입 기타 폼. 다른 분류에 안 드는 수입이다. 앱 시트의 기타 폼과 같은 줄 차례이고, 값과 저장할 기록은 core `useEtcIncomeForm` 이 낸다.
@@ -34,7 +34,7 @@ export function EtcIncomeForm(props: {
   readonly onClose: () => void
 }) {
   const form = useEtcIncomeForm(props.editing, { lastPointRate: props.lastPointRate, dateKey: props.dateKey })
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
 
   return (
     <EtcFields form={form} characters={props.characters} accounts={props.accounts}>
@@ -42,6 +42,7 @@ export function EtcIncomeForm(props: {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
@@ -70,7 +71,7 @@ export function EtcSpendForm(props: {
   readonly onClose: () => void
 }) {
   const form = useEtcSpendForm(props.editing, { lastPointRate: props.lastPointRate, dateKey: props.dateKey })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
 
   return (
     <EtcFields form={form} characters={props.characters} accounts={props.accounts}>
@@ -78,6 +79,7 @@ export function EtcSpendForm(props: {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => void submit(form.draft)}
         onDelete={props.onDelete === undefined ? undefined : () => void remove()}
       >
@@ -116,7 +118,7 @@ export function EtcFields({
     <>
       <div className="min-h-0 flex-1 overflow-y-auto px-[22px]">
         <FieldCard>
-          <SelectRow label="캐릭터" placeholder="캐릭터 선택" options={ownerSelectOptions(characters, accounts)} selected={form.owner} onSelect={form.setOwner} />
+          <CharacterSelectRow optionCount={characters.length + accounts.length} options={ownerSelectOptions(characters, accounts)} selected={form.owner} onSelect={form.setOwner} />
           <TextRow label="내용" placeholder="내용" value={form.name} onChange={form.setName} />
           <SegmentRow
             label="통화"

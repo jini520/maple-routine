@@ -37,7 +37,7 @@ export function SettingsRow(props: SettingsRowProps) {
     <>
       <span className="min-w-0 flex-1 truncate text-sm font-bold text-text">{label}</span>
       {value === undefined ? null : (
-        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-[3px] text-xs font-bold text-accent-ink">{value}</span>
+        <span className="shrink-0 rounded-full bg-accent-soft px-2.5 py-[3px] text-xs font-semibold text-accent-ink">{value}</span>
       )}
       {summary === undefined ? null : <span className="shrink-0 text-sm text-text-muted tabular-nums">{summary}</span>}
       {alert === undefined ? null : <span className="shrink-0 text-xs font-bold text-rise">{alert}</span>}

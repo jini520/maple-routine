@@ -27,6 +27,7 @@ import { AmountInput, FieldCard, FieldRow, MemoInput, SelectRow } from '../sheet
 import { type IncomeFormProps } from './form-shared'
 import { useSaveSlot } from './form-slots'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
+import { useCharacterPlaceholder } from '@maple-routine/core/features/cashbook/use-character-placeholder'
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
 import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
 import { COUNT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
@@ -38,12 +39,14 @@ export function ItemSaleForm(props: IncomeFormProps): React.JSX.Element {
   const form = useItemSaleForm(props.editing, props.dateKey)
   const { item, typedText, amountLabel } = form
   const name = item.name
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
+  const characterPlaceholder = useCharacterPlaceholder(props.characters.length)
 
   useSaveSlot(props.setSave, {
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => void submit(form.draft),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })
@@ -54,7 +57,7 @@ export function ItemSaleForm(props: IncomeFormProps): React.JSX.Element {
         <SelectRow
           testID="income-sheet-chain"
           label="캐릭터"
-          placeholder="캐릭터 선택"
+          placeholder={characterPlaceholder}
           options={requiredCharacterOptions(props.characters)}
           selected={form.ocid}
           onSelect={form.setOcid}

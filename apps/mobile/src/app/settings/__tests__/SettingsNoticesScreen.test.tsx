@@ -8,6 +8,7 @@ import { act, fireEvent, within } from '@testing-library/react-native'
 
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { refreshNoticeKinds, useNotices, type NoticesByKind } from '@maple-routine/core/features/notice/notice-query'
+import { resetNexonMaintenanceForTest, useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { __resetToastsForTest, useToastStore } from '@maple-routine/core/features/toast/store'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
@@ -50,6 +51,7 @@ function notice(id: string, title: string, publishedAt: string, kind: NoticeKind
 beforeEach(() => {
   jest.clearAllMocks()
   __resetToastsForTest()
+  resetNexonMaintenanceForTest()
   cacheNotices({})
   refresh.mockResolvedValue({ allFailed: false })
   jest.mocked(useSettingsNavigation).mockReturnValue({ navigate, goBack } as never)
@@ -102,6 +104,26 @@ describe('목록', () => {
     )
 
     expect(view.getByText('아직 받은 캐시샵 업데이트가 없습니다')).toBeTruthy()
+  })
+
+  it('넥슨이 점검 중이면 넥슨 분류는 점검이 끝나면 갱신된다고 말한다', async () => {
+    useNexonMaintenanceStore.setState({ active: true })
+
+    const view = await renderOverlay(
+      <SettingsNoticesScreen route={{ params: { kinds: ['game'], title: '공지 사항' } }} />,
+    )
+
+    expect(view.getByText('API 점검이 끝나면 공지 사항이 갱신됩니다')).toBeTruthy()
+    expect(view.queryByText('아직 받은 공지 사항이 없습니다')).toBeNull()
+  })
+
+  // 앱 공지는 우리 서버에서 받는다. 넥슨 점검이 끝나도 새로 생기지 않는다.
+  it('앱 공지는 점검 중에도 받은 것이 없다고 말한다', async () => {
+    useNexonMaintenanceStore.setState({ active: true })
+
+    const view = await renderOverlay(<SettingsNoticesScreen route={{ params: { kinds: ['app'], title: 'NOTICE' } }} />)
+
+    expect(view.getByText('아직 받은 NOTICE가 없습니다')).toBeTruthy()
   })
 
   it('분류를 안 주면 소식 전부다', async () => {

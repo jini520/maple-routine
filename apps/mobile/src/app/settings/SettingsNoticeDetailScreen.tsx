@@ -7,7 +7,7 @@
  * 먼저 목록 사본의 같은 공지를 그리고, 조회가 성공하면 받은 것으로 바꾼다. 받은 상세는 기기에 안
  * 적는다. 조회가 실패하면 사본의 `body` 가 그대로 선다.
  *
- * 이벤트 · 캐시샵은 본문이 그림 한 장이라 카드 없이 화면 폭 전체로 그리고, 날짜 자리에 기간을 적는다.
+ * 이벤트 · 캐시샵은 본문이 그림 한 장이라 카드 없이 화면 폭 전체로 그리고, 날짜 자리에 기간을 적는다. 태블릿은 본문 폭까지만 그린다.
  *
  * **없다는 답은 실패가 아니다.** 서버의 404 · 넥슨의 400 `OPENAPI00004`(목록에서 내린 글)다. 사본에 남아 있어도
  * `공지를 찾을 수 없습니다` 를 그리고, 사본과 배너의 닫은 기록에서 뺀다.
@@ -39,6 +39,7 @@ import { openInAppBrowser } from '../../native/in-app-browser'
 import { NoticeBlocks } from './NoticeBlocks'
 import { fetchNoticeDetail } from '@maple-routine/core/features/notice/notice-feed'
 import type { Notice } from '@maple-routine/core/types/notice'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { useTextScale } from '../../theme/text-scale'
 
 /** 제목 글자 `text-lg` 의 줄 높이(px). `typography.cjs` 와 같아야 한다 */
@@ -53,14 +54,18 @@ function isArtKind(notice: Notice): boolean {
  *
  * 링크가 본문 끝에 있으면 세로로 긴 이벤트 그림을 끝까지 내려야 누를 수 있다.
  */
-function NoticeMetaRow(props: { notice: Notice }): React.JSX.Element {
+function NoticeMetaRow(props: {
+  notice: Notice
+  /** 부르는 쪽이 화면 좌우 여백을 주지 않아 이 줄이 스스로 주는가 */
+  bleed?: boolean
+}): React.JSX.Element {
   const { notice } = props
   const art = isArtKind(notice)
   // 이벤트 · 캐시샵은 언제까지 하는가가 궁금하다. 기간이 없는 이벤트만 발행일이다.
   const date = (art ? noticePeriodLabel(notice) : null) ?? formatNoticeDate(notice.publishedAt)
 
   return (
-    <View className={`flex-row items-center justify-between ${art ? 'pl-5 pr-4' : 'pl-1'}`}>
+    <View className={`flex-row items-center justify-between ${props.bleed === true ? 'pl-5 pr-4' : 'pl-1'}`}>
       <View className="flex-row items-center gap-1">
         {art && <CalendarCheckIcon className="h-3 w-3 text-text-muted" strokeWidth={2} aria-hidden />}
         <Text testID="notice-date" className="text-xs text-text-muted">
@@ -158,6 +163,8 @@ export function SettingsNoticeDetailScreen(props: {
   const found = notice === undefined || notice === null ? null : notice
   // 글자 크기 설정이 줄 높이에도 배수를 곱해서, 첫 줄의 자리도 그 배수로 잡는다.
   const titleLineHeight = TITLE_LINE_HEIGHT * useTextScale()
+  // 태블릿은 본문 폭 밖이 비어 있어, 그림만 그 밖으로 나가면 머리글과 줄이 안 맞는다.
+  const bleed = !isTabletLayout(useScreenLayout())
 
   return (
     <ScreenScroll
@@ -193,12 +200,12 @@ export function SettingsNoticeDetailScreen(props: {
         </View>
       ) : isArtKind(found) ? (
         // 본문이 그림 한 장이다. 카드 여백 안에 넣으면 그림만 좁아진다.
-        <View className="gap-3 pb-4" testID="screen-SettingsNoticeDetail">
-          <NoticeMetaRow notice={found} />
+        <View className={bleed ? 'gap-3 pb-4' : 'gap-3 px-4 pb-4'} testID="screen-SettingsNoticeDetail">
+          <NoticeMetaRow notice={found} bleed={bleed} />
           {found.blocks !== undefined ? (
-            <NoticeBlocks blocks={found.blocks} bleed />
+            <NoticeBlocks blocks={found.blocks} bleed={bleed} />
           ) : (
-            <View className="px-4">
+            <View className={bleed ? 'px-4' : undefined}>
               <NoticeBody notice={found} settled={settled} />
             </View>
           )}

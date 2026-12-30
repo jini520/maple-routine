@@ -179,11 +179,13 @@ function input(overrides: Partial<TodayViewModelInput> = {}): TodayViewModelInpu
     dropGroups: [],
     statsDays: {},
     partyAppointments: [],
+    parties: [],
     quickLinks: DEFAULT_QUICK_LINKS,
     figureMotions: {},
     maspi: null,
     mapleIds: null,
     selectedSharedMapleId: null,
+    nexonMaintenance: false,
     ...overrides,
   }
 }
@@ -591,11 +593,41 @@ describe('대표 캐릭터', () => {
     expect(model.representative?.expRate).toBeUndefined()
     expect(model.representative?.guildName).toBeUndefined()
   })
+
+  // 점검 중에 채운 값이다. 위젯이 흰 실루엣을 세운다.
+  it('얼굴을 몰라도 카드를 세운다', () => {
+    const model = buildTodayViewModel(input({ orderedOcids: ['a'], profilesByOcid: { a: profile({ imageUrl: null }) } }))
+
+    expect(model.representative).toMatchObject({ name: '단풍루틴', imageUrl: null })
+  })
+
+  describe('점검이 끝나야 채워질 정보가 있는가', () => {
+    const 읽기 = (overrides: Partial<TodayViewModelInput>): boolean =>
+      buildTodayViewModel(input({ orderedOcids: ['a'], nexonMaintenance: true, ...overrides })).awaitsRepresentativeInfo
+
+    it('점검 중에 EXP 나 이름을 모르면 참이다', () => {
+      expect(읽기({ profilesByOcid: { a: profile() } })).toBe(true)
+      expect(읽기({ profilesByOcid: {} })).toBe(true)
+    })
+
+    it('EXP 를 알면 거짓이다. 0 도 아는 값이다', () => {
+      expect(읽기({ profilesByOcid: { a: profile({ expRate: 0 }) } })).toBe(false)
+    })
+
+    it('점검이 아니거나 추적 캐릭터가 없으면 거짓이다', () => {
+      expect(읽기({ profilesByOcid: {}, nexonMaintenance: false })).toBe(false)
+      expect(읽기({ orderedOcids: [] })).toBe(false)
+    })
+
+    it('조회 불가 캐릭터는 점검이 끝나도 채워지지 않아 거짓이다', () => {
+      expect(읽기({ profilesByOcid: { a: profile() }, characterIssues: { a: 'unavailable' } })).toBe(false)
+    })
+  })
 })
 
 // 통계 화면과 같은 집계 함수로 같은 주를 센다. 여기서는 그 함수를 이번 주 범위로 부르는지와,
 // 캐릭터 줄에 팝오버 분류 · 그림이 붙는지를 본다. 집계 자체는 features/stats 의 테스트가 본다.
-describe('이번 주 수익', () => {
+describe('이번 주 수입', () => {
   const week = statsRanges('weekly', WEEK_KEY).current
   const crystalDay = (ocid: string, characterName: string, payoutMeso: number): DayRecord => ({
     kind: 'bossCrystal',
@@ -1629,5 +1661,47 @@ describe('다음 파티 스케줄', () => {
 
     expect(model.nextParty.map((occurrence) => occurrence.appointmentId)).toEqual(['p1', 'p2'])
     expect(model.nextParty[0]!.endsAtMs).toBe(Date.parse('2026-08-17T22:00:00+09:00'))
+  })
+})
+
+// 파티는 요일과 시각이 없어 회차로 서지 않는다. 이 목록이 없으면 today 에서는 정할 파티가 보이지 않는다.
+describe('다음 파티 스케줄. 이번 주 시간 미정인 파티', () => {
+  const 루시드 = { id: 'lucid', bosses: [{ bossKey: 'lucid', difficulty: 'hard', ocid: 'b' }], leadMinutes: null }
+  const 림보 = { id: 'limbo', bosses: [{ bossKey: 'limbo', difficulty: 'hard', ocid: 'a' }], leadMinutes: null }
+  const 카링 = { id: 'kaling', bosses: [{ bossKey: 'kaling', difficulty: 'hard', ocid: 'a' }], leadMinutes: null }
+  // 시간을 정하면 파티의 보스를 옮겨 적는다.
+  const 정한시간 = (party: typeof 카링, dateKey: string) => ({
+    id: `${party.id}-${dateKey}`,
+    bosses: party.bosses,
+    timeKst: '21:00',
+    durationMinutes: 60,
+    leadMinutes: null,
+    schedule: { type: 'once' as const, dateKey },
+    exceptions: {},
+    partyId: party.id,
+  })
+  const 캐릭터 = [bossView('a', { characterName: '낟낟' }), bossView('b', { characterName: '낟넘' })]
+
+  it('이번 주 시간을 정하지 않은 파티만 파티 시간 정하기 화면의 차례로 낸다', () => {
+    const model = buildTodayViewModel(
+      input({
+        parties: [루시드, 림보, 카링],
+        // 카링은 이번 주(08-13 부터)에 정했고, 림보는 지난 주에만 정했다.
+        partyAppointments: [정한시간(카링, '2026-08-18'), 정한시간(림보, '2026-08-09')],
+        bossCharacters: 캐릭터,
+      }),
+    )
+
+    expect(model.undecidedParties.map((one) => [one.party.id, one.characterNames, one.weekStart])).toEqual([
+      ['limbo', '낟낟', WEEK_KEY],
+      ['lucid', '낟넘', WEEK_KEY],
+    ])
+  })
+
+  it('파티가 없거나 모두 정했으면 비어 있다', () => {
+    expect(buildTodayViewModel(input()).undecidedParties).toEqual([])
+    expect(
+      buildTodayViewModel(input({ parties: [카링], partyAppointments: [정한시간(카링, '2026-08-18')] })).undecidedParties,
+    ).toEqual([])
   })
 })

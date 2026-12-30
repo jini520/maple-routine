@@ -16,7 +16,7 @@ import { useWebSession } from '../../web-shell'
 type Cover = 'unknown' | 'pull' | 'finishing'
 
 /** 세션을 받기 전의 로그인 뒤 기록 받기 창. 마무리가 시작하면 core 가 같은 상태를 세운다 */
-const NEXON_CHECKING: SignInPullState = { phase: 'login', method: 'nexon', received: {}, total: null }
+const NEXON_CHECKING: SignInPullState = { phase: 'login', method: 'nexon' }
 
 const noop = () => {}
 

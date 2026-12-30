@@ -1,7 +1,7 @@
 import type { Cards } from '../../card'
 import { Button } from '../../parts/atoms/Button'
 
-const VARIANTS = ['primary', 'text', 'tint', 'soft', 'dangerText'] as const
+const VARIANTS = ['primary', 'text', 'soft', 'dangerText'] as const
 const SIZES = ['md', 'sm'] as const
 
 export const cards: Cards = {

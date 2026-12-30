@@ -1,6 +1,6 @@
 /**
  * 화면 캔버스의 `Web/더보기` 페이지. 더보기 · 설정 페이지와 그 위에 뜨는 소식 · 계정 · 캐릭터 · MVP 등급 창, 따로 그린 MVP 등급 묻는 창 ·
- * 작업 창 · 계정 관리 알림 창이다. 같은 종류의 Figma 섹션을 캔버스 화면 하나에 묶는다.
+ * 작업 창 · 계정 관리 알림 창이다. 같은 종류의 Figma 섹션을 캔버스 화면 하나에 묶고, 좁음 · 중간 폭의 페이지는 끝에 둔다.
  *
  * 공지는 웹 디자인 시스템의 운영 공지이고 계정 · 캐릭터 · MVP 등급은 데모 값이다. 두 메이플 ID 는 데모 데이터처럼 6월 4일부터 블랙이다.
  * 데이터 삭제 물음의 건수와 작업 창에 보이는 건수는 Figma 의 같은 창에 적힌 값이다
@@ -55,6 +55,7 @@ import { ReleaseNotesModal } from '../../src/components/organisms/ReleaseNotesMo
 import { TaskProgressWindow, TaskResumeWindow } from '../../src/components/organisms/TaskWindows'
 import { ThemeModal, WEB_THEME_LABELS } from '../../src/components/organisms/ThemeModal'
 import { TrackingModeModal } from '../../src/components/organisms/TrackingModeModal'
+import { TutorialListModal } from '../../src/components/organisms/TutorialListModal'
 import { AppSettingsBody } from '../../src/components/templates/AppSettingsBody'
 import { MoreBody } from '../../src/components/templates/MoreBody'
 import type { KindFeed } from '../../src/features/notices/notice-feed'
@@ -72,7 +73,7 @@ import {
 import { DEMO_NOTICE_FEED, DEMO_UPDATE_BLOCKS, demoNotice } from '../notices'
 import { MANAGE } from './entry'
 import { noop, pressButton, Pressed, WebPage, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { TODAY } from './ledger'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -197,6 +198,7 @@ function MorePage({ theme, children }: { readonly theme: WebTheme; readonly chil
         onOpenList={noop}
         onOpenReleaseNotes={noop}
         onOpenContact={noop}
+        onOpenTutorials={noop}
       />
       {children}
     </WebPage>
@@ -325,6 +327,7 @@ const NOTICE_DETAIL = (): ReactNode => (
   <NoticeDetailModal notice={UPDATE_NOTICE} lookup={{ status: 'found', notice: { ...UPDATE_NOTICE, blocks: [...DEMO_UPDATE_BLOCKS] } }} onClose={noop} />
 )
 const RELEASE_NOTES_WINDOW = (): ReactNode => <ReleaseNotesModal notes={RELEASE_NOTES} onClose={noop} />
+const TUTORIALS = (): ReactNode => <TutorialListModal onSelect={noop} onClose={noop} />
 const CONTACT = (): ReactNode => <ContactModal deviceLine={CONTACT_DEVICE_LINE} onClose={noop} />
 const ABOUT = (): ReactNode => <AboutModal version={VERSION} onOpenPrivacy={noop} onSignOut={noop} onClearData={noop} onDeleteAccount={noop} onClose={noop} />
 const THEME = (theme: WebTheme): ReactNode => <ThemeModal current={theme} overFrame={false} onApply={noop} onClose={noop} />
@@ -366,9 +369,27 @@ const MVP_ASK_WEEKLY = (): ReactNode => (
 const DATA_START = historyFloorDateKey(TODAY)
 const DATA_START_RANGE = dataStartChoiceRange(TODAY, { cashbookDateKey: null, bossDateKey: null })
 const DATA_START_SETTINGS = (): ReactNode => (
-  <DataStartSettingsModal current={DATA_START} selected={DATA_START} range={DATA_START_RANGE} onSelect={noop} onApply={saved} onClose={noop} />
+  <DataStartSettingsModal
+    current={DATA_START}
+    selected={DATA_START}
+    range={DATA_START_RANGE}
+    onAskRange={async () => true}
+    onSelect={noop}
+    onApply={saved}
+    onClose={noop}
+  />
 )
-const DATA_START_ASK = (): ReactNode => <DataStartAskModal selected={DATA_START} range={DATA_START_RANGE} onSelect={noop} busy={false} onConfirm={noop} />
+const DATA_START_ASK = (): ReactNode => (
+  <DataStartAskModal
+    selected={DATA_START}
+    range={DATA_START_RANGE}
+    failed={false}
+    onAskRange={async () => true}
+    onSelect={noop}
+    busy={false}
+    onConfirm={noop}
+  />
+)
 
 /**
  * 창 안의 FAQ 를 연 칸. FAQ 창이 그 창 위에 뜬다
@@ -384,6 +405,7 @@ const MODALS: readonly Scene[] = [
   windowScene('MoreModal · 웹 · 소식 전체 · 진행 중인 이벤트', 720, 803, noticeList('event')),
   windowScene('MoreModal · 웹 · 공지 상세', 720, 475, NOTICE_DETAIL),
   windowScene('MoreModal · 웹 · 개발 노트', 720, 905, RELEASE_NOTES_WINDOW),
+  windowScene('MoreModal · 웹 · 튜토리얼 다시 보기', 480, 435, TUTORIALS),
   windowScene('MoreModal · 웹 · 문의 · 버그 제보', 480, 289, CONTACT),
   windowScene('MoreModal · 웹 · 앱 정보 및 계정', 480, 499, ABOUT),
   windowScene('MoreModal · 웹 · 테마', 480, 405, THEME),
@@ -432,6 +454,7 @@ export const page: CanvasPage = {
       board('web-settings-more-windows', '더보기 · 공지 상세 · 개발 노트 · 문의', [
         overScene('공지 상세', 'more', NOTICE_DETAIL),
         overScene('개발 노트', 'more', RELEASE_NOTES_WINDOW),
+        overScene('튜토리얼 다시 보기', 'more', TUTORIALS),
         overScene('문의 · 버그 제보', 'more', CONTACT),
       ]),
     ],
@@ -568,6 +591,15 @@ export const page: CanvasPage = {
           <ReplaceExistingKeyNotice label={SUB_KEY_ACCOUNT.label} busy={false} onReplace={noop} onClose={noop} />
         )),
         windowScene('더 추가할 수 없어요', 400, 287, () => <AccountLimitNotice onClose={noop} />),
+      ]),
+    ],
+    [
+      board('web-settings-narrow', '더보기 · 설정 · 좁음 · 중간 폭', [
+        narrowScene('phone', '더보기 · 좁은 폭 390', (theme) => <MorePage theme={theme} />, { height: 1925 }),
+        narrowScene('phone', '설정 · 좁은 폭 390', (theme) => <SettingsPage theme={theme} />, { height: 1423 }),
+        narrowScene('phone', '캐릭터 관리 창 · 두 칸을 위아래 한 열로', (theme) => <SettingsPage theme={theme}>{CHARACTERS()}</SettingsPage>),
+        narrowScene('mid', '더보기 · 중간 폭 820', (theme) => <MorePage theme={theme} />, { height: 1562 }),
+        narrowScene('mid', '설정 · 중간 폭 820', (theme) => <SettingsPage theme={theme} />, { height: 1063 }),
       ]),
     ],
   ],

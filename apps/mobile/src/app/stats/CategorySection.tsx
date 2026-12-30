@@ -2,7 +2,7 @@
  * 수입 내역 · 지출 내역 섹션. 분류별 합계를 반원 도넛으로 그린다.
  *
  * 넷까지 조각이 되고 나머지는 `그 외` 한 조각이다(남는 것이 하나면 묶지 않는다). 넓은 조각은 안에,
- * 좁은 조각은 반원 오른쪽에 선으로 이어 적는다. 그림 높이는 반원에 고정해 두 카드의 높이가 같다.
+ * 좁은 조각은 반원 오른쪽에 선으로 이어 적는다. 그림 높이는 반원에 고정해 두 카드의 높이가 같다. 태블릿은 카드 폭을 따라 커지다가 정한 높이에서 멈춘다.
  * `그 외` 와 분류 여럿을 품은 조각(사냥 · 버프)은 누르면 세부 줄이 그 조각의 라벨 아래 팝오버로 뜬다.
  */
 import { memo, useRef, useState } from 'react'
@@ -18,10 +18,12 @@ import type { PopoverAnchorRect } from '../../hooks/useAnchoredPopover'
 import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
 import { restSliceColor, SLICE_LABEL_INK, sliceColor } from '@maple-routine/core/lib/stats/slice-steps'
 import { categorySlices, type CategorySlice } from '@maple-routine/core/features/stats/slices'
-import { CATEGORY_DONUT_BASE, categoryDonutBox, categoryDonutLayout } from '@maple-routine/core/lib/stats/category-donut'
+import { CATEGORY_DONUT_BASE, categoryDonutBox, categoryDonutLayout, categoryDonutScaleForHeight } from '@maple-routine/core/lib/stats/category-donut'
 import { arcPath } from '@maple-routine/core/lib/today/semi-donut'
+import { useScreenLayout } from '../../lib/screen-layout'
 import { useThemeAppearance } from '../../theme/context'
 import { useRevealProgress } from './reveal'
+import { donutMaxHeight } from './stats-layout'
 import { StatsSection } from './StatsSection'
 
 const AnimatedPath = Animated.createAnimatedComponent(Path)
@@ -78,6 +80,7 @@ export const CategorySection = memo(function CategorySection(props: {
   replayKey?: string
 }): React.JSX.Element {
   const { definition } = useThemeAppearance()
+  const maxHeight = donutMaxHeight(useScreenLayout())
   const progress = useRevealProgress(props.revealed ?? true, props.replayKey)
   const [width, setWidth] = useState<number>(CATEGORY_DONUT_BASE.width)
   /** 팝오버를 연 조각과 그때의 항목 목록. 기간이 바뀌어 목록이 달라지면 저절로 닫힌다 */
@@ -124,7 +127,9 @@ export const CategorySection = memo(function CategorySection(props: {
 
   const slices = categorySlices(props.items)
   const opened = slices.find((slice) => slice.key === openKey) ?? null
-  const box = categoryDonutBox(width / CATEGORY_DONUT_BASE.width)
+  const box = categoryDonutBox(
+    Math.min(width / CATEGORY_DONUT_BASE.width, maxHeight === undefined ? Infinity : categoryDonutScaleForHeight(maxHeight)),
+  )
   const { cx, cy, outer, inner, height } = box
   const { drawn, inside, outside } = categoryDonutLayout(slices, box)
 
@@ -174,7 +179,7 @@ export const CategorySection = memo(function CategorySection(props: {
 
   return (
     <StatsSection title={props.title} testID={`stats-category-${props.side}`}>
-      <View style={{ height }} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}>
+      <View testID="stats-category-chart" style={{ height }} onLayout={(event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width)}>
         <Svg width={width} height={height}>
           {drawn.map(({ slice, from, to, cut, corner }) => (
             <SweepSlice

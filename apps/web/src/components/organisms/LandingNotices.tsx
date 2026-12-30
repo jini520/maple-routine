@@ -50,7 +50,7 @@ function NoticeColumn({
       <div className="flex items-center gap-1.5 pb-1.5">
         <h2 className="text-base font-bold text-text">{label}</h2>
         <span className="flex-1" />
-        <button type="button" onClick={() => onOpenList(kind)} className="text-xs font-bold text-accent-ink hover:underline">
+        <button type="button" onClick={() => onOpenList(kind)} className="text-xs font-semibold text-accent-ink hover:underline">
           전체
         </button>
       </div>

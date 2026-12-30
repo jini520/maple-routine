@@ -6,6 +6,7 @@ import { API_KEY_FORM_TITLES } from '@maple-routine/core/features/auth/api-key-t
 import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-login-enabled'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { useMapleIdNameOf, useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
+import { useTutorialPage } from '@maple-routine/core/features/tutorial/use-tutorial-page'
 import { useEffect, useState } from 'react'
 
 import {
@@ -19,6 +20,7 @@ import {
 import { ApiKeyForm } from '../../../components/organisms/ApiKeyForm'
 import { ApiKeyWindow } from '../../../components/organisms/ApiKeyWindow'
 import { startNexonRedirect } from '../../../features/auth/nexon-redirect'
+import { useFrame } from '../../../frame/use-frame'
 import { ACCOUNT_MANAGE_HREF } from '../../../navigation/settings-links'
 
 /** 지금 선 창. 계정 설정 · 키 변경 · 키 삭제 확인은 그 계정을 든다 */
@@ -48,6 +50,18 @@ export function previousAccountManageStep(step: AccountManageStep): AccountManag
   if (step.kind === 'list') return null
   if (step.kind === 'change' || step.kind === 'delete') return { kind: 'detail', accountKey: step.accountKey }
   return { kind: 'list' }
+}
+
+/**
+ * 키 삭제의 결과로 설 창. 지웠으면 목록이다. 실패하면 묻는 창에 남아 바로 다시 누를 수 있고, 다른 기기 때문에 거절되면 다시 눌러도
+ * 같은 답이라 그 계정의 설정으로 돌아간다.
+ *
+ * @example setStep((current) => stepAfterRemove(result, current))
+ */
+export function stepAfterRemove(result: 'removed' | 'failed' | 'rejected', step: AccountManageStep): AccountManageStep {
+  if (result === 'removed') return { kind: 'list' }
+  if (result === 'failed') return step
+  return previousAccountManageStep(step) ?? { kind: 'list' }
 }
 
 /**
@@ -85,6 +99,8 @@ export function AccountManageHost({
   useEffect(() => {
     void useAccountManageStore.getState().load()
   }, [])
+
+  useTutorialPage('accounts', { visible: step.kind === 'list', ready: view !== null, layout: useFrame() === 'phone' ? 'narrow' : 'wide' })
 
   const accountOf = (accountKey: string) => view?.accounts.find((one) => one.key === accountKey)
 
@@ -146,7 +162,7 @@ export function AccountManageHost({
     setDeleting(true)
     const result = await useAccountManageStore.getState().removeAccount(accountKey)
     setDeleting(false)
-    setStep(result === 'removed' ? { kind: 'list' } : { kind: 'detail', accountKey })
+    setStep((current) => stepAfterRemove(result, current))
   }
 
   return (

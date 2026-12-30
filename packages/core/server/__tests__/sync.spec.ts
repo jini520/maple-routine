@@ -1,5 +1,5 @@
 // 올리기 · 받기의 서버 경로. 응답을 못 받은 것 · 요청 전체의 거절 · 읽을 수 있는 응답을 갈라야 동기화가 대기 줄과 번호를 맞게 다룬다.
-import { importSyncRows, pullSyncRecords, pushSyncRecords } from '../sync'
+import { askSyncChanged, clearSyncRecords, fetchSyncSummary, importSyncRows, pullSyncRecords, pushSyncRecords } from '../sync'
 
 const fetchMock = jest.fn()
 
@@ -100,6 +100,16 @@ describe('받기', () => {
     await expect(pullSyncRecords({}, CURSORS, { count: true })).resolves.toEqual({ outcome: 'refused', status: 200 })
   })
 
+  it('범위를 주면 본문에 싣는다', async () => {
+    const scope = { base: true, from: '2026-12-24', weeks: ['2026-11-26'], whole: ['drops'] as const }
+    fetchMock.mockResolvedValueOnce(answer(200, RESPONSE))
+
+    await pullSyncRecords({}, CURSORS, { scope })
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(JSON.parse(String(init.body))).toEqual({ cursors: CURSORS, scope })
+  })
+
   it('응답이 없으면 no-response, 2xx 가 아니면 상태 코드를 단 refused 다', async () => {
     fetchMock.mockRejectedValueOnce(new Error('offline'))
     await expect(pullSyncRecords({}, CURSORS)).resolves.toEqual({ outcome: 'no-response' })
@@ -179,5 +189,114 @@ describe('처음 올리기', () => {
 
     fetchMock.mockResolvedValueOnce(answer(200, { results: [{ ok: true, id: null }] }))
     await expect(importSyncRows({}, 'enhancementTotals', ROWS)).resolves.toEqual({ outcome: 'refused', status: 200 })
+  })
+})
+
+describe('요약', () => {
+  const SUMMARY = {
+    periods: { ['a'.repeat(64)]: { codes: ['W202647', 'M202611'], monthlyClearedDates: ['2026-11-20'] } },
+    counts: { bossClears: 3, bossDrops: 1, cashbookEntries: 2, enhancementDays: 5 },
+    earliestHandEntries: { cashbookDate: '2026-03-03', bossDate: null },
+  }
+
+  it('`GET /sync/summary` 의 본문을 돌려준다', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, SUMMARY))
+
+    await expect(fetchSyncSummary({ 'x-maple-id-hash': 'h' })).resolves.toEqual(SUMMARY)
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toMatch(/\/sync\/summary$/)
+    expect(init).toMatchObject({ method: 'GET', headers: { 'x-maple-id-hash': 'h' } })
+  })
+
+  // 모르는 것을 0건이나 손입력 없음으로 읽으면 데이터 삭제가 실제보다 적게 적고, 기록 시작일이 손으로 적은 기록을 숨긴다.
+  it('응답이 없거나 거절되거나 모양이 다르면 `null` 이다', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('offline'))
+    fetchMock.mockResolvedValueOnce(answer(404, { message: 'Not Found' }))
+    fetchMock.mockResolvedValueOnce(answer(200, { ...SUMMARY, counts: { bossClears: 3 } }))
+
+    expect([await fetchSyncSummary({}), await fetchSyncSummary({}), await fetchSyncSummary({})]).toEqual([null, null, null])
+  })
+})
+
+// 앱이 끊어도 서버는 그 요청을 끝까지 처리하고 자리도 쥔다. 동기화 경로를 10초에 끊으면 서버가 느린 때 다음 회차가 같은 일을 다시 시킨다.
+describe('시간 제한', () => {
+  beforeEach(() => {
+    jest.useFakeTimers()
+    fetchMock.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(new Error('끊김')))),
+    )
+  })
+  afterEach(() => jest.useRealTimers())
+
+  /** 끝났는지 묻는 함수. 끊기기 전에는 답하지 않으므로 끝난 때가 끊긴 때 */
+  function track(call: () => Promise<unknown>): () => boolean {
+    let settled = false
+    void call().finally(() => {
+      settled = true
+    })
+    return () => settled
+  }
+
+  async function cutAt(call: () => Promise<unknown>, ms: number): Promise<[boolean, boolean]> {
+    const settled = track(call)
+    await jest.advanceTimersByTimeAsync(ms - 1)
+    const before = settled()
+    await jest.advanceTimersByTimeAsync(1)
+    return [before, settled()]
+  }
+
+  it.each([
+    ['올리기', () => pushSyncRecords({}, RECORDS)],
+    ['처음 올리기', () => importSyncRows({}, 'enhancementTotals', [{ id: 'total-1' }])],
+    ['받기', () => pullSyncRecords({}, { nexonAccount: null, mapleIds: {} })],
+    ['요약', () => fetchSyncSummary({})],
+  ])('%s 요청은 10초가 지나도 끊지 않고 20초에 끊는다', async (_name, call) => {
+    await expect(cutAt(call, 20_000)).resolves.toEqual([false, true])
+  })
+
+  it('데이터 삭제 요청은 10초에 끊는다', async () => {
+    await expect(cutAt(() => clearSyncRecords({}, ['boss']), 10_000)).resolves.toEqual([false, true])
+  })
+})
+
+describe('바뀐 것이 있나', () => {
+  const CURSORS = { nexonAccount: { id: 'account-1', changeSeq: 7 }, mapleIds: { m1: 3 } }
+
+  // 서버가 신원을 찾지 않고 답한다. 신원 헤더를 실으면 웹이 사전 요청을 보낼 머리가 하나 더 는다.
+  it('받은 번호를 신원 헤더 없이 `POST /sync/changed` 로 보내고, 바뀌었는지와 다시 물을 초를 돌려준다', async () => {
+    fetchMock.mockResolvedValueOnce(answer(200, { changed: true, nextSeconds: 30 }))
+
+    const outcome = await askSyncChanged(CURSORS)
+
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect(url).toMatch(/\/sync\/changed$/)
+    expect(init.headers).toEqual({ 'content-type': 'application/json' })
+    expect(JSON.parse(String(init.body))).toEqual({ cursors: CURSORS })
+    expect(outcome).toEqual({ outcome: 'answered', changed: true, nextSeconds: 30 })
+  })
+
+  // 경로가 없는 서버와 잠깐 틀린 답을 가르지 않으면, 앱이 서버보다 먼저 나갔을 때 없는 경로에 계속 묻는다.
+  it('경로가 없는 서버(404)와 읽을 수 없는 답과 응답 없음을 가른다', async () => {
+    fetchMock
+      .mockResolvedValueOnce(answer(404, { message: 'Not Found' }))
+      .mockResolvedValueOnce(answer(200, { changed: true, nextSeconds: 0 }))
+      .mockResolvedValueOnce(answer(503, null))
+      .mockRejectedValueOnce(new Error('offline'))
+
+    const outcomes = [
+      await askSyncChanged(CURSORS),
+      await askSyncChanged(CURSORS),
+      await askSyncChanged(CURSORS),
+      await askSyncChanged(CURSORS),
+    ]
+
+    expect(outcomes).toEqual([
+      { outcome: 'missing' },
+      { outcome: 'refused', status: 200 },
+      { outcome: 'refused', status: 503 },
+      { outcome: 'no-response' },
+    ])
   })
 })

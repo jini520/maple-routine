@@ -194,6 +194,19 @@ describe('BottomSheet: 가 정한 값을 넘긴다', () => {
     expect(몸통.marginRight).toBe(10 + 84)
   })
 
+  // 448 에서 멈추면 세로 태블릿에서 화면 폭의 55% 라 폰 시트가 작게 떠 보인다.
+  it('태블릿에서는 몸통이 폭 640 에서 멈추고 가운데에 선다', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 820, height: 1180, scale: 2, fontScale: 1 })
+    const { getByTestId } = await open({
+      frame: { x: 0, y: 0, width: 820, height: 1180 },
+      insets: { top: 24, left: 0, right: 0, bottom: 20 },
+    })
+    const 몸통 = flattenStyle(getByTestId('bottom-sheet-body').props.style)
+
+    expect(몸통.marginLeft).toBe((820 - 640) / 2)
+    expect(몸통.marginRight).toBe((820 - 640) / 2)
+  })
+
   // 위쪽 안전영역이 0 이라 인셋만 빼면 시트 핸들이 화면 위 끝에 붙는다. 헤더와 같은 위 여백 24 를 남긴다.
   it('오른쪽 레일 화면에서는 시트 높이 상한이 위 여백 24 를 남긴다', async () => {
     jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 466, height: 678, scale: 3, fontScale: 1 })
@@ -229,6 +242,28 @@ describe('BottomSheet: 가 정한 값을 넘긴다', () => {
     await fireEvent.press(scrim.getByLabelText('닫기'))
 
     expect(mockDismiss).toHaveBeenCalledTimes(1)
+  })
+
+  // 저장이 서버 답을 기다리는 동안이다. 그사이 닫히면 실패했을 때 입력이 사라지고, 늦게 끝난 저장의 닫기가 그사이 새로 연
+  // 시트를 닫는다.
+  it('닫기를 막은 동안에는 스크림을 눌러도, 끌어 내려도 닫히지 않는다', async () => {
+    const { getByTestId } = await renderOverlay(
+      <BottomSheet onClose={noop} label="수입 기록" closeDisabled>
+        <Text>시트 내용</Text>
+      </BottomSheet>,
+    )
+    const 자리 = { get: () => 0 }
+    const backdrop = (getByTestId('sheet').props.backdropComponent as (p: object) => React.JSX.Element)({
+      animatedIndex: 자리,
+      animatedPosition: 자리,
+      style: {},
+    })
+    const scrim = await renderOverlay(backdrop)
+
+    await fireEvent.press(scrim.getByLabelText('닫기'))
+
+    expect(mockDismiss).not.toHaveBeenCalled()
+    expect(getByTestId('sheet').props.enablePanDownToClose).toBe(false)
   })
 
   // 마운트가 곧 열림이고, 닫힘은 이탈 애니메이션이 끝난 뒤
@@ -299,6 +334,19 @@ describe('BottomSheet: 안드로이드 뒤로 가기', () => {
     await pressBack()
 
     expect(mockDismiss).toHaveBeenCalledTimes(1)
+    expect(closePage).not.toHaveBeenCalled()
+  })
+
+  it('닫기를 막은 동안의 뒤로 가기는 시트에서 끊고, 시트도 페이지도 닫지 않는다', async () => {
+    await renderOverlay(
+      <BottomSheet onClose={noop} label="수입 기록" closeDisabled>
+        <Text>시트 내용</Text>
+      </BottomSheet>,
+    )
+
+    await pressBack()
+
+    expect(mockDismiss).not.toHaveBeenCalled()
     expect(closePage).not.toHaveBeenCalled()
   })
 

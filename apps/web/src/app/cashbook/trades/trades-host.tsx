@@ -1,6 +1,6 @@
 'use client'
 
-import { loadTrackedCharacters } from '@maple-routine/core/features/cashbook/records'
+import { useTrackedCharacters } from '@maple-routine/core/features/cashbook/use-tracked-characters'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useTradeHistory } from '@maple-routine/core/features/trade-history/query'
@@ -9,8 +9,9 @@ import { tradeTargetOf } from '@maple-routine/core/features/trade-history/target
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
+import { FailedNotice } from '../../../components/molecules/NoticeRow'
 import type { SelectRowOption } from '../../../components/organisms/CashbookFields'
 import { TradeDetailModal } from '../../../components/organisms/TradeDetailModal'
 import { TradeFilterCard } from '../../../components/organisms/TradeFilterCard'
@@ -30,15 +31,11 @@ function TradeHistoryContent() {
   const router = useRouter()
   // 페이지를 열 때의 오늘. 열 때마다 처음 값으로 서므로 자정을 넘겨도 기간을 옮기지 않는다.
   const [todayDateKey] = useState(() => getCurrentKstDateKey(new Date()))
-  const data = useTradeHistory(todayDateKey)
+  const { data, failed, retry } = useTradeHistory(todayDateKey)
   const [filter, setFilter] = useState<TradeFilter>(() => ({ ...defaultTradePeriod(todayDateKey), side: 'all', owner: null, query: '' }))
   const [opened, setOpened] = useState<TradeRow | null>(null)
   /** 캐릭터 칸의 월드 엠블럼을 찾을 캐릭터. 가계부 창과 같은 목록이다 */
-  const [characters, setCharacters] = useState<ReadonlyArray<{ readonly ocid: string; readonly worldKey: string | null }>>([])
-
-  useEffect(() => {
-    void loadTrackedCharacters().then(setCharacters, () => undefined)
-  }, [])
+  const characters = useTrackedCharacters()
 
   function update(patch: Partial<TradeFilter>): void {
     setFilter((current) => ({ ...current, ...patch }))
@@ -68,8 +65,9 @@ function TradeHistoryContent() {
         caption={formatFetchedAt(fetchedAt)}
         side={filter.side}
         onSelectSide={(side) => update({ side })}
-        filters={
+        filters={(place) => (
           <TradeFilterCard
+            place={place}
             from={filter.from}
             to={filter.to}
             todayDateKey={todayDateKey}
@@ -82,7 +80,8 @@ function TradeHistoryContent() {
             query={filter.query}
             onChangeQuery={(query) => update({ query })}
           />
-        }
+        )}
+        failed={failed ? <FailedNotice title="거래 내역을 불러오지 못했습니다" onRetry={retry} /> : undefined}
         sections={data === null ? null : tradeSectionsOf(filterTradeRows(data.rows, filter), todayDateKey)}
         onOpenRow={setOpened}
       />

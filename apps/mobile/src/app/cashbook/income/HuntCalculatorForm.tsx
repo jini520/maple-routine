@@ -34,6 +34,7 @@ import {
 } from '@maple-routine/core/lib/cashbook/hunting-meso'
 import { FeeRow } from '../../../components/organisms/FeeRow/FeeRow'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
+import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import type { HuntingGround, HuntingRegion } from '@maple-routine/core/types/hunting-grounds'
 import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
@@ -46,6 +47,7 @@ import { HuntLootCells } from './hunt-loot-cells'
 import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hunt-fragments'
 import { useHuntCalculatorForm } from '@maple-routine/core/features/cashbook/hunt-calculator-form'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
+import { useCharacterPlaceholder } from '@maple-routine/core/features/cashbook/use-character-placeholder'
 import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
 import { COUNT_QUICK_ADDS, SOJAE_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-adds'
 
@@ -250,7 +252,7 @@ export function HuntCalculatorForm(
 ): React.JSX.Element {
   const editing = props.editing !== undefined
   // 값 · 계산 · 저장할 기록은 웹의 창과 같은 core 훅이 낸다. 이 파일은 카드를 열고 줄을 그린다.
-  const form = useHuntCalculatorForm(props.editing, {
+  const form = useHuntCalculatorForm(props.editing ?? props.seed, {
     dateKey: props.dateKey,
     characters: props.characters,
     lastHunts: props.lastHunts,
@@ -285,7 +287,8 @@ export function HuntCalculatorForm(
   } = form
   const { text: sojaeText, pristine: sojaePristine, set: setSojaeText } = form.sojae
   const { fee } = fragment
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
+  const characterPlaceholder = useCharacterPlaceholder(props.characters.length)
 
   /**
    * 캐릭터 메소 획득량을 카드로 받는다. 머리의 동기화가 넥슨 값을 다시 읽는다. 표식이 없다. 메소를 받는 칸이 아니라 배수라 주머니를 달면 틀린 말이 되고, 읽기(`1200만`)도 세
@@ -313,6 +316,7 @@ export function HuntCalculatorForm(
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => void submit(form.draft, form.sheet),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })
@@ -322,76 +326,80 @@ export function HuntCalculatorForm(
       <FieldCard>
         {props.top}
         {/* 캐릭터 · 지역 · 사냥터가 한 칸씩이다. 앞을 골라야 뒤의 목록이 선다. */}
-        <SelectRow
-          testID="income-sheet-chain"
-          label="캐릭터"
-          placeholder="캐릭터 선택"
-          options={requiredCharacterOptions(props.characters)}
-          selected={ocid}
-          onSelect={selectCharacter}
-          decorOf={characterDecorOf(props.characters, { level: true })}
-        />
-        <SelectRow
-          testID="income-sheet-region"
-          label="지역"
-          placeholder="지역 선택"
-          // 캐릭터가 없으면 고를 지역을 안 준다. 캐릭터 없이 적힌 옛 기록의 지역만 값으로 남긴다.
-          options={
-            ocid === null
-              ? [
-                  { value: null, label: '캐릭터를 먼저 고르세요' },
-                  ...(huntRegion === null ? [] : [{ value: huntRegion.key, label: huntRegion.name }]),
-                ]
-              : [
-                  { value: null, label: '선택 안함' },
-                  ...huntRegions.map((region) => ({ value: region.key, label: region.name })),
-                ]
-          }
-          selected={regionKey}
-          onSelect={selectRegion}
-          decorOf={(key) => {
-            const iconAssetId = findHuntingRegion(key)?.iconAssetId ?? null
-            return { icon: getHuntingRegionIconUrl(iconAssetId), iconSize: REGION_ICON_SIZE }
-          }}
-        />
-        <SelectRow
-          testID="income-sheet-ground"
-          label="사냥터"
-          placeholder="사냥터 선택"
-          options={
-            huntRegion === null
-              ? [{ value: null, label: '지역을 먼저 고르세요' }]
-              : [
-                  { value: null, label: '선택 안함' },
-                  ...huntGrounds.map((ground) => ({ value: ground.key, label: ground.name })),
-                ]
-          }
-          selected={groundKey}
-          onSelect={setGroundKey}
-          // `선택 안함` 도 왕관 칸을 비워 사냥터 이름과 같은 열에 선다. `지역을 먼저 고르세요` 는 맞출 이름이 없다.
-          renderOption={(option: SelectOption, isSelected: boolean) => {
-            if (huntRegion === null) return <GroundOptionLabel label={option.label} isSelected={isSelected} />
-            const ground =
-              option.value === null ? null : (huntRegion.grounds.find((each) => each.key === option.value) ?? null)
-            return ground === null ? (
-              <View className="flex-row items-start gap-2">
-                <CrownSlot popular={false} />
-                <GroundOptionLabel label={option.label} isSelected={isSelected} />
-              </View>
-            ) : (
-              <GroundOptionRow region={huntRegion} ground={ground} isSelected={isSelected} />
-            )
-          }}
-          below={
-            <GroundSummary
-              chosen={
-                huntRegion === null || huntGround === null
-                  ? null
-                  : { region: huntRegion, ground: huntGround, killedMobs: killedMobsOf(huntGround.mobs, missedMobs) }
-              }
-            />
-          }
-        />
+        <TutorialAnchor name="hunt-character">
+          <SelectRow
+            testID="income-sheet-chain"
+            label="캐릭터"
+            placeholder={characterPlaceholder}
+            options={requiredCharacterOptions(props.characters)}
+            selected={ocid}
+            onSelect={selectCharacter}
+            decorOf={characterDecorOf(props.characters, { level: true })}
+          />
+        </TutorialAnchor>
+        <TutorialAnchor name="hunt-ground" className="gap-1">
+          <SelectRow
+            testID="income-sheet-region"
+            label="지역"
+            placeholder="지역 선택"
+            // 캐릭터가 없으면 고를 지역을 안 준다. 캐릭터 없이 적힌 옛 기록의 지역만 값으로 남긴다.
+            options={
+              ocid === null
+                ? [
+                    { value: null, label: '캐릭터를 먼저 고르세요' },
+                    ...(huntRegion === null ? [] : [{ value: huntRegion.key, label: huntRegion.name }]),
+                  ]
+                : [
+                    { value: null, label: '선택 안함' },
+                    ...huntRegions.map((region) => ({ value: region.key, label: region.name })),
+                  ]
+            }
+            selected={regionKey}
+            onSelect={selectRegion}
+            decorOf={(key) => {
+              const iconAssetId = findHuntingRegion(key)?.iconAssetId ?? null
+              return { icon: getHuntingRegionIconUrl(iconAssetId), iconSize: REGION_ICON_SIZE }
+            }}
+          />
+          <SelectRow
+            testID="income-sheet-ground"
+            label="사냥터"
+            placeholder="사냥터 선택"
+            options={
+              huntRegion === null
+                ? [{ value: null, label: '지역을 먼저 고르세요' }]
+                : [
+                    { value: null, label: '선택 안함' },
+                    ...huntGrounds.map((ground) => ({ value: ground.key, label: ground.name })),
+                  ]
+            }
+            selected={groundKey}
+            onSelect={setGroundKey}
+            // `선택 안함` 도 왕관 칸을 비워 사냥터 이름과 같은 열에 선다. `지역을 먼저 고르세요` 는 맞출 이름이 없다.
+            renderOption={(option: SelectOption, isSelected: boolean) => {
+              if (huntRegion === null) return <GroundOptionLabel label={option.label} isSelected={isSelected} />
+              const ground =
+                option.value === null ? null : (huntRegion.grounds.find((each) => each.key === option.value) ?? null)
+              return ground === null ? (
+                <View className="flex-row items-start gap-2">
+                  <CrownSlot popular={false} />
+                  <GroundOptionLabel label={option.label} isSelected={isSelected} />
+                </View>
+              ) : (
+                <GroundOptionRow region={huntRegion} ground={ground} isSelected={isSelected} />
+              )
+            }}
+            below={
+              <GroundSummary
+                chosen={
+                  huntRegion === null || huntGround === null
+                    ? null
+                    : { region: huntRegion, ground: huntGround, killedMobs: killedMobsOf(huntGround.mobs, missedMobs) }
+                }
+              />
+            }
+          />
+        </TutorialAnchor>
 
         {/*
           효율 조각은 맵이 정한다. 40마리의 −1 은 98%, 22마리의 −1 은 95% 다. 줄은 늘 선다. 사냥터를
@@ -485,7 +493,7 @@ export function HuntCalculatorForm(
                 </Text>
               )}
           </View>
-          <View className="flex-row items-center">
+          <TutorialAnchor name="hunt-sojae" className="flex-row items-center">
             {/* 0 · 빈 칸은 메소가 0 이라 저장이 꺼진다. 0 소재를 돌았다는 말은 성립하지 않는다. */}
             <QuantityStepper
               testID="income-sheet-sojae"
@@ -496,7 +504,7 @@ export function HuntCalculatorForm(
               onChange={setSojaeText}
             />
             <Text className="ml-2 shrink-0 text-xs text-text-muted">소재</Text>
-          </View>
+          </TutorialAnchor>
         </PressableCell>
 
         <HuntLootCells cells={fragment.cells} />
@@ -511,26 +519,28 @@ export function HuntCalculatorForm(
 
         `약` 을 붙인다. 젠 주기·마릿수·레벨로 미리 세어 둔 값이지 실제로 받은 액수가 아니다.
       */}
-      <View className="-mb-1.5 flex-row items-baseline justify-end gap-1.5">
-        <Text className="text-11 text-text-muted">획득 메소</Text>
-        <Text
-          testID="income-sheet-hunt-meso"
-          className="text-11 text-text-muted"
-          style={TABULAR_NUMS}
-        >
-          {huntMeso === 0 ? '' : '약 '}
-          {huntMeso.toLocaleString()}
-        </Text>
-      </View>
+      <TutorialAnchor name="hunt-total" className="gap-3">
+        <View className="-mb-1.5 flex-row items-baseline justify-end gap-1.5">
+          <Text className="text-11 text-text-muted">획득 메소</Text>
+          <Text
+            testID="income-sheet-hunt-meso"
+            className="text-11 text-text-muted"
+            style={TABULAR_NUMS}
+          >
+            {huntMeso === 0 ? '' : '약 '}
+            {huntMeso.toLocaleString()}
+          </Text>
+        </View>
 
-      <AmountFigure
-        // **사냥의 큰 숫자는 합계**다. 획득 메소 + 조각 × 가격 + 코어 × 가격. 앱이 세므로 못 친다.
-        value={huntTotal}
-        unit="메소"
-        testID="income-sheet-amount"
-        // **합계도 어림이다**. 조각 · 코어 값만 실제로 받은 값이고 메소 쪽은 센 값이다.
-        approximate
-      />
+        <AmountFigure
+          // **사냥의 큰 숫자는 합계**다. 획득 메소 + 조각 × 가격 + 코어 × 가격. 앱이 세므로 못 친다.
+          value={huntTotal}
+          unit="메소"
+          testID="income-sheet-amount"
+          // **합계도 어림이다**. 조각 · 코어 값만 실제로 받은 값이고 메소 쪽은 센 값이다.
+          approximate
+        />
+      </TutorialAnchor>
     </>
   )
 }

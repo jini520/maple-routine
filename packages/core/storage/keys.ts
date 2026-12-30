@@ -120,6 +120,10 @@ export const STORAGE_KEYS = {
   //
   // 주간이 기준인 것은 월간 보스만 열려 있어도 주가 바뀌면 다시 물을 일이기 때문이다.
   dismissedManualCompletion: 'dismissedManualCompletion',
+  // 본 튜토리얼의 이름. JSON 배열이다.
+  //
+  // 데이터 삭제 그룹에 넣지 말 것. 봤다는 사실은 기기에만 있어, 지워지면 이미 본 튜토리얼이 다시 뜬다.
+  seenGuides: 'seenGuides',
   // 통계의 누적 순수익이 더하기 시작하는 날(KST `YYYY-MM-DD`). 없으면 기록이 처음 있는 날부터다.
   //
   // 데이터 삭제 그룹에 넣지 말 것. 재조회로 복구되지 않는, 사용자가 고른 값이다.
@@ -156,7 +160,7 @@ export const STORAGE_KEYS = {
   partyAppointments: 'partyAppointments',
   // 매주 시간을 정하는 파티 목록(JSON). 사용자가 적은 것이다. 데이터 삭제 그룹에 넣지 말 것.
   parties: 'parties',
-  // 서버가 계정마다 마지막으로 돌려준 메이플 ID 해시와 등록한 부계정 키(로그인마다 키 해시).
+  // 메이플 ID 를 알린 신원과 그때 서버가 돌려준 메이플 ID 해시, 등록한 부계정 키(로그인마다 키 해시).
   serverAccounts: 'serverAccounts',
   // 동기화의 받기가 주인마다 마지막으로 받은 변경 번호. 지워지면 처음부터 다시 받는다.
   serverSyncCursors: 'serverSyncCursors',
@@ -168,6 +172,8 @@ export const STORAGE_KEYS = {
   serverSyncUnmatchedCleared: 'serverSyncUnmatchedCleared',
   // 파티 표를 모르던 버전이 버린 줄을 다시 받으려고 사람의 번호를 한 번 비웠나. 지워지면 사람의 기록을 처음부터 다시 받는다.
   serverSyncPartiesRepulled: 'serverSyncPartiesRepulled',
+  // 이 기기가 서버에서 받은 기록의 범위. 지워지면 전부 받은 기기로 읽어, 받지 않은 달이 기록이 없는 달로 보인다.
+  serverSyncScope: 'serverSyncScope',
   // 처음 동기화가 기기의 기록을 모두 대기 표에 넣은 시각과 받기를 끝냈는지. 지워지면 다시 넣어 받은 기록까지 서버로 되돌아간다.
   firstServerSync: 'firstServerSync',
   // 옛 강화 원본 표를 합계로 옮겼나. 옮긴 뒤 원본 표를 지운다.

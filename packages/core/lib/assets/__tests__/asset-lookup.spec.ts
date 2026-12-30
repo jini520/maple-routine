@@ -1,6 +1,6 @@
 import { COVER_CROP } from '../../image-crop'
 import { bossPortraitArt, bossPortraitIconArt, bossPortraitTileArt, dailyQuestRegionArt, dailyQuestRegionTileArt } from '../asset-lookup'
-import { assetFilesTable } from '../asset-files'
+import { assetFilesTable, tileImagesReady } from '../asset-files'
 import { imageCropsTable } from '../image-crops'
 import type { ImageCropRow } from '../../../types/game-data'
 
@@ -27,6 +27,7 @@ const fixtureCrops = imageCropsTable.get()
 afterEach(() => {
   assetFilesTable.set(fixtureFiles)
   imageCropsTable.set(fixtureCrops)
+  tileImagesReady.set(true)
 })
 
 describe('잘라 쓰는 그림의 조회', () => {
@@ -79,8 +80,8 @@ describe('잘라 쓰는 그림의 조회', () => {
     expect(dailyQuestRegionArt('map').image).toBeNull()
   })
 
-  // 웹 타일 그림은 서버가 타일과 같은 비율로 잘라 웹만 읽는 목록에 싣는다. 크롭 숫자 없이 덮어 가운데에 놓으면 관리 화면에서 맞춘 모습이다.
-  it('웹 타일은 서버가 타일 모양으로 자른 그림을 덮어 가운데에 놓고, 그 그림이 없으면 카드 그림을 그린다', () => {
+  // 타일 그림은 서버가 타일과 같은 비율로 잘라 따로 목록에 싣는다. 크롭 숫자 없이 덮어 가운데에 놓으면 관리 화면에서 맞춘 모습이다.
+  it('타일은 서버가 타일 모양으로 자른 그림을 덮어 가운데에 놓고, 그 그림이 없으면 카드 그림을 그린다', () => {
     assetFilesTable.set({
       updatedAt: 't',
       files: [file('cut:boss_portrait:lucid', 'b', 1120, 224), file('cut:daily_quest_region:map', 'e', 455, 91)],
@@ -91,6 +92,18 @@ describe('잘라 쓰는 그림의 조회', () => {
     expect(bossPortraitTileArt('lucid')).toEqual({ image: { uri: `${sha('f')}.webp`, width: 408, height: 222 }, crop: COVER_CROP })
     expect(dailyQuestRegionTileArt('map')).toEqual(dailyQuestRegionArt('map'))
     expect(bossPortraitTileArt(null)).toEqual({ image: null, crop: COVER_CROP })
+  })
+
+  // 앱은 타일 그림을 화면을 연 뒤에 받는다. 한 장씩 바꾸면 한 화면에 두 가지 그림이 섞인다.
+  it('타일 그림을 모두 받기 전에는 카드 그림을 그린다', () => {
+    assetFilesTable.set({
+      updatedAt: 't',
+      files: [file('cut:boss_portrait:lucid', 'b', 1120, 224)],
+      webFiles: [file('cut:boss_portrait_tile:lucid', 'f', 408, 222)],
+    })
+    tileImagesReady.set(false)
+
+    expect(bossPortraitTileArt('lucid')).toEqual(bossPortraitArt('lucid'))
   })
 
   it.each([

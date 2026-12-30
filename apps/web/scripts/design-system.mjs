@@ -109,18 +109,20 @@ function resolveImport(from, spec) {
 
 /**
  * 부품 파일마다 그것을 쓰는 페이지. 페이지는 `src/app/` 바로 아래 폴더이고, `src/app/` 에 바로 있는 파일(레이아웃 등)은 `(root)` 다.
- * 페이지 파일에서 상대 경로 가져오기를 따라가 닿는 부품을 센다
+ * 페이지 파일에서 상대 경로 가져오기를 따라가 닿는 부품을 센다. 튜토리얼의 데모 화면은 다른 페이지를 그대로 그린 것이라 세지 않는다. 세면 그
+ * 페이지만 쓰는 부품이 모두 공용이 된다
  */
 export function pagesByComponent(webRoot) {
   const src = join(webRoot, 'src')
-  const files = walk(src, isSource)
+  const demo = join(src, 'app', 'tutorial', 'demo')
+  const files = walk(src, isSource).filter((file) => dirname(file) !== demo)
   const deps = new Map()
   for (const file of files) {
     const text = readFileSync(file, 'utf8')
     const out = []
     for (const match of text.matchAll(/from '(\.[^']+)'/g)) {
       const target = resolveImport(file, match[1])
-      if (target !== null) out.push(target)
+      if (target !== null && dirname(target) !== demo) out.push(target)
     }
     deps.set(file, out)
   }

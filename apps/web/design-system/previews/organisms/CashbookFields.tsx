@@ -15,6 +15,7 @@ import { Segment } from '../../../src/components/molecules/Segment'
 import {
   AmountInput,
   AmountRow,
+  CharacterSelectRow,
   CheckLine,
   CountStepper,
   FeeFieldRow,
@@ -151,6 +152,17 @@ export const cards = {
       </Form>
     ),
   },
+  CharacterSelectRow: {
+    height: 140,
+    render: () => (
+      <Form>
+        <FieldCard>
+          <CharacterSelectRow optionCount={CHARACTER_OPTIONS.length} options={CHARACTER_OPTIONS} selected={ADELE.ocid} onSelect={noop} />
+          <CharacterSelectRow optionCount={CHARACTER_OPTIONS.length} options={CHARACTER_OPTIONS} selected={null} onSelect={noop} />
+        </FieldCard>
+      </Form>
+    ),
+  },
   SelectRow: {
     height: 190,
     render: () => (
@@ -280,7 +292,7 @@ export const cards = {
     ),
   },
   SaveFooter: {
-    height: 540,
+    height: 880,
     render: () => (
       <div className="flex flex-col gap-4">
         <div className="w-[480px] rounded-[28px] bg-panel">
@@ -295,6 +307,16 @@ export const cards = {
         </div>
         <div className="w-[480px] rounded-[28px] bg-panel">
           <SaveFooter editing={false} canSave saving onSave={noop}>
+            <AmountFigure value={TOP_ITEM_PRICE} unit="메소" />
+          </SaveFooter>
+        </div>
+        <div className="w-[480px] rounded-[28px] bg-panel">
+          <SaveFooter editing canSave saving onSave={noop} onDelete={noop}>
+            <AmountFigure value={TOP_ITEM_PRICE} unit="메소" />
+          </SaveFooter>
+        </div>
+        <div className="w-[480px] rounded-[28px] bg-panel">
+          <SaveFooter editing canSave saving removing onSave={noop} onDelete={noop}>
             <AmountFigure value={TOP_ITEM_PRICE} unit="메소" />
           </SaveFooter>
         </div>

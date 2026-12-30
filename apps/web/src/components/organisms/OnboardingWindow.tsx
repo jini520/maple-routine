@@ -57,13 +57,18 @@ export function OnboardingWindow({
   return (
     <ModalFrame width={width} labelledBy={titleId} className={width === 720 ? WIDE_FRAME_CLASS : FRAME_CLASS} phonePage pageClassName={PAGE_CLASS}>
       <div className="flex h-7 shrink-0 items-center gap-1.5 phone:h-auto phone:flex-wrap phone:gap-y-2">
-        <ModalBackButton onClick={onBack} />
+        <ModalBackButton
+          onClick={() => {
+            // 서버 답을 기다리는 동안에는 돌아가지 않는다. 돌아가면 끝난 저장이 돌아간 단계를 넘기거나 창을 내린다.
+            if (action.busy !== true) onBack()
+          }}
+        />
         <span className="hidden flex-1 phone:block" />
         <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text phone:order-last phone:basis-full phone:whitespace-normal">
           {title}
         </h2>
         {onOpenFaq === null ? null : (
-          <button type="button" onClick={onOpenFaq} className="shrink-0 py-1 text-sm font-bold text-text-muted hover:text-text">
+          <button type="button" onClick={onOpenFaq} className="shrink-0 py-1 text-sm font-semibold text-text-muted hover:text-text">
             자주 묻는 질문
           </button>
         )}

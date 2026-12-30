@@ -13,6 +13,15 @@ jest.mock('@maple-routine/core/storage/data-start-date', () => ({
   getEarliestHandEntries: jest.fn(),
 }))
 
+jest.mock('@maple-routine/core/storage/server-sync-scope', () => ({
+  ...jest.requireActual('@maple-routine/core/storage/server-sync-scope'),
+  getServerSyncScope: jest.fn(async () => null),
+}))
+jest.mock('@maple-routine/core/features/server-sync/record-summary', () => ({ fetchRecordSummary: jest.fn() }))
+
+import { fetchRecordSummary } from '@maple-routine/core/features/server-sync/record-summary'
+import { useToastStore } from '@maple-routine/core/features/toast/store'
+import { getServerSyncScope } from '@maple-routine/core/storage/server-sync-scope'
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
@@ -71,6 +80,40 @@ describe('DataStartDateScreen', () => {
 
     expect(view.getByLabelText('2025-02-27').props.accessibilityState?.disabled).toBe(false)
     expect(view.getByLabelText('2025-02-28').props.accessibilityState?.disabled).toBe(true)
+  })
+})
+
+// 새로 로그인한 기기는 가장 이른 손입력을 서버에 묻는다. 여기서 막히면 앱을 시작할 수 없어 기본값으로는 넘어간다.
+describe('서버에 묻지 못했을 때', () => {
+  beforeEach(() => {
+    jest.mocked(getServerSyncScope).mockResolvedValue({ from: '2026-09-17', weeks: [], whole: [] })
+    jest.mocked(fetchRecordSummary).mockResolvedValue(null)
+  })
+  afterEach(() => {
+    jest.mocked(getServerSyncScope).mockResolvedValue(null)
+  })
+
+  it('시작하기는 기본값으로 온보딩을 끝내고, 날짜 줄은 달력 대신 토스트이며 다시 물어 받으면 달력을 연다', async () => {
+    const showError = jest.spyOn(useToastStore.getState(), 'showError').mockImplementation(() => undefined)
+    const finishDataStartOnboarding = jest.fn(async () => {})
+    useAppEntryStore.setState({ stage: 'dataStartDate', finishDataStartOnboarding })
+    const view = await renderOverlay(<DataStartDateScreen />)
+
+    await fireEvent.press(view.getByLabelText('기록 시작일 고르기'))
+    expect(view.queryByTestId('calendar-popover')).toBeNull()
+    expect(showError).toHaveBeenCalledWith('기록을 불러오지 못했습니다')
+
+    await fireEvent.press(view.getByRole('button', { name: '시작하기' }))
+    expect(finishDataStartOnboarding).toHaveBeenCalledWith(FLOOR)
+
+    jest.mocked(fetchRecordSummary).mockResolvedValue({
+      periods: {},
+      counts: { bossClears: 0, bossDrops: 0, cashbookEntries: 0, enhancementDays: 0 },
+      earliestHandEntries: { cashbookDate: null, bossDate: null },
+    })
+    await fireEvent.press(view.getByLabelText('기록 시작일 고르기'))
+    expect(view.getByTestId('calendar-popover')).toBeTruthy()
+    showError.mockRestore()
   })
 })
 

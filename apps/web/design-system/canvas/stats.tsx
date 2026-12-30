@@ -1,7 +1,8 @@
 /**
  * 화면 캔버스의 `Web/통계` 페이지. 카드 값은 배선처럼 core `features/stats` 가 데모 장부의 기록에서 센다. 앱 캔버스의 통계와 같은 기록이다.
- * 추이 막대 · 누적 점의 말풍선은 카드에 붙어 페이지 장면에 그리고, 수입 내역 조각의 팝오버와 FAQ 는 화면 한 장으로 자른다. 누적 시작
- * 날짜 달력은 페이지를 끝까지 민 화면 한 장에 그린다. 모두 단추를 눌러 연다(`Pressed`). `통계 · 부품` 섹션은 옮기지 않는다
+ * 추이 막대 · 누적 점의 말풍선은 카드에 붙어 페이지 장면에 그리고, 수입 내역 조각의 팝오버와 FAQ 는 화면 한 장으로 자른다. 누적 시작 날짜
+ * 달력은 페이지를 끝까지 민 화면 한 장에 그린다. 모두 단추를 눌러 연다(`Pressed`). 좁음 · 중간 폭의 페이지는 끝에 둔다. `통계 · 부품` 섹션은
+ * 옮기지 않는다
  */
 import { floorMonthKey, floorWeekStartKey, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
@@ -14,6 +15,7 @@ import { statsPeriodTitle } from '@maple-routine/core/lib/stats/period-labels'
 import type { StoredFragmentMove } from '@maple-routine/core/storage/fragment-ledger'
 import type { BossCycle } from '@maple-routine/core/types'
 
+import { FailedNotice } from '../../src/components/molecules/NoticeRow'
 import { StatsBossCard } from '../../src/components/organisms/StatsBossCard'
 import { StatsCategoryCard } from '../../src/components/organisms/StatsCategoryCard'
 import { StatsCharacterCard } from '../../src/components/organisms/StatsCharacterCard'
@@ -25,7 +27,7 @@ import { StatsBody } from '../../src/components/templates/StatsBody'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { DEMO_CHARACTERS } from '../demo'
 import { FaqWindow, noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { FRAGMENT_MOVES, HANDS_LEDGER_DAYS, LEDGER_DAYS, TODAY } from './ledger'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -40,6 +42,8 @@ interface StatsView {
   readonly cycle: BossCycle
   readonly days: DaysByDate | null
   readonly moves: readonly StoredFragmentMove[] | null
+  /** 기록을 받지 못했다. 카드 대신 실패를 보인다 */
+  readonly failed?: boolean
 }
 
 const WEEKLY: StatsView = { cycle: 'weekly', days: LEDGER_DAYS, moves: FRAGMENT_MOVES }
@@ -95,6 +99,7 @@ function StatsPage({ theme, view }: { readonly theme: WebTheme; readonly view: S
             jumpForward: { label: cycle === 'weekly' ? '이번 주로 이동' : '이번 달로 이동', disabled: latest, onClick: noop },
           },
         }}
+        failed={view.failed === true ? <FailedNotice title="이 기간을 불러오지 못했습니다" onRetry={noop} /> : undefined}
         cards={
           days === null || view.moves === null
             ? null
@@ -170,6 +175,7 @@ export const page: CanvasPage = {
     [board('web-stats-weekly', '통계 · 주간', [pageScene('이번 주', 1511, WEEKLY)])],
     [board('web-stats-monthly', '통계 · 월간', [pageScene('이번 달', 1545, MONTHLY)])],
     [board('web-stats-loading', '통계 · 불러오는 중', [pageScene('불러오는 중', 1499, { ...WEEKLY, days: null, moves: null })])],
+    [board('web-stats-failed', '통계 · 불러오기 실패', [pageScene('이 기간을 불러오지 못했을 때', 750, { ...WEEKLY, days: null, moves: null, failed: true })])],
     [board('web-stats-empty-week', '통계 · 기록 없는 주', [pageScene('기록 없는 이번 주', 1422, EMPTY_WEEK)])],
     [board('web-stats-hands-week', '통계 · 핸즈 기록이 있는 주', [pageScene('핸즈 2시간이 있는 이번 주', 1511, HANDS_WEEK)])],
     [board('web-stats-trend-pick', '통계 · 추이 막대 고름', [pageScene('11월 2주차 막대를 누르면', 1511, WEEKLY, [PICKED_BAR])])],
@@ -177,6 +183,16 @@ export const page: CanvasPage = {
     [board('web-stats-cumulative-pick', '통계 · 누적 고름', [pageScene('마지막 점을 누르면', 1511, WEEKLY, [PICKED_POINT])])],
     [board('web-stats-cumulative-start', '통계 · 누적 시작 날짜 고르기', [screenScene('끝까지 내려 시작 날짜를 누르면', ['누적 시작 날짜 고르기'], true)])],
     [board('web-stats-faq', '통계 · FAQ', [screenScene('FAQ · 제목 옆 물음표를 누르면', ['자주 묻는 질문'])])],
+    [
+      board('web-stats-phone', '통계 · 좁은 폭', [
+        narrowScene('phone', '이번 주', (theme) => <StatsPage theme={theme} view={WEEKLY} />, { height: 2587 }),
+        narrowScene('phone', '이번 달', (theme) => <StatsPage theme={theme} view={MONTHLY} />, { height: 2621 }),
+      ]),
+      board('web-stats-mid', '통계 · 중간 폭', [
+        narrowScene('mid', '이번 주', (theme) => <StatsPage theme={theme} view={WEEKLY} />, { height: 2120 }),
+        narrowScene('mid', '이번 달', (theme) => <StatsPage theme={theme} view={MONTHLY} />, { height: 2154 }),
+      ]),
+    ],
   ],
   modals: [windowScene('StatsFaqModal · 웹', 480, 480, () => <FaqWindow sheet="stats" />)],
 }

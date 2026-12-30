@@ -1,19 +1,22 @@
 /**
- * Figma `Web/today` 페이지의 캔버스 화면과 그 화면이 쓰는 데모 값. 페이지 섹션과 위젯 섹션마다 캔버스 화면 하나다. Figma 의 `today · 부품`
- * 섹션은 위젯 섹션과 페이지 섹션에 같은 부품이 모두 그려져 있어 옮기지 않는다. 값은 Figma 화면에 그려 둔 그대로이고, 이름은 게임 데이터
- * fixture 에서 읽는다. Figma 줄 머리에 `지은 값` 이라고 적힌 장면은 Figma 가 지은 값을 그대로 쓴다
+ * Figma `Web/today` 페이지의 캔버스 화면과 그 화면이 쓰는 데모 값. 페이지 섹션과 위젯 섹션마다 캔버스 화면 하나이고, 좁음 · 중간 폭의
+ * 페이지는 끝에 둔다. Figma 의 `today · 부품` 섹션은 위젯 섹션과 페이지 섹션에 같은 부품이 모두 그려져 있어 옮기지 않는다. 값은 Figma 화면에
+ * 그려 둔 그대로이고, 이름은 게임 데이터 fixture 에서 읽는다. Figma 줄 머리에 `지은 값` 이라고 적힌 장면은 Figma 가 지은 값을 그대로 쓴다
  */
 import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motion/config'
 import type { ChecklistBoss, ChecklistQuest } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
+import { SETTLEMENT_BANNER_DETAIL_TODAY } from '@maple-routine/core/features/settlement/banner-text'
 import { shownOccurrences } from '@maple-routine/core/features/today/next-party'
 import {
-  buildTodayViewModel,
   type CrystalMapleIdView,
   type NextPartyView,
+  type RepresentativeView,
   type ScheduleRowView,
   type SharedContentGroupView,
   type SharedMapleIdContentsView,
   type TodayViewModel,
+  type UndecidedPartyView,
+  buildTodayViewModel,
 } from '@maple-routine/core/features/today/view-model'
 import { bossNameOf } from '@maple-routine/core/lib/boss/bosses'
 import { dropItemNameOf } from '@maple-routine/core/lib/drop/drop-items'
@@ -28,12 +31,15 @@ import { CrystalSalesWidget } from '../../src/components/organisms/CrystalSalesW
 import { FigureMotionModal } from '../../src/components/organisms/FigureMotionModal'
 import { NextPartyWidget } from '../../src/components/organisms/NextPartyWidget'
 import { RemainingScheduleWidget } from '../../src/components/organisms/RemainingScheduleWidget'
+import { RepresentativeWidget } from '../../src/components/organisms/RepresentativeWidget'
 import { SharedContentWidget } from '../../src/components/organisms/SharedContentWidget'
+import { StatusStrips } from '../../src/components/organisms/StatusStrips'
 import { TodayGreeting } from '../../src/components/organisms/TodayGreeting'
 import { TopPriceWidget } from '../../src/components/organisms/TopPriceWidget'
 import { UnpricedWidget } from '../../src/components/organisms/UnpricedWidget'
 import { WeeklyIncomeWidget } from '../../src/components/organisms/WeeklyIncomeWidget'
 import { TodayBody } from '../../src/components/templates/TodayBody'
+import type { WebTheme } from '../../src/theme/theme-boot'
 import {
   ADELE,
   CHEONGMYO,
@@ -46,8 +52,8 @@ import {
   TAYO,
   type DemoCharacter,
 } from '../demo'
-import { AtNow, noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { AtNow, MASPI, noop, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 const EOK = 100_000_000
 
@@ -75,11 +81,13 @@ const EMPTY_TODAY: TodayViewModel = buildTodayViewModel({
   dropGroups: [],
   statsDays: {},
   partyAppointments: [],
+  parties: [],
   quickLinks: { rows: 1, ids: [] },
   figureMotions: {},
   maspi: null,
   mapleIds: null,
   selectedSharedMapleId: null,
+  nexonMaintenance: false,
 })
 
 function quest(contentKey: string, done: boolean, score: number | null = null): ChecklistQuest {
@@ -430,6 +438,10 @@ const TODAY: TodayViewModel = {
     unavailable: false,
     motion: DEFAULT_FIGURE_MOTION,
   },
+  maspi: MASPI,
+  sharedContents: MAIN_SHARED.groups,
+  sharedMapleIds: SHARED.flatMap(({ accountId, name }) => (accountId === null ? [] : [{ accountId, name }])),
+  selectedSharedMapleId: MAIN_SHARED.accountId,
   sharedContentsByMapleId: SHARED,
   schedule: SCHEDULE,
   weeklyIncome: {
@@ -479,8 +491,29 @@ function crystal(mapleIds: readonly CrystalMapleIdView[]): React.ReactNode {
   return <CrystalSalesWidget mapleIds={shown.items} page={shown.page} pageCount={shown.pageCount} onPage={noop} />
 }
 
-function nextParty(occurrences: readonly NextPartyView[]): React.ReactNode {
-  return <NextPartyWidget occurrences={shownOccurrences(occurrences, SCENE_NOW)} nowMs={SCENE_NOW} />
+/** 이번 주 시간을 정하지 않은 파티 둘. 파티 스케줄 캔버스의 시간 미정인 파티와 같다 */
+const UNDECIDED_PARTIES: readonly UndecidedPartyView[] = [
+  {
+    party: { id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf01', bosses: [{ bossKey: 'chosen_seren', difficulty: 'extreme', ocid: TAYO.ocid }], leadMinutes: 10 },
+    characterNames: TAYO.name,
+    weekStart: '2026-11-26',
+  },
+  {
+    party: {
+      id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf02',
+      bosses: [
+        { bossKey: 'kaling', difficulty: 'extreme', ocid: CHEONGMYO.ocid },
+        { bossKey: 'bellona', difficulty: 'hard', ocid: CHEONGMYO.ocid },
+      ],
+      leadMinutes: 30,
+    },
+    characterNames: CHEONGMYO.name,
+    weekStart: '2026-11-26',
+  },
+]
+
+function nextParty(occurrences: readonly NextPartyView[], undecided: readonly UndecidedPartyView[] = []): React.ReactNode {
+  return <NextPartyWidget occurrences={shownOccurrences(occurrences, SCENE_NOW)} undecided={undecided} nowMs={SCENE_NOW} />
 }
 
 /** 캐릭터가 적을 때의 장면이 쓰는 캐릭터 하나 · 둘의 줄 */
@@ -499,6 +532,49 @@ function MotionModal() {
   return <FigureMotionModal name={ADELE.name} imageUrl={ADELE.imageUrl} motion={PICKED_MOTION} tileArt={demoLookTile} onApply={noop} onClose={noop} />
 }
 
+/** today 한 장. `children` 은 배선처럼 본문 뒤에 띄우는 창이다 */
+function TodayPage({
+  theme,
+  strips,
+  children,
+}: {
+  readonly theme: WebTheme
+  /** 본문 위에 선 띠 */
+  readonly strips?: React.ReactNode
+  readonly children?: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <WebPage pathname="/today" theme={theme}>
+      {strips}
+      <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} onOpenMotion={noop} onSelectSharedMapleId={noop} />
+      {children}
+    </WebPage>
+  )
+}
+
+/** 넥슨 점검 띠. 결산이 겹치면 결산 띠가 그 위에 선다 */
+const MAINTENANCE_STRIP = <StatusStrips settlement={null} maintenance={{ scope: 'game', onClose: noop }} />
+const BOTH_STRIPS = (
+  <StatusStrips settlement={{ detail: SETTLEMENT_BANNER_DETAIL_TODAY, onClose: noop }} maintenance={{ scope: 'game', onClose: noop }} />
+)
+
+/** 넥슨이 점검 중이라 EXP 와 길드를 받지 못한 대표 캐릭터. 새 기기는 얼굴도 모른다 */
+const WITHOUT_EXP: RepresentativeView | null = TODAY.representative && { ...TODAY.representative, expRate: undefined, guildName: undefined }
+const WITHOUT_FACE: RepresentativeView | null = WITHOUT_EXP && { ...WITHOUT_EXP, imageUrl: null }
+
+function greeting(representative: RepresentativeView | null): React.ReactNode {
+  return (
+    <TodayGreeting
+      representative={representative}
+      awaitsInfo
+      fetchedAt={FETCHED_AT}
+      dailyResetAtMs={TODAY.resets.daily.atMs}
+      weeklyResetAtMs={TODAY.resets.weekly.atMs}
+      onOpenMotion={noop}
+    />
+  )
+}
+
 /**
  * 화면 한 장으로 자른 today 위에 동작 창을 띄운 장면
  * @param names 그린 뒤 차례로 누를 단추
@@ -510,10 +586,9 @@ function overToday(name: string, names: readonly string[] = []): Scene {
     height: VIEWPORT_HEIGHT,
     render: (theme) => (
       <Pressed names={names}>
-        <WebPage pathname="/today" theme={theme}>
-          <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} onOpenMotion={noop} onSelectSharedMapleId={noop} />
+        <TodayPage theme={theme}>
           <MotionModal />
-        </WebPage>
+        </TodayPage>
       </Pressed>
     ),
   }
@@ -541,11 +616,19 @@ export const page: CanvasPage = {
             name: 'today',
             width: PAGE_WIDTH,
             height: 2054,
-            render: (theme) => (
-              <WebPage pathname="/today" theme={theme}>
-                <TodayBody view={TODAY} fetchedAt={FETCHED_AT} party={shownOccurrences(TODAY.nextParty, SCENE_NOW)} partyNowMs={SCENE_NOW} onOpenMotion={noop} onSelectSharedMapleId={noop} />
-              </WebPage>
-            ),
+            render: (theme) => <TodayPage theme={theme} />,
+          },
+          {
+            name: '넥슨 점검 띠',
+            width: PAGE_WIDTH,
+            height: VIEWPORT_HEIGHT,
+            render: (theme) => <TodayPage theme={theme} strips={MAINTENANCE_STRIP} />,
+          },
+          {
+            name: '결산과 넥슨 점검이 겹칠 때의 띠 둘',
+            width: PAGE_WIDTH,
+            height: VIEWPORT_HEIGHT,
+            render: (theme) => <TodayPage theme={theme} strips={BOTH_STRIPS} />,
           },
         ],
       },
@@ -560,6 +643,7 @@ export const page: CanvasPage = {
       widgetBoard('web-today-greeting', 'today · 위젯 · 인사', [
         widget('데모 값', 1200, 210, () => (
           <TodayGreeting
+            awaitsInfo={false}
             representative={TODAY.representative}
             fetchedAt={FETCHED_AT}
             dailyResetAtMs={TODAY.resets.daily.atMs}
@@ -567,6 +651,9 @@ export const page: CanvasPage = {
             onOpenMotion={noop}
           />
         )),
+        widget('넥슨 점검 중 · EXP 를 모름', 1200, 210, () => greeting(WITHOUT_EXP)),
+        widget('넥슨 점검 중 · 새 기기라 얼굴도 모름', 1200, 210, () => greeting(WITHOUT_FACE)),
+        { ...widget('좁은 폭 카드 · 넥슨 점검 중 · EXP 를 모름', 358, 104, () => <RepresentativeWidget representative={WITHOUT_EXP} awaitsInfo onOpenMotion={noop} />), frame: 'phone' },
       ]),
       widgetBoard('web-today-shared', 'today · 위젯 · 공유 컨텐츠', [
         widget('메이플 ID 1개 · 판이 내용 높이를 따른다(데모 값의 주계정)', 793, 183, () => shared([MAIN_SHARED])),
@@ -601,12 +688,39 @@ export const page: CanvasPage = {
         widget('가장 가까운 회차 하나 · 며칠 뒤 · 메모 없음(데모 값)', 1200, 169, () => nextParty(NEXT_PARTY)),
         widget('오늘 회차 둘 · 메모 있음(같은 날 21:00 회차와 메모는 지은 값)', 1200, 331, () => nextParty(TODAY_PARTIES)),
         widget('보스가 많을 때 · 고리 한 줄에 열이 더 필요한 칸은 두 열을 차지하고, 자리가 없으면 다음 줄(지은 값)', 1200, 249, () => nextParty(MANY_BOSSES)),
+        widget('이번 주 시간 미정인 파티 둘 · 회차 아래에 넓은 폭 세 열', 1200, 282, () => nextParty(NEXT_PARTY, UNDECIDED_PARTIES)),
+        widget('회차 없음 · 이번 주 시간 미정인 파티 둘', 1200, 231, () => nextParty([], UNDECIDED_PARTIES)),
       ]),
     ],
     [
       widgetBoard('web-today-weekly-income', 'today · 위젯 · 이번 주 수입', [widget('데모 값', 793, 261, () => <WeeklyIncomeWidget view={TODAY.weeklyIncome} />)]),
       widgetBoard('web-today-top-price', 'today · 위젯 · 이번 주 최고가', [widget('데모 값', 391, 123, () => <TopPriceWidget item={TODAY.topItem} />)]),
       widgetBoard('web-today-unpriced', 'today · 위젯 · 가격 미입력', [widget('데모 값', 391, 124, () => <UnpricedWidget count={TODAY.unpricedCount} />)]),
+    ],
+    [
+      {
+        id: 'web-today-phone',
+        title: 'today · 좁은 폭',
+        themes: ['light', 'dark'],
+        items: [
+          narrowScene('phone', 'today · 폭 390', (theme) => <TodayPage theme={theme} />, { height: 2972 }),
+          narrowScene('phone', '결산과 넥슨 점검이 겹칠 때의 띠 둘', (theme) => <TodayPage theme={theme} strips={BOTH_STRIPS} />),
+          narrowScene('phone', '상단 바의 메뉴 단추를 누르면 오른쪽에서 나오는 메뉴', (theme) => (
+            <Pressed names={['메뉴 열기']}>
+              <TodayPage theme={theme} />
+            </Pressed>
+          )),
+        ],
+      },
+      {
+        id: 'web-today-mid',
+        title: 'today · 중간 폭',
+        themes: ['light', 'dark'],
+        items: [
+          narrowScene('mid', 'today · 폭 820', (theme) => <TodayPage theme={theme} />, { height: 2606 }),
+          narrowScene('mid', '결산과 넥슨 점검이 겹칠 때의 띠 둘', (theme) => <TodayPage theme={theme} strips={BOTH_STRIPS} />),
+        ],
+      },
     ],
   ],
   modals: MODALS,

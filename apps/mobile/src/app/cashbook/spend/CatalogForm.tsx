@@ -112,7 +112,7 @@ export function CatalogForm(props: SpendFormProps): React.JSX.Element {
     accounts: props.accounts,
   })
   const { choice, forms, axes, scope, coins } = form
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
 
   /** ① 대표를 고르는 단계. 시트가 그 대표의 자리로 굴린다 */
   function selectChoice(next: Parameters<typeof form.selectChoice>[0]): void {
@@ -132,6 +132,7 @@ export function CatalogForm(props: SpendFormProps): React.JSX.Element {
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => void submit(form.draft),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })

@@ -2,6 +2,13 @@
 // 저장된 옛 이름이 남는다.
 import { mapleIdNameOf } from '../../../lib/maple-id-name'
 
+// 저장 한 번이 저장소 함수에 넘기는 쓰는 곳. 넘기지 않은 저장소 함수는 저장의 트랜잭션이 끝나기를 기다리며 멈춘다.
+const mockSession = { db: null, prefs: {}, notePreferenceRecords: (): void => undefined }
+jest.mock('../../manual-save/run', () => ({
+  ...jest.requireActual('../../manual-save/run'),
+  runManualSave: jest.fn(async (_route: unknown, work: (session: unknown) => Promise<unknown>) => work(mockSession)),
+}))
+
 jest.mock('../../../storage/maple-id-names', () => ({
   getMapleIdNames: jest.fn(),
   setMapleIdNames: jest.fn(async () => undefined),
@@ -26,7 +33,7 @@ it('저장하면 고친 이름만 바꾸고, 빈 칸이면 저장한 이름을 �
   await useMapleIdNamesStore.getState().save({ a: '  ', c: ' 창고 ' })
 
   expect(useMapleIdNamesStore.getState().names).toEqual({ b: '부캐', c: '창고' })
-  expect(setMapleIdNames).toHaveBeenCalledWith({ b: '부캐', c: '창고' })
+  expect(setMapleIdNames).toHaveBeenCalledWith({ b: '부캐', c: '창고' }, mockSession)
 })
 
 it('다른 메이플 ID 와 같은 이름도 저장한다', async () => {

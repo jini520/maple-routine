@@ -61,7 +61,7 @@ function AccountCard({
         <MvpAccountIdentity
           account={account}
           trailing={
-            <button type="button" onClick={onChange} className="shrink-0 py-1 text-xs font-bold text-accent-ink hover:underline">
+            <button type="button" onClick={onChange} className="shrink-0 py-1 text-xs font-semibold text-accent-ink hover:underline">
               변경
             </button>
           }
@@ -146,7 +146,7 @@ export function MvpGradeListModal({
               onClick={() => onWeeklyCheck(weeklyOff)}
               className="flex items-center gap-2 rounded-[10px] bg-field px-3.5 py-3 text-left hover:bg-hover"
             >
-              <span className="min-w-0 flex-1 text-sm font-bold text-text">매주 등급 확인</span>
+              <span className="min-w-0 flex-1 text-sm font-semibold text-text">매주 등급 확인</span>
               <Switch on={!weeklyOff} size="md" />
             </button>
           </div>
@@ -197,7 +197,7 @@ export function MvpGradeHistoryModal({
                   <p className="text-11 text-text-muted">{`${formatDayLabel(current.startDate)}부터`}</p>
                 </div>
               )}
-              <button type="button" onClick={onChange} className="rounded-full bg-field px-4 py-2 text-xs font-bold text-text hover:bg-hover">
+              <button type="button" onClick={onChange} className="rounded-full bg-field px-4 py-2 text-xs font-semibold text-text hover:bg-hover">
                 등급 변경
               </button>
             </section>
@@ -277,12 +277,16 @@ export function MvpGradeEditModal({
       setSaving(false)
     }
   }
+  /** 서버 답을 기다리는 동안에는 닫지 않는다. 닫으면 늦게 끝난 저장이 그사이 연 창을 바꾼다 */
+  const close = () => {
+    if (!saving) onClose()
+  }
 
   return (
     <WebModal
       title={copy.title}
       width={480}
-      onClose={onClose}
+      onClose={close}
       footer={
         <ModalActions
           action={{ label: '저장', onClick: () => void save(), busy: saving }}
@@ -304,14 +308,17 @@ export function MvpGradeEditModal({
  * 등급 기록 지우기 확인(400). 되돌릴 수 없어 주 버튼이 `그대로 두기` 이고 지우기는 아래 빨간 글자다. 안전한 쪽을 채운 버튼이 가리키게
  * 하려는 것이다.
  *
- * @example <MvpGradeDeleteConfirm entry={entry} onConfirm={remove} onClose={backToHistory} />
+ * @example <MvpGradeDeleteConfirm entry={entry} busy={removing} onConfirm={remove} onClose={backToHistory} />
  */
 export function MvpGradeDeleteConfirm({
   entry,
+  busy = false,
   onConfirm,
   onClose,
 }: {
   readonly entry: MvpGradeEntry
+  /** 지우기를 서버가 받기를 기다리는 중. 그동안 창을 닫을 수 없다 */
+  readonly busy?: boolean
   readonly onConfirm: () => void
   readonly onClose: () => void
 }) {
@@ -321,9 +328,9 @@ export function MvpGradeDeleteConfirm({
       tone="rise"
       title={MVP_GRADE_DELETE_COPY.title}
       description={mvpGradeDeleteNoteOf(entry)}
-      action={{ label: MVP_GRADE_DELETE_COPY.keep, onClick: onClose }}
-      secondary={{ label: MVP_GRADE_DELETE_COPY.remove, onClick: onConfirm, danger: true }}
-      onClose={onClose}
+      action={{ label: MVP_GRADE_DELETE_COPY.keep, onClick: onClose, disabled: busy }}
+      secondary={{ label: MVP_GRADE_DELETE_COPY.remove, onClick: onConfirm, danger: true, busy }}
+      onClose={busy ? undefined : onClose}
     />
   )
 }

@@ -11,6 +11,7 @@ import {
   toggleFigureEmotion,
 } from '@maple-routine/core/features/figure-motion/config'
 import { SHEET_FRAMES, tileStepIndexAt, tileSteps } from '@maple-routine/core/features/figure-motion/steps'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { lookFrameKey, lookFrameUrl } from '@maple-routine/core/lib/character-look'
 import type { FigureDurationMs, FigureMotion, LookAction, LookEmotion } from '@maple-routine/core/types/figure-motion'
 import { Check } from 'lucide-react'
@@ -183,6 +184,9 @@ function TileCard({ label, children }: { readonly label: string; readonly childr
  * 그 동작을 하는 그림이 선다. 바닥 트레이에서 동작 시간 · 쉬는 시간을 고르고 고른 조합을 인사 줄 크기로 미리 본다. `적용` 을 눌러야
  * 넘기고, 닫으면 버린다.
  *
+ * `적용` 은 `onApply` 가 끝난 뒤에 창을 닫는다. 서버가 받지 않아 던지면 고른 것을 둔 채 창에 남고, 다른 기기 때문에 거절된 저장은
+ * 다시 눌러도 같은 답이라 닫는다.
+ *
  * @example <FigureMotionModal name={view.name} imageUrl={view.imageUrl} motion={view.motion} onApply={apply} onClose={close} />
  */
 export function FigureMotionModal({
@@ -199,7 +203,8 @@ export function FigureMotionModal({
   readonly motion: FigureMotion
   /** 칸마다 미리 자른 그림(76 × 76). 화면 캔버스가 데모 캐릭터의 칸 그림을 넣는다. 넥슨 프레임을 받을 수 없어서다. 웹 화면은 넘기지 않는다 */
   readonly tileArt?: (code: LookAction | LookEmotion) => string
-  readonly onApply: (motion: FigureMotion) => void
+  /** 고른 값의 저장. 서버가 받지 않으면 던진다 */
+  readonly onApply: (motion: FigureMotion) => void | Promise<void>
   readonly onClose: () => void
 }) {
   const titleId = useId()
@@ -211,6 +216,24 @@ export function FigureMotionModal({
   const complete = draft.actions.length > 0 && draft.emotions.length > 0
   const actionsFull = draft.actions.length >= MAX_FIGURE_ACTIONS
   const emotionsFull = draft.emotions.length >= MAX_FIGURE_EMOTIONS
+  const [saving, setSaving] = useState(false)
+
+  async function apply(): Promise<void> {
+    setSaving(true)
+    try {
+      await onApply(draft)
+    } catch (error) {
+      if (!isSaveRejected(error)) {
+        setSaving(false)
+        return
+      }
+    }
+    onClose()
+  }
+  /** 서버 답을 기다리는 동안에는 닫지 않는다. 닫으면 실패했을 때 고른 동작이 사라진다 */
+  const close = () => {
+    if (!saving) onClose()
+  }
 
   const tile = (code: LookAction | LookEmotion, selected: boolean, full: boolean, onClick: () => void) => (
     <Tile
@@ -228,13 +251,13 @@ export function FigureMotionModal({
 
   return (
     // 칸 · 미리보기가 쉬지 않고 다시 그려지는 동안 Chrome 이 둥근 모서리 자르기를 놓쳐 모서리가 각지게 깜빡인다. 창을 둥근 모양으로 잘라 둔다.
-    <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="h-[82dvh] overflow-hidden rounded-[28px] [clip-path:inset(0_round_28px)]">
+    <ModalFrame width={720} labelledBy={titleId} onClose={close} className="h-[82dvh] overflow-hidden rounded-[28px] [clip-path:inset(0_round_28px)]">
       <div className="flex shrink-0 flex-col gap-[13px] px-[22px] pt-[22px] pb-[13px]">
         <div className="flex items-center gap-[3px]">
           <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
             대표 캐릭터 동작
           </h2>
-          <IconButton label="닫기" icon="x" onClick={onClose} />
+          <IconButton label="닫기" icon="x" onClick={close} />
         </div>
         <Segment
           label="행동 · 표정"
@@ -291,9 +314,9 @@ export function FigureMotionModal({
         </button>
         <div className="flex items-center justify-center rounded-[14px] bg-field p-3">
           {/* 고르는 그때 고른 조합의 그림을 받는다. 하나도 고르지 않은 쪽이 있으면 지금 값으로 선다. */}
-          <RepresentativeFigure name={name} imageUrl={imageUrl} unavailable={false} motion={complete ? draft : motion} />
+          <RepresentativeFigure name={name} imageUrl={imageUrl} motion={complete ? draft : motion} />
         </div>
-        <Button variant="primary" disabled={!complete} onClick={() => onApply(draft)} className="w-full">
+        <Button variant="primary" busy={saving} disabled={!complete} onClick={() => void apply()} className="w-full">
           적용
         </Button>
       </div>

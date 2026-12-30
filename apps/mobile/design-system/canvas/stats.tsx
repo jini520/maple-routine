@@ -27,7 +27,7 @@ import { StatsScreen, type StatsScene } from '../screens/stats/StatsScreen'
 import { StatsSectionHead, useBoxSize } from '../screens/stats/StatsSection'
 import { ChartBubble } from '../screens/stats/TrendSection'
 import { ScrollAt, TabScreen, type ScrollPosition } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 import { FRAGMENT_MOVES, HANDS_LEDGER_DAYS, LEDGER_DAYS, LEDGER_NOW, TODAY } from './ledger'
 
 /** 머리 아래 `기준` 줄의 시각 */
@@ -166,6 +166,14 @@ const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
 const PICKED_WEEK = WEEK_RANGE.trend[1].periodKey
 const HIGHEST_WEEK = WEEK_RANGE.trend[4].periodKey
 
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...statsScene('세로 주간 · 맨 위', WEEKLY), device: 'tablet-port' },
+  { ...statsScene('세로 주간 · 맨 아래', WEEKLY, 'bottom'), device: 'tablet-port' },
+  { ...statsScene('가로 주간 · 맨 위', WEEKLY), device: 'tablet-land' },
+  { ...statsScene('가로 주간 · 맨 아래', WEEKLY, 'bottom'), device: 'tablet-land' },
+]
+
 export const page: CanvasPage = {
   name: 'App/통계',
   rows: [
@@ -195,6 +203,7 @@ export const page: CanvasPage = {
         themes: TWO_THEMES,
         scenes: [
           statsScene('불러오는 중', { ...WEEKLY, days: null, moves: null }),
+          statsScene('불러오지 못함', { ...WEEKLY, days: null, moves: null, failed: true }),
           statsScene('추이 막대 고름', { ...WEEKLY, trendPick: PICKED_WEEK }),
           statsScene('추이 가장 높은 막대 고름', { ...WEEKLY, trendPick: HIGHEST_WEEK }),
           statsScene('수입 내역 세부', { ...WEEKLY, incomeDetail: 'boss_drop' }, middleOf(139)),

@@ -21,6 +21,7 @@ import type { ContentCharacterView } from '@maple-routine/core/features/content-
 import { useGameTable } from '@maple-routine/core/features/game-data/sync'
 import { useMapleIdNamesStore } from '@maple-routine/core/features/maple-id/names'
 import type { MapleIdOwners } from '@maple-routine/core/features/maple-id/owners'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { isGuildContent } from '@maple-routine/core/lib/scheduler/content-category'
@@ -29,6 +30,7 @@ import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { useId, useState, type ReactNode } from 'react'
 
 import { useNowMs } from '../../lib/use-now'
+import { BottomDock } from '../atoms/BottomDock'
 import { Button } from '../atoms/Button'
 import { IconButton } from '../atoms/IconButton'
 import { ContentRow } from '../molecules/ContentRow'
@@ -91,7 +93,7 @@ function ManageRow({ row, onToggle }: { readonly row: ContentManageRowView; read
         <ContentRow name={row.name} art={row.art} checked={row.checked} />
       </button>
       {row.locked ? (
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-scrim/60 text-sm font-bold text-media-ink">
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-scrim/60 text-sm font-semibold text-media-ink">
           길드 가입 시 진행 가능
         </span>
       ) : null}
@@ -307,12 +309,19 @@ export function useContentManage(ocid: string, mapleId: string | null, tab: Cont
   async function save(): Promise<boolean> {
     setSaving(true)
     try {
-      if (hasContentManageChanges(characterChanges)) await saveManualContentDraft(ocid, characterChanges)
-      if (Object.keys(sharedChanges).length > 0) await saveManualSharedDraft(sharedOcids, sharedChanges)
+      // 캐릭터 탭과 공유 탭에서 바꾼 것은 한 요청으로 가서 함께 남는다.
+      const shared = Object.keys(sharedChanges).length > 0 ? { ocids: sharedOcids, draft: sharedChanges } : undefined
+      if (hasContentManageChanges(characterChanges)) await saveManualContentDraft(ocid, characterChanges, shared)
+      else if (shared !== undefined) await saveManualSharedDraft(shared.ocids, shared.draft)
       // 저장한 목록이 스토어에 들어와 초안 없이 같은 켜짐이다. 남기면 나중에 받은 값이 바뀌었을 때 옛 초안이 바꾼 것으로 다시 잡힌다.
       setDrafts(emptyDrafts(owner))
       return true
-    } catch {
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 저장이 거절 문구를 띄웠다. 같은 초안을 다시 눌러도 같은 답이라 초안을 버리고 창을 닫는다.
+      if (isSaveRejected(error)) {
+        setDrafts(emptyDrafts(owner))
+        return true
+      }
       useToastStore.getState().showError('추적 목록을 저장하지 못했습니다')
       return false
     } finally {
@@ -334,8 +343,9 @@ export function UnsavedContentManageNotice({ saving, onSave, onDiscard, onCancel
       title="저장하지 않은 변경이 있어요"
       description="바꾼 내용을 저장할까요?"
       action={{ label: '저장', busy: saving, onClick: onSave }}
-      secondary={{ label: '버리기', danger: true, onClick: onDiscard }}
-      onClose={onCancel}
+      // 서버 답을 기다리는 동안에는 버리거나 닫지 않는다. 닫고 다른 것을 열면 늦게 끝난 저장이 그 창을 닫는다.
+      secondary={{ label: '버리기', danger: true, onClick: onDiscard, disabled: saving }}
+      onClose={saving ? () => undefined : onCancel}
     />
   )
 }
@@ -369,6 +379,8 @@ export function ContentManageModal({
   const [confirming, setConfirming] = useState(false)
 
   function requestClose(): void {
+    // 서버 답을 기다리는 동안에는 닫지 않는다.
+    if (manage.saving) return
     if (manage.dirty) setConfirming(true)
     else onClose()
   }
@@ -438,14 +450,11 @@ export function ContentManagePageView({
       <section className="flex min-w-0 flex-col gap-[27px] rounded-[24px] bg-panel p-4">
         {manage.unavailable ? <CharacterUnavailableNotice /> : <ManageGroups groups={manage.groups} onToggle={manage.toggle} />}
       </section>
-      <div
-        data-bottom-dock="save"
-        className="fixed inset-x-0 bottom-0 z-20 flex flex-col bg-bg pt-3 pr-[calc(1rem+var(--scrollbar-gap))] pb-4 pl-4 shadow-[0_-6px_16px_rgba(0,0,0,0.08)]"
-      >
+      <BottomDock>
         <Button variant="primary" disabled={!manage.dirty} busy={manage.saving} onClick={() => void manage.save()} className="h-[52px] w-full">
           저장
         </Button>
-      </div>
+      </BottomDock>
     </div>
   )
 }

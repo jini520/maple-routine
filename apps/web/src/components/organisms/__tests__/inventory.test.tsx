@@ -119,7 +119,7 @@ describe('인벤토리 삭제 확인', () => {
     expect(markup).toContain('아이템을 삭제할까요?')
     expect(markup).toContain('메이플ID-a · 스카니아')
     expect(markup).toContain('>5개<')
-    expect(markup).toMatch(/>취소<\/span><\/button><button[^>]*text-rise[^>]*>삭제<\/button>/)
+    expect(markup).toMatch(/>취소<\/span><\/button><button[^>]*text-rise[^>]*><span>삭제<\/span><\/button>/)
     expect(equipment).not.toMatch(/>\d+개</)
   })
 })

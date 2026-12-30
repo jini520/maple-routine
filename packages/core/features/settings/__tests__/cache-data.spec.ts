@@ -40,6 +40,11 @@ jest.mock('../../../native/modal-gate', () => ({
   }),
 }))
 
+jest.mock('../../../storage/server-sync-scope', () => ({ getServerSyncScope: jest.fn(async () => null) }))
+jest.mock('../../server-sync/record-summary', () => ({ fetchRecordSummary: jest.fn() }))
+const { getServerSyncScope } = jest.requireMock<{ getServerSyncScope: jest.Mock }>('../../../storage/server-sync-scope')
+const { fetchRecordSummary } = jest.requireMock<{ fetchRecordSummary: jest.Mock }>('../../server-sync/record-summary')
+
 const { clearCacheData, getCacheDataCounts } = jest.requireMock<{ clearCacheData: jest.Mock; getCacheDataCounts: jest.Mock }>(
   '../../../storage/cache-data',
 )
@@ -60,6 +65,34 @@ beforeEach(() => {
 })
 
 describe('loadCacheDataCounts', () => {
+  const DEVICE = { manualCharacters: 1, bossClears: 20, bossDrops: 2, cashbookEntries: 4, enhancementDays: 5, cacheEntries: 0 }
+
+  // 지우는 것은 서버의 기록까지다. 기기에 있는 것만 세면 지울 양을 적게 말한다.
+  it('일부만 받은 기기는 기록의 건수를 서버에 묻고, 아직 올리지 못한 기록이 있어 기기가 더 많으면 그 수다', async () => {
+    getCacheDataCounts.mockResolvedValue(DEVICE)
+    getServerSyncScope.mockResolvedValueOnce({ from: '2026-12-24', weeks: [], whole: [] })
+    fetchRecordSummary.mockResolvedValueOnce({ counts: { bossClears: 812, bossDrops: 41, cashbookEntries: 3, enhancementDays: 90 } })
+
+    await expect(loadCacheDataCounts()).resolves.toEqual({
+      ...DEVICE,
+      bossClears: 812,
+      bossDrops: 41,
+      cashbookEntries: 4,
+      enhancementDays: 90,
+    })
+  })
+
+  it('서버가 답하지 않으면 건수를 말하지 않고, 전부 받은 기기는 묻지 않는다', async () => {
+    getCacheDataCounts.mockResolvedValue(DEVICE)
+    getServerSyncScope.mockResolvedValueOnce({ from: '2026-12-24', weeks: [], whole: [] })
+    fetchRecordSummary.mockResolvedValueOnce(null)
+    await expect(loadCacheDataCounts()).rejects.toThrow()
+
+    fetchRecordSummary.mockClear()
+    await expect(loadCacheDataCounts()).resolves.toEqual(DEVICE)
+    expect(fetchRecordSummary).not.toHaveBeenCalled()
+  })
+
   // 저장된 쿼리는 표의 한 행에 JSON 으로 들어 있어 저장소가 셀 수 없다.
   it('캐시 건수에 저장되는 쿼리 수를 더한다. 저장하지 않는 쿼리는 안 센다', async () => {
     getCacheDataCounts.mockResolvedValue({

@@ -39,6 +39,7 @@ const DAY_MS = 24 * HOUR_MS
 
 export const 빈_뷰모델: TodayViewModel = {
   representative: null,
+  awaitsRepresentativeInfo: false,
   sharedContents: [],
   sharedMapleIds: [],
   selectedSharedMapleId: null,
@@ -60,6 +61,7 @@ export const 빈_뷰모델: TodayViewModel = {
     monthly: { atMs: 0, remainingMs: 0, periodMs: 31 * DAY_MS },
   },
   nextParty: [],
+  undecidedParties: [],
   quickLinks: DEFAULT_QUICK_LINKS,
   maspi: null,
 }
@@ -68,12 +70,15 @@ export function 뷰모델(부분: Partial<TodayViewModel>): TodayViewModel {
   return { ...빈_뷰모델, ...부분 }
 }
 
+/** 대표 캐릭터의 그림 주소. 동작 그림의 주소를 이것으로 짓는다 */
+export const 대표_얼굴 = 'https://open.api.nexon.com/static/maplestory/character/look/abc'
+
 /** 모든 줄이 채워진 대표 캐릭터. 없는 것을 지우는 테스트가 여기서 하나씩 뺀다. */
 export const 대표_캐릭터: RepresentativeView = {
   ocid: 'ocid-대표',
   name: '단풍루틴',
   level: 291,
-  imageUrl: 'https://open.api.nexon.com/static/maplestory/character/look/abc',
+  imageUrl: 대표_얼굴,
   worldKey: 'scania',
   jobClass: '아크메이지(불,독)',
   guildName: '백호단',
@@ -261,7 +266,7 @@ export function 공유컨텐츠(): SharedContentGroupView[] {
 }
 
 /**
- * 이번 주 수익 캐릭터 한 명. 수익 분류 둘 · 지출 분류 하나이고, 합계는 분류의 합에서 낸다.
+ * 이번 주 수입 캐릭터 한 명. 수익 분류 둘 · 지출 분류 하나이고, 합계는 분류의 합에서 낸다.
  *
  * 합계를 손으로 적게 하면 줄의 금액과 팝오버의 합이 같다 는 뷰모델의 계약이 픽스처에서 깨진다.
  */

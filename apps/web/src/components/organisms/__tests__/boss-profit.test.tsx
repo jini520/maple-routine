@@ -5,6 +5,7 @@ import type { CharacterGroup } from '@maple-routine/core/features/boss-profit/ch
 import type { BossProfitWeeklySubtotal } from '@maple-routine/core/features/boss-profit/period-snapshot'
 import type { BossRowParty, CharacterCardFacts, PeriodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
 import type { BossProfitRow as BossProfitRowData } from '@maple-routine/core/features/boss-profit/rows'
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -155,10 +156,18 @@ describe('보스 줄', () => {
     expect(without).not.toContain('드롭 아이템 관리')
   })
 
-  it('고칠 수 없는 파티 요약은 흐리고 변경이 없다. 한도를 넘긴 처치는 제외 배지가 더 선다', () => {
+  it('파티 요약은 `변경` 글자 없이 배지 · 연필 차례의 한 버튼이다', () => {
+    const markup = html(<BossProfitRow row={row()} drops={[]} party={{ ...SOLO, partySize: 2 }} onEditParty={noop} />)
+    const button = /<button[^>]*aria-label="아델 스우 하드 파티 인원과 비율 변경"[^>]*>(.*?)<\/button>/.exec(markup)?.[1]
+    expect(button).toMatch(/파티 2인.*lucide-pencil/)
+    expect(markup).not.toContain('>변경<')
+  })
+
+  it('고칠 수 없는 파티 요약은 흐리고 연필도 버튼도 없다. 한도를 넘긴 처치는 제외 배지가 더 선다', () => {
     const locked = html(<BossProfitRow row={row({ priceMeso: null, payoutMeso: null })} drops={[]} party={{ ...SOLO, editable: false }} onEditParty={noop} />)
     expect(locked).toMatch(/[" ]opacity-40/)
     expect(locked).not.toContain('파티 인원과 비율 변경')
+    expect(locked).not.toContain('lucide-pencil')
     const over = html(<BossProfitRow row={row({ overCrystalLimit: true, payoutMeso: 0 })} drops={[]} party={SOLO} onEditParty={noop} />)
     expect(over).toContain('제외')
     expect(over).toContain('아델 스우 하드 파티 인원과 비율 변경')
@@ -228,6 +237,13 @@ describe('본문', () => {
     expect(detail).toMatch(/<button[^>]*>(?:(?!<\/button>).)*보스 관리<\/button>/)
     expect(detail.indexOf('보스 관리')).toBeGreaterThan(detail.indexOf('<h2'))
     expect(detail).not.toContain('lucide-chevron-right')
+  })
+
+  // 이름을 모르는 캐릭터는 카드를 만들지 않는다. 처치한 보스가 없다고 하면 있는 기록을 없다고 하는 것이 된다.
+  it('넥슨이 점검 중이라 캐릭터 이름을 하나도 모르면 처치한 보스가 없다고 하지 않고 언제 채워지는지 적는다', () => {
+    const markup = body({ kind: 'awaits-names' })
+    expect(markup).toContain(MAINTENANCE_CHARACTER_TEXT)
+    expect(markup).not.toContain('아직 처치한 보스가 없습니다')
   })
 
   it('불러오지 못한 기간은 다시 시도가 서는 경고다', () => {

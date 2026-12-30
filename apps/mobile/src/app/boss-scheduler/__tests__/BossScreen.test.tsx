@@ -3,6 +3,7 @@
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import { useState } from 'react'
+import { Dimensions } from 'react-native'
 
 import {
   useBossSchedulerStore,
@@ -10,6 +11,7 @@ import {
   type BossSchedulerStore,
 } from '@maple-routine/core/features/boss-scheduler/store'
 import { useBossSchedule, type BossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { bossesInSection, bossKeyOfApiName } from '@maple-routine/core/lib/boss/bosses'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
@@ -53,10 +55,11 @@ const dispatch = jest.fn()
 jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
 
 // 동기화 실패·파티원 수 저장 실패는 인라인 문단이 아니라 토스트다.
+// 가운데 창이 자기 안에 토스트 스택을 두어 훅으로도 읽힌다. 띄운 토스트는 없다.
 jest.mock('@maple-routine/core/features/toast/store', () => ({
-  useToastStore: {
+  useToastStore: Object.assign(() => ({ toasts: [], dismiss: () => undefined }), {
     getState: () => ({ showError: mockShowError, showSuccess: jest.fn(), showInfo: mockShowInfo }),
-  },
+  }),
 }))
 
 // 401·429 는 토스트가 아니라 키 재입력 진입점으로 간다.
@@ -118,7 +121,6 @@ function mockStore(overrides: Partial<Store> = {}): Store {
     partyShares: {},
     manualTrackedByOcid: {},
     setPartySetting: jest.fn(),
-    setManualBossDifficulty: jest.fn(),
     partyFilter: 'all' as const,
     setPartyFilter: jest.fn(),
     resetPartyFilter: jest.fn(),
@@ -351,13 +353,13 @@ describe('BossScreen: 목록', () => {
     expect(headerTexts('monthly')).toEqual(['월간'])
   })
 
-  it('완료된 보스에만 완료 배지가 붙는다', async () => {
+  it('완료된 보스에만 완료 표시가 붙는다', async () => {
     withBosses()
 
     await renderScreen()
 
-    // 검마만 완료다(위 fixture). 자쿰은 미완료라 배지가 하나뿐이다.
-    expect(screen.getAllByText('완료')).toHaveLength(1)
+    // 검마만 완료다(위 fixture). 자쿰은 미완료라 표시가 하나뿐이다.
+    expect(screen.getAllByLabelText('완료')).toHaveLength(1)
   })
 
   // 미등록이어도 완료된 보스는 목록에 남는다(게임에서 지웠어도 잡은 것은 사실).
@@ -669,13 +671,13 @@ describe('BossScreen: 솔로/파티 필터', () => {
     mockStore({ partySizes: { 'ocid-1:zakum:chaos': 4 } })
   }
 
-  it('파티원 2인 이상 설정된 카드에만 "n인" 배지가 붙는다', async () => {
+  it('파티원 2인 이상 설정된 타일에만 인원이 붙는다', async () => {
     withFilterFixture()
 
     await renderScreen()
 
-    expect(screen.getByText('4인')).toBeTruthy()
-    expect(screen.queryByText('1인')).toBeNull()
+    expect(within(screen.getByLabelText('자쿰 파티 설정')).getByText('4')).toBeTruthy()
+    expect(screen.getAllByText('인')).toHaveLength(1)
   })
 
   it('필터를 "파티"로 고르면 2인 이상만 남는다', async () => {
@@ -985,7 +987,7 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByLabelText('자쿰 파티원 수 증가'))
     await press(screen.getByText('적용'))
 
-    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'zakum', 'chaos', { partySize: 2, shares: NO_SHARES })
+    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'zakum', 'chaos', { partySize: 2, shares: NO_SHARES }, false)
   })
 
   // 적용을 눌러야만 쓴다(사용자 결정). 고르개를 만지는 동안은 아무것도 안 나간다.
@@ -1004,6 +1006,43 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByText('적용'))
 
     expect(mockShowError).toHaveBeenCalledWith('파티원 수를 저장하지 못했습니다')
+  })
+
+  // 먼저 닫으면 실패했을 때 고친 인원이 사라지고, 실패 문구가 무엇에 대한 것인지 알 수 없다.
+  describe('서버 답을 기다리는 적용', () => {
+    it('창은 서버가 받은 뒤에 닫힌다', async () => {
+      let release: () => void = () => undefined
+      await opened({ setPartySetting: jest.fn(() => new Promise<void>((resolve) => (release = resolve))) as Store['setPartySetting'] })
+
+      await press(screen.getByText('적용'))
+
+      expect(screen.getByTestId('party-size-modal-apply').props.accessibilityState).toMatchObject({ busy: true })
+
+      await act(async () => release())
+
+      expect(screen.queryByTestId('party-size-modal')).toBeNull()
+    })
+
+    it('서버가 받지 않으면 창을 연 채로 둔다', async () => {
+      await opened({ setPartySetting: jest.fn(async () => Promise.reject(new ManualSaveError('failed'))) as Store['setPartySetting'] })
+
+      await press(screen.getByText('적용'))
+
+      expect(screen.getByTestId('party-size-modal')).toBeTruthy()
+      expect(mockShowError).toHaveBeenCalledWith('파티원 수를 저장하지 못했습니다')
+    })
+
+    // 다시 눌러도 같은 답이다. 문구는 저장이 이미 띄웠다.
+    it('다른 기기 때문에 거절되면 문구 없이 닫는다', async () => {
+      await opened({
+        setPartySetting: jest.fn(async () => Promise.reject(new ManualSaveError('rejected', 'record_deleted'))) as Store['setPartySetting'],
+      })
+
+      await press(screen.getByText('적용'))
+
+      expect(screen.queryByTestId('party-size-modal')).toBeNull()
+      expect(mockShowError).not.toHaveBeenCalled()
+    })
   })
 
   it('닫기를 누르면 모달이 사라진다', async () => {
@@ -1035,15 +1074,15 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByLabelText('스우 난이도 하드, 눌러서 바꾸기'))
     await press(screen.getByLabelText('스우 익스트림'))
 
-    expect(store.setManualBossDifficulty).not.toHaveBeenCalled()
+    expect(store.setPartySetting).not.toHaveBeenCalled()
 
-    // 편집 대상이 옮겨졌다는 증거. 이제 적용이 그 난이도로 저장한다.
+    // 편집 대상이 옮겨졌다는 증거. 이제 적용이 그 난이도로 저장한다. 자동 모드라 추적 목록은 옮기지 않는다.
     await press(screen.getByLabelText('스우 파티원 수 증가'))
     await press(screen.getByText('적용'))
-    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'lotus', 'extreme', { partySize: 2, shares: NO_SHARES })
+    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'lotus', 'extreme', { partySize: 2, shares: NO_SHARES }, false)
   })
 
-  it('수동 모드에서 난이도를 바꾸면 단일 액션으로 멤버십을 교체한다', async () => {
+  it('수동 모드에서 난이도를 바꾸면 파티 설정과 같은 저장에서 멤버십을 교체한다', async () => {
     useTrackingModeStore.setState({ mode: 'manual' })
     mockSchedule({ status: 'loaded', trackedOcids: ['ocid-1'], characters: [character()] })
     const store = mockStore({
@@ -1058,7 +1097,8 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByLabelText('스우 노멀'))
     await press(screen.getByText('적용'))
 
-    expect(store.setManualBossDifficulty).toHaveBeenCalledWith('ocid-1', 'lotus', 'normal')
+    expect(store.setPartySetting).toHaveBeenCalledTimes(1)
+    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-1', 'lotus', 'normal', expect.anything(), true)
   })
 
   // 난이도도 적용에 묶인다(사용자 결정). 고르개를 만지는 것만으로 추적 목록이 바뀌면
@@ -1078,7 +1118,7 @@ describe('BossScreen: 카드 탭 → 파티 인원 모달', () => {
     await press(screen.getByLabelText('스우 노멀'))
     await press(screen.getByLabelText('닫기'))
 
-    expect(store.setManualBossDifficulty).not.toHaveBeenCalled()
+    expect(store.setPartySetting).not.toHaveBeenCalled()
   })
 })
 
@@ -1113,9 +1153,9 @@ describe('BossScreen: 수동 모드', () => {
   })
 })
 
-// 주간 12마리를 채우면 남은 미처치 주간 보스는 `완료` 자리에 `마감`을 단다.
+// 주간 12마리를 채우면 남은 미처치 주간 보스에 `마감` 을 단다.
 // 완료로 칠하지 않는 것이 핵심이다: 안 잡은 보스를 완료로 두면 그 거짓이 보스 수익의 금액이 된다.
-describe('BossScreen: 주간 한도 마감 배지', () => {
+describe('BossScreen: 주간 한도 마감', () => {
   const WEEKLY_NAMES = bossesInSection('weekly').map((entry) => entry.name)
   const PENDING = WEEKLY_NAMES[0]
 
@@ -1150,44 +1190,22 @@ describe('BossScreen: 주간 한도 마감 배지', () => {
     })
   }
 
-  it('한도를 채우면 미처치 카드가 `마감` 배지를 단다', async () => {
+  it('한도를 채우면 미처치 타일에 `마감` 이 붙는다', async () => {
     withClearCount(WEEKLY_BOSS_CLEAR_LIMIT)
 
     await renderScreen()
 
     expect(screen.getByText('마감')).toBeTruthy()
-    // 처치한 열두 장은 그대로 `완료`다. 마감이 완료를 대체하지 않는다.
-    expect(screen.getAllByText('완료')).toHaveLength(WEEKLY_BOSS_CLEAR_LIMIT)
+    // 처치한 열둘은 그대로 `완료` 다. 마감이 완료를 대체하지 않는다.
+    expect(screen.getAllByLabelText('완료')).toHaveLength(WEEKLY_BOSS_CLEAR_LIMIT)
   })
 
-  it('한 마리 모자라면 마감 배지가 없다', async () => {
+  it('한 마리 모자라면 마감이 없다', async () => {
     withClearCount(WEEKLY_BOSS_CLEAR_LIMIT - 1)
 
     await renderScreen()
 
     expect(screen.queryByText('마감')).toBeNull()
-  })
-
-  // `완료` 자리를 대신하는 배지라 **상자가 같아야** 한다. 크기가 다르면 같은 자리에서
-  // 배지가 커졌다 작아졌다 하며 카드 오른쪽 끝이 흔들린다. 색만 갈린다.
-  it('마감 배지는 완료 배지와 같은 크기다', async () => {
-    withClearCount(WEEKLY_BOSS_CLEAR_LIMIT)
-
-    await renderScreen()
-
-    // NativeWind 가 `className` 을 스타일로 컴파일하므로 **결과 스타일**을 본다. 클래스 문자열을
-    // 비교하면 같은 값을 다른 표기로 쓴 것도 **다르다** 가 된다.
-    const boxOf = (label: string): Record<string, unknown> => {
-      const { color, backgroundColor, ...box } = screen.getAllByText(label)[0].props.style as Record<
-        string,
-        unknown
-      >
-      void color
-      void backgroundColor
-      return box
-    }
-
-    expect(boxOf('마감')).toEqual(boxOf('완료'))
   })
 })
 
@@ -1320,5 +1338,113 @@ describe('BossScreen: 한도 마감과 진행 링', () => {
     await renderScreen()
 
     expect(ringLabel()).toBe(`주간 1/${WEEKLY_BOSS_CLEAR_LIMIT}`)
+  })
+})
+
+const 원래_창 = { window: Dimensions.get('window'), screen: Dimensions.get('screen') }
+
+/** 창 크기를 바꾼다. 그린 뒤에 부르면 화면을 돌린 것이다. */
+async function 창(width: number, height: number): Promise<void> {
+  const size = { width, height, scale: 2, fontScale: 1 }
+  await act(async () => Dimensions.set({ window: size, screen: size }))
+}
+
+describe('BossScreen: 태블릿', () => {
+  afterEach(async () => {
+    await act(async () => Dimensions.set(원래_창))
+  })
+
+  /** 자쿰 · 스우 · 매그너스인 첫째와 자쿰 하나인 둘째 */
+  function withTwo(second: Partial<BossCharacterView> = {}): void {
+    mockSchedule({
+      status: 'loaded',
+      trackedOcids: ['ocid-1', 'ocid-2'],
+      characters: [
+        character({
+          weeklyBosses: [
+            boss(),
+            boss({ apiName: '스우', bossKey: 'lotus', portraitAssetId: 'lotus', difficulty: 'hard' }),
+            boss({ apiName: '매그너스', bossKey: 'magnus', portraitAssetId: 'magnus', difficulty: 'hard' }),
+          ],
+        }),
+        character({ ocid: 'ocid-2', characterName: '캐릭터2', weeklyBosses: [boss()], ...second }),
+      ],
+    })
+  }
+
+  const boards = (): AtomElement[] => screen.getAllByTestId('scheduler-board')
+
+  it('레일 대신 캐릭터마다 판이 서고, 타일은 아이패드 세로에서 한 줄에 넷 · 돌리면 여섯이다', async () => {
+    await 창(820, 1180)
+    withTwo()
+    await renderScreen()
+    const firstRow = (): AtomElement => within(boards()[0]).getAllByTestId('scheduler-board-cards-row')[0]
+
+    expect(screen.queryByTestId('character-rail')).toBeNull()
+    expect(boards()).toHaveLength(2)
+    expect(within(boards()[1]).getByText('캐릭터2')).toBeTruthy()
+    expect(within(boards()[1]).queryByLabelText('스우 파티 설정')).toBeNull()
+    expect(firstRow().children).toHaveLength(4)
+
+    await 창(1180, 820)
+
+    expect(firstRow().children).toHaveLength(6)
+  })
+
+  // 판마다 캐릭터가 달라 모달이 누른 판의 캐릭터를 들어야 한다. 고른 캐릭터로 저장하면 첫 캐릭터의 파티가 바뀐다.
+  it('둘째 판의 카드에서 연 파티 모달은 둘째 캐릭터의 설정을 고친다', async () => {
+    await 창(820, 1180)
+    const store = mockStore({ partySizes: { 'ocid-2:zakum:chaos': 3 } })
+    withTwo()
+    await renderScreen()
+
+    await press(within(boards()[1]).getByLabelText('자쿰 파티 설정'))
+    await press(screen.getByLabelText('자쿰 파티원 수 증가'))
+    await press(screen.getByText('적용'))
+
+    expect(store.setPartySetting).toHaveBeenCalledWith('ocid-2', 'zakum', 'chaos', { partySize: 4, shares: NO_SHARES }, false)
+  })
+
+  it('화면을 돌려도 열어 둔 파티 모달이 남는다', async () => {
+    await 창(820, 1180)
+    withTwo()
+    await renderScreen()
+    await press(within(boards()[1]).getByLabelText('자쿰 파티 설정'))
+
+    await 창(1180, 820)
+
+    expect(screen.getByTestId('party-size-modal')).toBeTruthy()
+  })
+
+  it('판의 관리는 그 캐릭터의 보스 관리를 연다', async () => {
+    await 창(820, 1180)
+    withTwo()
+    await renderScreen()
+
+    await press(within(boards()[1]).getByLabelText('보스 관리'))
+
+    expect(useCharacterSelectionStore.getState().selectedOcidByPage.boss).toBe('ocid-2')
+    expect(navigate).toHaveBeenCalledWith('BossManage')
+  })
+
+  it('필터에 걸리는 보스가 없는 판에만 필터 빈 상태가 선다', async () => {
+    await 창(820, 1180)
+    mockStore({ partyFilter: 'party', partySizes: { 'ocid-1:zakum:chaos': 2 } })
+    withTwo()
+
+    await renderScreen()
+
+    expect(within(boards()[0]).getByLabelText('자쿰 파티 설정')).toBeTruthy()
+    expect(within(boards()[1]).getByText('이 조건에 해당하는 보스가 없습니다')).toBeTruthy()
+  })
+
+  it('조회할 수 없는 캐릭터의 판에만 안내가 선다', async () => {
+    await 창(820, 1180)
+    withTwo({ error: { kind: 'characterUnavailable' } })
+
+    await renderScreen()
+
+    expect(within(boards()[1]).getByText('이 캐릭터는 조회할 수 없습니다')).toBeTruthy()
+    expect(within(boards()[0]).getByLabelText('자쿰 파티 설정')).toBeTruthy()
   })
 })

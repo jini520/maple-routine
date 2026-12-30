@@ -5,7 +5,7 @@
  * 스켈레톤, 받아 봤는데 없으면 빈 상태를 세운다
  */
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
-import { emptyNoticeText } from '@maple-routine/core/features/notice/notice-display'
+import { useEmptyNoticeText } from '@maple-routine/core/features/notice/use-empty-notice-text'
 import { NOTICE_KINDS, type Notice, type NoticeKind } from '@maple-routine/core/types/notice'
 
 import { View } from '../../native'
@@ -66,6 +66,7 @@ export function SettingsNoticesScreen(props: { readonly scene: SettingsNoticesSc
   const title = scene.title ?? '소식'
   const bannerKind = kinds?.length === 1 && (kinds[0] === 'event' || kinds[0] === 'cashshop') ? kinds[0] : null
   const shown = kinds ?? NOTICE_KINDS
+  const emptyText = useEmptyNoticeText(shown, title)
 
   const lists = shown.map((kind) => scene.byKind[kind] ?? null)
   const merged = lists.flatMap((list) => list ?? [])
@@ -95,7 +96,7 @@ export function SettingsNoticesScreen(props: { readonly scene: SettingsNoticesSc
         {notices === null ? (
           <NoticesSkeleton bannerKind={bannerKind} />
         ) : notices.length === 0 ? (
-          <EmptyState icon={ScrollTextIcon} title={emptyNoticeText(title)} />
+          <EmptyState icon={ScrollTextIcon} title={emptyText} />
         ) : bannerKind !== null ? (
           notices.map((notice) => <NoticeBannerCard key={notice.id} notice={notice} onPress={noop} />)
         ) : (

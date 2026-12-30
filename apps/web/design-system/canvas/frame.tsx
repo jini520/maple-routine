@@ -26,7 +26,7 @@ import type { Scene } from './layout'
 export const SCENE_NOW = Date.parse('2026-11-26T18:30:00+09:00')
 
 /** 공지 줄의 MASPI. Figma 곡선의 여덟 점을 종가 9,119.00 · 전일 대비 +36.70 에 맞춘 값이다 */
-const MASPI: MaspiResponse = {
+export const MASPI: MaspiResponse = {
   date: '2026-11-26',
   close: 9119,
   change: 36.7,
@@ -43,6 +43,9 @@ const NOTICE = pickBannerNotice(DEMO_NOTICES.app, [])
 const FACE_PX = 36
 
 export const noop = (): void => undefined
+
+/** 끝나지 않는 저장. 누른 단추가 서버 답을 기다리는 그림으로 남는다 */
+export const pending = (): Promise<void> => new Promise(() => undefined)
 
 /**
  * 장면의 시각 상자. 안의 남은 시간 · D-day 가 장면의 지금으로 선다

@@ -28,7 +28,7 @@
 | `storage/mvp-grade-prefs.ts` | MVP 화면에서 꺼졌는지 표시하는 `mvpOnboardingPending` |
 | `storage/data-start-date.ts` | 기록 시작일 화면에서 꺼졌는지 표시하는 `dataStartOnboardingPending` |
 | `features/auth/saved-key.ts` | 로그인 화면에 채울 저장된 키(`loadSavedApiKey`) |
-| `features/tracking-mode/seed.ts` | 수동 모드일 때 체크리스트를 채우는 `seedManualTrackedContent` |
+| `features/tracking-mode/seed.ts` | 수동 모드일 때 채울 체크리스트를 넥슨에서 읽는 `readManualSeeds` 와 읽은 것을 저장 안에서 쓰는 `writeManualSeeds` |
 | `app/AppShell.tsx` | 부팅 때 진입 단계를 정하고, 앱이 열리면 탭 스토어를 미리 읽는다. 기록 시작일을 읽고 업데이트 뒤 묻는 모달의 자리를 둔다 |
 | `app/prehydrate.ts` · `features/prehydrate.ts` | 탭 스토어 셋을 차례대로 미리 읽는 `prehydrateTabStores` |
 
@@ -46,6 +46,8 @@
 | `navigation/access.ts` | 저장된 로그인과 진입 단계로 정하는 접근(`webAccessOf`), 주소마다 보낼 곳(`guardRoute`) |
 | `features/session/signed-in-boot.ts` · `storage/signed-in-mark.ts` | 로그인 표시를 남기고 지우는 `rememberWebAccess`, 표시가 있으면 `/` 를 그리기 전에 `/today` 로 보내는 머리 스크립트 `SIGNED_IN_BOOT_SCRIPT` |
 | `components/organisms/ServerMaintenanceLock.tsx` · `GameDataFailedLock.tsx` | 서버 점검 · 게임 데이터를 받지 못했을 때의 400 잠금 창 |
+| `app/game-data-failed-host.tsx` · `features/session/storage-access.ts` · `storage/storage-access.ts` | 게임 데이터 잠금 창의 문구와 `다시 시도` 를 고른다. 브라우저가 저장소를 막았는지(`isStorageBlocked`)로 갈린다 |
+| `components/organisms/WaitingRoomLock.tsx` | 서버가 바빠 차례를 기다리는 동안의 400 대기실 창 |
 | `components/organisms/ToastStack.tsx` | 토스트. 화면 위 가운데에 쌓이고 창보다 위에 선다 |
 | `app/onboarding/onboarding-host.tsx` | 온보딩 창 넷을 진입 단계와 core 에 잇는다. 캐릭터 설정을 세우기 전에 휴대폰 기록 먼저 올리기를 묻는다 |
 | `components/organisms/PhoneFirstSyncWindow.tsx` | 휴대폰 기록 먼저 올리기 480 창 |
@@ -98,6 +100,8 @@ signIn → characterSetup → mvpGrade → dataStartDate → ready
 - 안드로이드에서 버튼 줄이 없는 로그인 화면은 스크롤 상자가 내비게이션 바 위에서 끝난다. 스크롤해도 글자가 3버튼
   내비게이션 바의 버튼 사이로 비치지 않는다. 버튼 줄이 있는 네 화면은 불투명한 버튼 줄이 내비게이션 바까지 덮는다
   ([[ADR-063]] 결정 5).
+- 태블릿에서 로그인 화면은 내용이 가운데에 서고 넥슨 로그인 버튼이 420 에서 멈춘다. 나머지 네 화면은 헤더 줄 · 본문 · 아래 버튼이 모두 같은
+  본문 폭에 서고, MVP 등급과 기록 시작일의 카드는 한 열 그대로다([[ADR-191]] 결정 1).
 - 로그인 화면으로 돌아오면 저장된 키가 입력칸에 채워져 있다.
 - 앱이 열리면(`ready`) 스택 전체가 탭으로 바뀌고, 온보딩 화면으로는 돌아가지 않는다.
 - 스케줄 관리 방법(자동 · 수동)은 온보딩에서 묻지 않는다. 고른 적이 없으면 자동으로 동작하고, 설정에서
@@ -106,7 +110,7 @@ signIn → characterSetup → mvpGrade → dataStartDate → ready
 ### 캐릭터 설정 화면
 
 제목은 `관리할 캐릭터를 선택해주세요` 다. 본문은 설정의 캐릭터 관리 화면과 같은 `CharacterManageBody` ·
-`useCharacterManage` 를 쓰고, 어떻게 고르는지는 [[ADR-029]] 에 있다.
+`useCharacterManage` 를 쓰고, 어떻게 고르는지는 [[ADR-029]] 에 있다. 태블릿은 왼쪽 선택된 캐릭터, 오른쪽 캐릭터 추가의 두 열이다([[ADR-191]] 결정 1).
 
 | 상태 | 동작 |
 |---|---|
@@ -116,8 +120,9 @@ signIn → characterSetup → mvpGrade → dataStartDate → ready
 | 후보 · 계정 조회가 429 | 키 재입력 안내 모달이 뜬다([[ADR-024]]) |
 | 후보 · 계정 조회가 401 | 모달 없이 이 화면의 오류로 남고 `다시 시도` 를 준다([[ADR-024]]) |
 
-`계속하기` 를 누르면 고른 순서대로 추적 캐릭터를 저장하고, 그다음 대표 캐릭터를 쓴다. 이때 알림 권한도
-한 번 묻는다([[ADR-057]]).
+`계속하기` 를 누르면 고른 순서의 추적 캐릭터와 대표 캐릭터를, 수동 모드면 채운 체크리스트까지 한 요청으로 저장한다. 서버가
+받아야 다음 단계로 간다. 받지 않으면 `저장하지 못했습니다` 토스트가 뜨고 고른 것을 둔 채 이 화면에 남는다(`foundation/server-sync.md`
+의 `손으로 적는 저장`). 저장한 뒤 알림 권한도 한 번 묻는다([[ADR-057]]).
 
 ### 이전 기기 기록 먼저 올리기
 
@@ -209,11 +214,14 @@ signIn → characterSetup → mvpGrade → dataStartDate → ready
 | 상황 | 보이는 것 |
 |---|---|
 | 서버 점검 중 | `서버 점검 중입니다` 잠금 창과 종료 예정 시각. 닫을 수 없다. 로그인 층을 내려 조회와 쓰기를 멈춘다 |
-| 게임 데이터를 받지 못함 | `게임 데이터를 받지 못했습니다` 잠금 창과 `다시 시도` |
+| 게임 데이터를 받지 못함 | `게임 데이터를 받지 못했습니다` 잠금 창과 `다시 시도`. 누르면 게임 데이터를 다시 받는다 |
+| 브라우저가 이 사이트의 저장소를 막음(모든 쿠키 차단 등) | 같은 잠금 창에 `브라우저가 저장소를 막고 있습니다` 와 `다시 시도`. 누르면 페이지를 새로 읽는다. 연 페이지는 쿠키를 허용해도 저장소가 열리지 않는다([[ADR-427]] 결정 1) |
+| 서버가 바빠 차례를 세움 | `차례를 기다리고 있어요` 창과 앞 기기 수 · 남은 시간. 닫을 수 없다. 로그인 층과 잠금 창을 내리지 않고 그 위에 서고, 그동안 우리 서버로 가는 요청을 멈춘다. 점검 중이면 서지 않는다(`foundation/error-resilience.md` 의 `서버 대기실`) |
 | 게임 데이터를 받는 중 | 잠금 창 없이 페이지가 보인다. 로그인 층이 서기 전이라 상단 바 오른쪽 단추 자리가 비어 있다 |
 | 기기 변환이 실패 | 로그인 층이 서지 않는다. 앱의 기기 변환 실패 화면은 웹에 없다 |
 
 - 점검은 켜자마자 묻고 주기로 다시 묻는다. 탭을 가렸다 다시 보면 점검과 게임 데이터가 바뀌었는지 곧바로 다시 묻는다.
+- 대기실은 페이지를 열 때와 탭이 30분 넘게 가려졌다 다시 보일 때 묻는다. 가려진 채 열린 탭은 처음 보일 때 묻는다.
 - 게임 데이터는 받기 전에 용량을 묻지 않는다. 웹은 그림을 내려받지 않고 서버의 그림 주소를 그대로 쓰기 때문이다([[ADR-307]] 결정 13).
 - 토스트는 창보다 위에 선다. 창 안에서 넣은 키의 실패를 창이 가리지 않게 하려는 것이다.
 - 토스트는 화면 위 가운데에 뜨고, 새 토스트는 그 아래에 붙는다. 판은 팝오버와 같은 색이고 성공 · 안내 · 실패는 왼쪽 아이콘 원의 색으로

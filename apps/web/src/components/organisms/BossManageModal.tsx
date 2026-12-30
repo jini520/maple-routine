@@ -76,6 +76,8 @@ export interface BossManageContentView {
   /** 자동 모드의 `모든 보스 보기`. 수동 모드는 `null` 이다 */
   readonly showAll: { readonly on: boolean; readonly onToggle: () => void } | null
   readonly sections: readonly BossManageSectionView[]
+  /** 난이도 고르개를 처음부터 펼쳐 둘 보스 줄의 열쇠. 튜토리얼의 데모 화면이 준다 */
+  readonly openKey?: string | null
   /** 목록 대신 설 안내. 캐릭터를 조회할 수 없을 때다 */
   readonly notice?: ReactNode
   readonly onToggle: (key: string) => void
@@ -89,7 +91,7 @@ export interface BossManageContentView {
  *
  * @example <BossManageContent {...manage.content} />
  */
-export function BossManageContent({ head, showAll, sections, notice, onToggle, onSelectDifficulty, onEditParty }: BossManageContentView) {
+export function BossManageContent({ head, showAll, sections, openKey = null, notice, onToggle, onSelectDifficulty, onEditParty }: BossManageContentView) {
   // 좁은 폭은 판 폭이 358 이라 보스 줄 두 열이 들지 않는다.
   const oneColumn = useFrame() === 'phone'
   return (
@@ -100,7 +102,7 @@ export function BossManageContent({ head, showAll, sections, notice, onToggle, o
           // 글자가 스위치 안이라 글자를 눌러도 켜고 꺼진다. 끄면 무엇이 걸러지는지 설명을 함께 적는다.
           <button type="button" role="switch" aria-checked={showAll.on} onClick={showAll.onToggle} className="flex shrink-0 items-center gap-2.5 text-right">
             <span className="flex flex-col items-end gap-0.5">
-              <span className="text-xs font-bold text-text">모든 보스 보기</span>
+              <span className="text-xs font-semibold text-text">모든 보스 보기</span>
               <span className="text-11 text-text-muted">끄면 스케줄러에 등록한 보스만 보여요</span>
             </span>
             <Switch on={showAll.on} size="md" />
@@ -114,13 +116,14 @@ export function BossManageContent({ head, showAll, sections, notice, onToggle, o
               <h3 className="flex min-h-5 items-center justify-between">
                 <span className="text-xs text-text">{section.label}</span>
                 {section.count === null ? null : (
-                  <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip font-bold text-accent-ink tabular-nums">{section.count}</span>
+                  <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip font-semibold text-accent-ink tabular-nums">{section.count}</span>
                 )}
               </h3>
               <div className={`grid gap-x-4 gap-y-2 ${oneColumn ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 {section.rows.map((row) => (
                   <BossManageRow
-                    key={row.key}
+                    // 고르개는 처음 그릴 때만 펼친 채로 선다.
+                    key={row.key === openKey ? `${row.key}-open` : row.key}
                     name={row.name}
                     portraitAssetId={row.portraitAssetId}
                     tracked={row.tracked}
@@ -131,6 +134,7 @@ export function BossManageContent({ head, showAll, sections, notice, onToggle, o
                     onToggle={() => onToggle(row.key)}
                     onSelectDifficulty={(difficulty) => onSelectDifficulty(row.key, difficulty)}
                     onEditParty={() => onEditParty(row.key)}
+                    initialOpen={row.key === openKey}
                   />
                 ))}
               </div>
@@ -163,7 +167,7 @@ export function BossManageWindow({
 }) {
   const titleId = useId()
   return (
-    <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="max-h-[82dvh] overflow-hidden rounded-[28px]">
+    <ModalFrame width={720} labelledBy={titleId} onClose={onClose} className="max-h-[82dvh] overflow-hidden rounded-[28px]" holdsTutorial={false}>
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-[22px] pt-[22px] pb-1">
         <div className="flex items-center gap-2.5">
           <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold text-text">
@@ -203,8 +207,9 @@ export function UnsavedBossManageNotice({
       title="저장하지 않은 변경이 있어요"
       description="바꾼 내용을 저장할까요?"
       action={{ label: '저장', busy: saving, onClick: onSave }}
-      secondary={{ label: '버리기', danger: true, onClick: onDiscard }}
-      onClose={onCancel}
+      // 서버 답을 기다리는 동안에는 버리거나 닫지 않는다. 닫고 다른 것을 열면 늦게 끝난 저장이 그 창을 닫는다.
+      secondary={{ label: '버리기', danger: true, onClick: onDiscard, disabled: saving }}
+      onClose={saving ? () => undefined : onCancel}
     />
   )
 }
@@ -367,7 +372,7 @@ export function useBossManage(ocid: string, source: BossManageSource): BossManag
     setDraft((current) => withBossPartyDraft(current.ocid === ocid ? current : { ocid, ...EMPTY_BOSS_MANAGE_DRAFT }, stored, key, setting))
   }
 
-  /** 바꾼 것을 한 번에 저장한다. 실패하면 쓰지 못한 것만 초안에 남는다 */
+  /** 바꾼 것을 한 번에 저장한다. 실패하면 초안이 그대로 남는다 */
   async function save(): Promise<boolean> {
     if (!dirty) return true
     const saving = changes
@@ -387,10 +392,12 @@ export function useBossManage(ocid: string, source: BossManageSource): BossManag
           useToastStore.getState().showError('추적 목록을 저장하지 못했습니다')
           return false
         case 'partyFailed':
-          // 추적 목록과 앞의 파티 설정은 썼다. 다시 누르면 남은 것만 쓴다.
-          dropSaved({ tracking: saving.tracking, party: Object.fromEntries(result.savedPartyKeys.map((key) => [key, saving.party[key]])) })
           useToastStore.getState().showError('파티원 수를 저장하지 못했습니다')
           return false
+        case 'rejected':
+          // 다른 기기 때문에 거절됐고 저장이 거절 문구를 띄웠다. 같은 초안을 다시 눌러도 같은 답이라 초안을 버리고 창을 닫는다.
+          dropSaved(saving)
+          return true
       }
     } finally {
       setSaving(false)
@@ -466,6 +473,8 @@ export function BossManageModal({
   const [confirming, setConfirming] = useState(false)
 
   function requestClose(): void {
+    // 서버 답을 기다리는 동안에는 닫지 않는다.
+    if (manage.saving) return
     if (manage.dirty) setConfirming(true)
     else onClose()
   }

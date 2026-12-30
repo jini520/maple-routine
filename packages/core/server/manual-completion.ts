@@ -9,6 +9,7 @@
  */
 import type { ManualCompletionPeriod } from '../types/manual-completion'
 import { API_BASE_URL } from './base-url'
+import { whenAdmitted } from './admission'
 
 /**
  * 얼마나 기다리나. 결산 조회와 같은 값이다.
@@ -29,6 +30,7 @@ function toPeriod(value: unknown): ManualCompletionPeriod | null {
 
 /** 못 받았거나 계약을 어겼으면 `null`. 빈 배열은 **아무것도 안 열렸다**는 사실이다. */
 export async function fetchManualCompletionBosses(): Promise<ManualCompletionPeriod[] | null> {
+  await whenAdmitted()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
 

@@ -10,6 +10,7 @@ import { within } from '@testing-library/react-native'
 import { flattenStyle, renderOverlay, 기본테마 } from '../../../../components/__tests__/render-atom'
 import { withAlpha } from '@maple-routine/core/lib/color'
 import { SharedContentsWidget } from '../SharedContentsWidget'
+import { 태블릿_창, 폰_창으로 } from './tablet-window'
 import { 공유계열, 공유항목, 공유컨텐츠, 뷰모델 } from './widget-fixture'
 import type { SharedContentGroupView } from '@maple-routine/core/features/today/view-model'
 
@@ -259,5 +260,54 @@ describe('메이플 ID 드롭다운 버튼', () => {
     )
 
     expect(queryByTestId('shared-maple-id-select-trigger')).toBeNull()
+  })
+})
+
+// 태블릿은 본문이 넓어 메이플 ID 를 고르게 하지 않고 모두 위아래로 놓는다.
+describe('태블릿', () => {
+  afterEach(() => 폰_창으로())
+
+  const 둘 = [
+    { accountId: 'da9b2f21-main', name: '메이플ID-da9b2f21' },
+    { accountId: '4f1c08ab-sub', name: '메이플ID-4f1c08ab' },
+  ]
+
+  it.each(['세로', '가로'] as const)('%s. 드롭다운 없이 메이플 ID 마다 이름과 계열 칸을 둔다', async (방향) => {
+    await 태블릿_창(방향)
+    const view = await renderOverlay(
+      <SharedContentsWidget
+        data={뷰모델({
+          sharedContents: 공유컨텐츠(),
+          sharedMapleIds: 둘,
+          selectedSharedMapleId: 'da9b2f21-main',
+          sharedContentsByMapleId: 둘.map((one) => ({ ...one, groups: 공유컨텐츠() })),
+        })}
+      />,
+    )
+
+    expect(view.queryByTestId('shared-maple-id-select-trigger')).toBeNull()
+    const 묶음들 = view.getAllByTestId('shared-maple-id')
+    expect(묶음들).toHaveLength(2)
+    묶음들.forEach((묶음, index) => {
+      expect(within(묶음).getByText(둘[index].name)).toBeTruthy()
+      expect(within(묶음).getAllByTestId('shared-group-name').map((node) => node.props.children)).toEqual([
+        '몬스터파크',
+        '메이플 유니온',
+        '에픽 던전',
+      ])
+    })
+  })
+
+  // 소속을 읽기 전에는 이름이 비어 있다. 빈 줄을 두면 제목과 칸 사이만 벌어진다.
+  it('메이플 ID 이름을 모르면 이름 줄이 없다', async () => {
+    await 태블릿_창('세로')
+    const view = await renderOverlay(
+      <SharedContentsWidget
+        data={뷰모델({ sharedContents: 공유컨텐츠(), sharedContentsByMapleId: [{ accountId: null, name: '', groups: 공유컨텐츠() }] })}
+      />,
+    )
+
+    expect(view.getAllByTestId('shared-group')).toHaveLength(3)
+    expect(view.queryByTestId('shared-maple-id-name')).toBeNull()
   })
 })

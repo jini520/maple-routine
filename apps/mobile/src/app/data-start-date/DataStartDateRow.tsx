@@ -16,8 +16,9 @@ import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 
 export function DataStartDateRow(props: {
   dateKey: string
-  /** 고를 수 있는 날. `null` 이면 아직 못 읽어 달력을 열지 않는다 */
+  /** 고를 수 있는 날. `null` 이면 `onAskRange` 로 다시 묻고, 받아야 달력을 연다 */
   range: DataStartChoiceRange | null
+  onAskRange: () => Promise<boolean>
   onChange: (dateKey: string) => void
   /** 줄 바탕. 화면 위 카드에서는 `bg-surface`, 창 안에서는 `bg-card-inset` */
   tone: string
@@ -25,6 +26,12 @@ export function DataStartDateRow(props: {
   const { ref, isOpen, anchor, toggle, close } = useAnchoredPopover()
   const [monthKey, setMonthKey] = useState(monthKeyOf(props.dateKey))
   const { range } = props
+
+  async function open(): Promise<void> {
+    if (range === null && !(await props.onAskRange())) return
+    setMonthKey(monthKeyOf(props.dateKey))
+    toggle()
+  }
 
   return (
     <View className={`flex-row items-center justify-between gap-2 rounded-[10px] px-3 py-2.5 ${props.tone}`}>
@@ -34,11 +41,7 @@ export function DataStartDateRow(props: {
         dateKey={props.dateKey}
         text={dataStartDateText(props.dateKey)}
         label={DATA_START_LABEL}
-        onPress={() => {
-          if (range === null) return
-          setMonthKey(monthKeyOf(props.dateKey))
-          toggle()
-        }}
+        onPress={() => void open()}
         testID="data-start-date-value"
       />
       {isOpen && range !== null && (

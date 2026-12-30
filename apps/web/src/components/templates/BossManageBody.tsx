@@ -5,6 +5,7 @@ import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
+import { BottomDock } from '../atoms/BottomDock'
 import { Button } from '../atoms/Button'
 import { CharacterRail } from '../organisms/CharacterRail'
 import { PageTitleRow } from '../organisms/PageTitleRow'
@@ -97,12 +98,7 @@ function RailBody({ state, phone }: { readonly state: ReadyState; readonly phone
         </section>
       )}
       {phone && state.selectedOcid !== null ? (
-        <div
-          data-bottom-dock="save"
-          className="fixed inset-x-0 bottom-0 z-20 flex flex-col bg-bg pt-3 pr-[calc(1rem+var(--scrollbar-gap))] pb-4 pl-4 shadow-[0_-6px_16px_rgba(0,0,0,0.08)]"
-        >
-          {save}
-        </div>
+        <BottomDock>{save}</BottomDock>
       ) : null}
     </>
   )

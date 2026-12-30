@@ -12,8 +12,10 @@ import { useState } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
+import { BottomDock } from '../atoms/BottomDock'
 import { CropImage } from '../atoms/CropImage'
 import { DonutRing } from '../atoms/DonutRing'
+import { Spinner } from '../atoms/Spinner'
 import { AnchoredPopover } from '../molecules/AnchoredPopover'
 import { CharacterFace } from '../molecules/CharacterFace'
 import { CharacterPortrait } from '../molecules/CharacterPortrait'
@@ -241,7 +243,7 @@ export function CalcBossRow({
                 type="button"
                 aria-label={`${name} 파티 인원과 비율 변경`}
                 onClick={onOpenParty}
-                className="flex h-8 items-center rounded-full px-1.5 text-xs font-bold text-text-muted hover:bg-hover hover:text-text"
+                className="flex h-8 items-center rounded-full px-1.5 text-xs font-semibold text-text-muted hover:bg-hover hover:text-text"
               >
                 변경
               </button>
@@ -254,7 +256,7 @@ export function CalcBossRow({
                   onChange={onChangePartySize}
                 />
               ) : (
-                <span className="rounded-full bg-accent-soft px-2 py-[3px] text-chip font-bold text-accent-ink tabular-nums">{ratio}</span>
+                <span className="rounded-full bg-accent-soft px-2 py-[3px] text-chip font-semibold text-accent-ink tabular-nums">{ratio}</span>
               )}
             </span>
           )}
@@ -265,7 +267,7 @@ export function CalcBossRow({
 }
 
 /** 보스 카드 머리의 `accent-soft` 알약 버튼 */
-const HEAD_BUTTON = 'flex h-7 shrink-0 items-center rounded-full bg-accent-soft px-[11px] text-xs font-bold text-accent-ink hover:brightness-95'
+const HEAD_BUTTON = 'flex h-7 shrink-0 items-center rounded-full bg-accent-soft px-[11px] text-xs font-semibold text-accent-ink hover:brightness-95'
 
 /** 고른 캐릭터의 얼굴 · `{이름} 주간 수입` · 합계 줄. 넓음 · 중간 폭은 보스 카드 맨 위에, 좁은 폭은 바닥 고정 영역에 선다 */
 function CharacterTotalLine({
@@ -287,8 +289,18 @@ function CharacterTotalLine({
 }
 
 /** 좁은 폭 보스 카드 머리의 `⋯` 와 그 아래에 펴지는 메뉴. `초기화` 는 지울 보스가 있을 때만 선다 */
-function BossCardMenu({ canReset, onImport, onReset }: { readonly canReset: boolean; readonly onImport: () => void; readonly onReset: () => void }) {
-  const { ref, rect, toggle, close } = usePopoverAnchor<HTMLButtonElement>()
+function BossCardMenu({
+  canReset,
+  opened,
+  onImport,
+  onReset,
+}: {
+  readonly canReset: boolean
+  readonly opened?: boolean
+  readonly onImport: () => void
+  readonly onReset: () => void
+}) {
+  const { ref, rect, toggle, close } = usePopoverAnchor<HTMLButtonElement>(opened)
   const items = [
     { label: '스케줄러 데이터 가져오기', className: 'text-text', run: onImport },
     ...(canReset ? [{ label: '초기화', className: 'text-rise', run: onReset }] : []),
@@ -318,7 +330,7 @@ function BossCardMenu({ canReset, onImport, onReset }: { readonly canReset: bool
                   close()
                   item.run()
                 }}
-                className={`flex h-8 items-center rounded-lg px-3 text-xs font-bold whitespace-nowrap hover:bg-field ${item.className}`}
+                className={`flex h-8 items-center rounded-lg px-3 text-xs font-semibold whitespace-nowrap hover:bg-field ${item.className}`}
               >
                 {item.label}
               </button>
@@ -332,35 +344,41 @@ function BossCardMenu({ canReset, onImport, onReset }: { readonly canReset: bool
 
 /**
  * 좁은 폭 계산기의 바닥 고정 영역. 앱처럼 화면 아래에 붙어 구르지 않는다. 고른 캐릭터의 얼굴 · `{이름} 주간 수입` · 합계 줄과 높이 52 의
- * `결과 저장` 이다. 높이 134 는 `globals.css` 의 `[data-bottom-dock]` 규칙(문서 끝 여백 · 가방 단추 올림)과 같아야 한다. 다르면 footer
- * 끝이 가려지거나 가방 단추가 영역에 겹친다.
+ * `결과 저장` 이다.
  *
  * @example <CalculatorSaveBar character={{ name, imageUrl }} total={board.selectedTotal} onSave={save} />
  */
 export function CalculatorSaveBar({
   character,
   total,
+  saving = false,
   onSave,
 }: {
   readonly character: { readonly name: string; readonly imageUrl: string | null }
   /** 고른 캐릭터의 주간 수입 */
   readonly total: number
+  /** 결과 저장의 답을 기다리는 중. 버튼이 글자 대신 스피너를 그리고 눌리지 않는다 */
+  readonly saving?: boolean
   readonly onSave: () => void
 }) {
   return (
-    <div
-      data-bottom-dock
-      className="fixed inset-x-0 bottom-0 z-20 flex h-[134px] flex-col gap-2.5 bg-bg pt-3 pr-[calc(1rem+var(--scrollbar-gap))] pb-4 pl-4 shadow-[0_-6px_16px_rgba(0,0,0,0.08)]"
-    >
+    <BottomDock className="h-[134px] gap-2.5 bg-bg">
       <CharacterTotalLine character={character} total={total} className="px-1 py-2" />
       <button
         type="button"
+        disabled={saving}
+        aria-busy={saving}
         onClick={onSave}
-        className="flex h-[52px] shrink-0 items-center justify-center rounded-full bg-accent text-base font-bold text-on-accent hover:brightness-105"
+        className="relative flex h-[52px] shrink-0 items-center justify-center rounded-full bg-accent text-base font-bold text-on-accent hover:brightness-105"
       >
-        결과 저장
+        <span className={saving ? 'invisible' : undefined}>결과 저장</span>
+        {saving ? (
+          <span className="absolute inset-0 flex items-center justify-center">
+            <Spinner size={16} inButton />
+          </span>
+        ) : null}
       </button>
-    </div>
+    </BottomDock>
   )
 }
 
@@ -380,6 +398,7 @@ export function CalculatorBossCard({
   bosses,
   countedBosses,
   payoutOf,
+  menuOpened,
   onOpenPicker,
   onImport,
   onReset,
@@ -394,6 +413,8 @@ export function CalculatorBossCard({
   /** 12개 한도에 세는 보스 수. 시즌 보스는 세지 않는다 */
   readonly countedBosses: number
   readonly payoutOf: (boss: CalculatorBoss) => number
+  /** 좁은 폭의 메뉴를 연 채로 그리는가. 튜토리얼의 데모 화면이 준다 */
+  readonly menuOpened?: boolean
   readonly onOpenPicker: () => void
   readonly onImport: () => void
   readonly onReset: () => void
@@ -410,13 +431,13 @@ export function CalculatorBossCard({
           {bosses.length === 0 ? (
             <span className="text-xs text-text-muted">이 캐릭터가 잡을 보스를 선택하세요</span>
           ) : (
-            <span className="rounded-full bg-accent-soft px-2 py-[3px] text-chip font-bold text-accent-ink tabular-nums">
+            <span className="rounded-full bg-accent-soft px-2 py-[3px] text-chip font-semibold text-accent-ink tabular-nums">
               {`${countedBosses} / ${WEEKLY_BOSS_CLEAR_LIMIT}`}
             </span>
           )}
         </div>
         {phone || bosses.length === 0 ? null : (
-          <button type="button" onClick={onReset} className="flex h-7 shrink-0 items-center rounded-full bg-rise-soft px-[11px] text-xs font-bold text-rise hover:brightness-95">
+          <button type="button" onClick={onReset} className="flex h-7 shrink-0 items-center rounded-full bg-rise-soft px-[11px] text-xs font-semibold text-rise hover:brightness-95">
             초기화
           </button>
         )}
@@ -424,7 +445,7 @@ export function CalculatorBossCard({
           보스 선택
         </button>
         {phone ? (
-          <BossCardMenu canReset={bosses.length > 0} onImport={onImport} onReset={onReset} />
+          <BossCardMenu canReset={bosses.length > 0} opened={menuOpened} onImport={onImport} onReset={onReset} />
         ) : (
           <button type="button" onClick={onImport} className={HEAD_BUTTON}>
             스케줄러 데이터 가져오기

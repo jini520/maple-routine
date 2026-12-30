@@ -26,6 +26,7 @@ import { HuntLootCells } from './hunt-loot-cells'
 import type { HuntFloorLoaders } from '@maple-routine/core/features/cashbook/hunt-fragments'
 import { useHuntManualForm } from '@maple-routine/core/features/cashbook/hunt-manual-form'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
+import { useCharacterPlaceholder } from '@maple-routine/core/features/cashbook/use-character-placeholder'
 
 export function HuntManualForm(
   props: IncomeFormProps & HuntFloorLoaders & {
@@ -39,7 +40,8 @@ export function HuntManualForm(
   const { ocid, selectCharacter, typedMesoText, setTypedMesoText, fragment, total } = form
   const { text: sojaeText, pristine: sojaePristine, set: setSojaeText } = form.sojae
   const { fee } = fragment
-  const { saving, submit, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, remove } = useSheetSubmit(props)
+  const characterPlaceholder = useCharacterPlaceholder(props.characters.length)
 
   /** 소재 줄의 그림. 1소재가 이 비약 하나를 쓴다. */
   const potionIcon = mesoBoostIconOf('potion')
@@ -48,6 +50,7 @@ export function HuntManualForm(
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => void submit(form.draft),
     onDelete: props.onDelete === undefined ? undefined : () => void remove(),
   })
@@ -64,7 +67,7 @@ export function HuntManualForm(
         <SelectRow
           testID="income-sheet-chain"
           label="캐릭터"
-          placeholder="캐릭터 선택"
+          placeholder={characterPlaceholder}
           options={requiredCharacterOptions(props.characters)}
           selected={ocid}
           onSelect={selectCharacter}

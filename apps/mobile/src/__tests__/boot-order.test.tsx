@@ -23,7 +23,7 @@ import { AppState, type AppStateStatus } from 'react-native'
 const mockCalls: string[] = []
 
 /** 진입 단계만 케이스마다 갈아 끼운다(선하이드레이션 게이트가 이 값 하나로 갈린다). */
-const mockEntry = { stage: 'ready' }
+const mockEntry = { stage: 'ready', resolved: true }
 
 /** 참조가 렌더마다 같아야 한다. 셸이 이 함수를 포그라운드 복귀 리스너의 의존으로 쓴다. */
 const mockResubscribe = jest.fn(async () => {
@@ -35,6 +35,7 @@ jest.mock('@maple-routine/core/features/app-entry/store', () => ({
   useAppEntryStore: (selector: (state: unknown) => unknown) =>
     selector({
       stage: mockEntry.stage,
+      resolved: mockEntry.resolved,
       resolveFromStorage: async () => {
         mockCalls.push('resolve:entry')
       },
@@ -162,11 +163,15 @@ jest.mock('@maple-routine/core/native/splash-screen', () => ({
 
 // 내비게이터는 이 파일의 관심사가 아니다(자기 테스트가 따로 있다). 진짜로 띄우면 순서 관측에
 // react-navigation 의 마운트 이펙트가 섞인다.
+const mockNavigationRenders = { count: 0 }
 jest.mock('../navigation/AppNavigation', () => {
   const { Text } = jest.requireActual('react-native') as typeof import('react-native')
   return {
     __esModule: true,
-    AppNavigation: () => <Text>navigation</Text>,
+    AppNavigation: () => {
+      mockNavigationRenders.count += 1
+      return <Text>navigation</Text>
+    },
   }
 })
 
@@ -208,16 +213,41 @@ jest.mock('@maple-routine/core/features/server-maintenance/store', () => ({
   },
 }))
 
+// 서버 대기실은 자기 테스트가 따로 있다. 여기서는 묻지 않는 진짜 스토어에 상태만 넣고, 돌아올 때 부르는지 본다.
+const mockReturnToWaitingRoom = jest.fn()
+const mockEndNoticeView = jest.fn()
+jest.mock('@maple-routine/core/features/server-waiting-room/store', () => {
+  const { create } = jest.requireActual('zustand') as typeof import('zustand')
+  return {
+    __esModule: true,
+    useWaitingRoomStore: create(() => ({ waiting: false })),
+    useNoticeViewStore: create(() => ({ viewing: false })),
+    returnToWaitingRoom: (awayMs: number) => mockReturnToWaitingRoom(awayMs),
+    endNoticeView: () => mockEndNoticeView(),
+  }
+})
+
 // 처음 동기화 잠금은 자기 테스트가 따로 있다. 여기서는 잠겼는지만 바꿔 끼운다.
 const mockFirstSync = { phase: 'idle', step: 'pull', pulled: null, sent: 0, total: null, retryAt: null, dismissed: false }
 const mockRestoreFirstSync = jest.fn(async () => {})
 jest.mock('@maple-routine/core/features/server-sync/first-sync-lock', () => ({
   __esModule: true,
   ...jest.requireActual('@maple-routine/core/features/server-sync/first-sync-lock'),
-  useFirstSyncLockStore: () => mockFirstSync,
+  useFirstSyncLockStore: (selector?: (state: typeof mockFirstSync) => unknown) => selector?.(mockFirstSync) ?? mockFirstSync,
   restoreFirstSyncLock: () => mockRestoreFirstSync(),
 }))
 
+// 묻는 타이머의 동작은 자기 테스트가 따로 있다. 여기서는 셸이 언제 걸고 멈추는지만 본다.
+const mockStopChangedPoll = jest.fn()
+const mockStartChangedPoll = jest.fn(() => mockStopChangedPoll)
+jest.mock('@maple-routine/core/features/server-sync/changed-poll', () => ({
+  __esModule: true,
+  startChangedPoll: () => mockStartChangedPoll(),
+}))
+
+import { useFillBeforeWriteStore } from '@maple-routine/core/features/server-sync/fill-before-write'
+import { useSignInPullStore } from '@maple-routine/core/features/server-sync/sign-in-pull-progress'
+import { useNoticeViewStore, useWaitingRoomStore } from '@maple-routine/core/features/server-waiting-room/store'
 import { AppShell } from '../app/AppShell'
 import { BOOT_SPLASH_HOLD_MS } from '../app/BootSplash'
 import { renderOverlay } from '../components/__tests__/render-atom'
@@ -229,12 +259,19 @@ describe('① 셸이 무엇을 언제 하는가', () => {
   beforeEach(() => {
     mockCalls.length = 0
     mockEntry.stage = 'ready'
+    mockEntry.resolved = true
     mockGameData.phase = 'ready'
     mockGameData.progress = NO_PROGRESS
     mockConversion.phase = 'done'
     mockMaintenance.locked = false
+    useWaitingRoomStore.setState({ waiting: false }, true)
+    mockReturnToWaitingRoom.mockClear()
+    useNoticeViewStore.setState({ viewing: false })
+    mockEndNoticeView.mockClear()
     mockFirstSync.phase = 'idle'
     mockRestoreFirstSync.mockClear()
+    mockStartChangedPoll.mockClear()
+    mockStopChangedPoll.mockClear()
     jest.useFakeTimers()
   })
 
@@ -286,6 +323,22 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     await mountShell()
 
     expect(mockCalls).not.toContain('prehydrate')
+  })
+
+  // 로그인 전에는 받은 번호가 없어 물을 것이 없다. 셸이 내려갈 때 멈추지 않으면 잠금 화면이 선 동안에도 묻는 요청이 나간다.
+  it('다른 기기의 기록을 묻는 타이머는 앱이 열렸을 때만 걸고, 셸이 내려가면 멈춘다', async () => {
+    const view = await renderOverlay(<AppShell />)
+    await act(async () => {})
+    expect(mockStartChangedPoll).toHaveBeenCalledTimes(1)
+    expect(mockStopChangedPoll).not.toHaveBeenCalled()
+
+    await view.unmount()
+    expect(mockStopChangedPoll).toHaveBeenCalledTimes(1)
+
+    mockStartChangedPoll.mockClear()
+    mockEntry.stage = 'signIn'
+    await mountShell()
+    expect(mockStartChangedPoll).not.toHaveBeenCalled()
   })
 
   // **셸은 이제 스플래시를 안 내린다.** 시계로 내리면 화면에 무엇이 그려졌는지 모르는 채로 걷게
@@ -445,6 +498,93 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     mockLiveUpdate.status = 'idle'
   })
 
+  // 차례가 오면 쓰던 화면과 적던 입력이 그대로 있어야 한다. 아래 화면의 요청은 대기실 뒤에서 멈춘다.
+  // 게임 데이터 · 처음 동기화 잠금이 기다리는 요청도 대기실 뒤에서 멈춰 있어, 그 위에 서서 까닭을 보인다.
+  it('기다리게 하면 앱을 내리지 않고 그 위에 대기실을 덮고, 잠금 화면들 위에도 선다', async () => {
+    useWaitingRoomStore.setState({ waiting: true, ahead: 12, etaSeconds: 20 }, true)
+    const open = await renderOverlay(<AppShell />)
+    await act(async () => {})
+    expect([open.queryByTestId('waiting-room-lock') !== null, open.queryByText('navigation') !== null]).toEqual([true, true])
+
+    mockGameData.phase = 'downloading'
+    const downloading = await renderOverlay(<AppShell />)
+    mockGameData.phase = 'ready'
+    mockFirstSync.phase = 'running'
+    const firstSync = await renderOverlay(<AppShell />)
+    await act(async () => {})
+
+    expect(['game-data-lock', 'waiting-room-lock'].map((id) => downloading.queryByTestId(id) !== null)).toEqual([true, true])
+    expect(['first-sync-lock', 'waiting-room-lock'].map((id) => firstSync.queryByTestId(id) !== null)).toEqual([true, true])
+  })
+
+  // 기다리는 동안 앞 기기 수는 몇 초마다 바뀐다. 셸이 그 수를 구독하면 바뀔 때마다 아래 앱 전체가 다시 그려진다.
+  it('기다리는 동안 앞 기기 수가 바뀌면 대기실만 다시 그리고 아래 화면은 다시 그리지 않는다', async () => {
+    useWaitingRoomStore.setState({ waiting: true, ahead: 12, etaSeconds: 20 }, true)
+    const view = await renderOverlay(<AppShell />)
+    await act(async () => {})
+    const before = mockNavigationRenders.count
+
+    await act(async () => useWaitingRoomStore.setState({ waiting: true, ahead: 9, etaSeconds: 10 }, true))
+
+    expect([view.queryByText('9') !== null, mockNavigationRenders.count - before]).toEqual([true, 0])
+  })
+
+  // 점검 중에는 대기실이 묻는 경로도 503 이다. 점검 잠금이 앱을 막는다.
+  it('점검 중이면 대기실을 그리지 않는다', async () => {
+    useWaitingRoomStore.setState({ waiting: true, ahead: 12, etaSeconds: 20 }, true)
+    mockMaintenance.locked = true
+    const view = await renderOverlay(<AppShell />)
+
+    expect(['server-maintenance-lock', 'waiting-room-lock'].map((id) => view.queryByTestId(id) !== null)).toEqual([true, false])
+  })
+
+  // 대기실이 안 풀리는 결함도 OTA 로 고칠 수 있어야 한다.
+  it('대기실 위에도 업데이트 모달이 선다', async () => {
+    useWaitingRoomStore.setState({ waiting: true, ahead: 12, etaSeconds: 20 }, true)
+    mockLiveUpdate.status = 'ready-to-apply'
+    mockGameData.phase = 'downloading'
+    const view = await renderOverlay(<AppShell />)
+
+    expect(view.getByTestId('waiting-room-lock')).toBeTruthy()
+    expect(view.getByText('업데이트 준비 완료')).toBeTruthy()
+    mockLiveUpdate.status = 'idle'
+  })
+
+  // 공지를 보는 동안 서버 호출이 멈춰 있다. 아래 화면들은 서버의 답이 있어야 넘어가서, 멈춰 두면 풀리지 않는다.
+  it.each<[string, () => void]>([
+    ['로그인 전', () => (mockEntry.stage = 'signIn')],
+    ['캐릭터 설정 전', () => (mockEntry.stage = 'characterSetup')],
+    ['처음 동기화 잠금', () => (mockFirstSync.phase = 'running')],
+    ['게임 데이터 잠금', () => (mockGameData.phase = 'downloading')],
+    ['기기 변환 실패', () => (mockConversion.phase = 'failed')],
+    ['점검 잠금', () => (mockMaintenance.locked = true)],
+    ['로그인 뒤 받기 창', () => useSignInPullStore.setState({ phase: 'pulling' })],
+    ['기록을 불러오는 창', () => useFillBeforeWriteStore.setState({ progress: { done: 0, total: 3 } })],
+  ])('공지로 열었는데 %s이면 공지 보기를 끝낸다', async (_name, arrange) => {
+    arrange()
+    useNoticeViewStore.setState({ viewing: true })
+    await mountShell()
+
+    expect(mockEndNoticeView).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      useSignInPullStore.setState({ phase: 'idle' })
+      useFillBeforeWriteStore.setState({ progress: null })
+    })
+  })
+
+  it.each<[string, () => void]>([
+    ['앱이 열렸으면', () => undefined],
+    ['진입 단계를 읽기 전이면', () => Object.assign(mockEntry, { stage: 'signIn', resolved: false })],
+    ['게임 데이터 사본을 읽는 중이면', () => (mockGameData.phase = 'checking')],
+    ['기기 변환 중이면', () => (mockConversion.phase = 'running')],
+  ])('공지로 열고 %s 공지 보기를 끝내지 않는다', async (_name, arrange) => {
+    arrange()
+    useNoticeViewStore.setState({ viewing: true })
+    await mountShell()
+
+    expect(mockEndNoticeView).not.toHaveBeenCalled()
+  })
+
   // 2겹이 트리에 없으면 내릴 주체가 사라져 실패 안전 타이머(8초)까지 스플래시가 남는다.
   it('2겹이 셸의 트리에 있다', async () => {
     const view = await renderOverlay(<AppShell />)
@@ -462,7 +602,8 @@ describe('① 셸이 무엇을 언제 하는가', () => {
 
   // OS 설정에서 알림 권한을 켜고 돌아오면 그때 구독이 맞춰져야 한다. 아이폰은 앱을 새로 켜지 않고 이어서 돌리므로
   // 게임 데이터와 OTA 도 돌아올 때 다시 확인해야 늦지 않는다. 점검도 돌아올 때 묻는다. 주기만 믿으면 최대 5분이 늦는다.
-  it('백그라운드에서 돌아오면 다시 구독하고, 게임 데이터 · 업데이트 · 점검을 다시 확인한다', async () => {
+  // 대기실은 나가 있던 시간을 받아 30분을 넘겼을 때만 묻는다.
+  it('백그라운드에서 돌아오면 다시 구독하고, 게임 데이터 · 업데이트 · 점검 · 대기실을 다시 확인한다', async () => {
     const currentState = Object.getOwnPropertyDescriptor(AppState, 'currentState')
     Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true, writable: true })
     const listeners: ((next: AppStateStatus) => void)[] = []
@@ -487,6 +628,7 @@ describe('① 셸이 무엇을 언제 하는가', () => {
       })
 
       expect(mockCalls.sort()).toEqual(['check:liveUpdate', 'check:maintenance', 'refresh:gameData', 'resubscribe:notice'])
+      expect(mockReturnToWaitingRoom).toHaveBeenCalledTimes(1)
     } finally {
       stopFocus()
       focusManager.setFocused(undefined)
@@ -509,6 +651,28 @@ describe('② 진입점이 무엇을 먼저 하는가', () => {
 
     expect(order.every((index) => index > 0)).toBe(true)
     expect(order).toEqual([...order].sort((a, b) => a - b))
+  })
+
+  // 켜자마자 나가는 결산 · 게임 데이터 요청도 서버가 들일 때까지 기다려야 몰림이 펴진다. 묻기 전에 나간 요청은 대기실이 멈추지 못한다.
+  // 서버에 묻는 것이라 포트 주입 뒤다. OS 가 백그라운드에서 띄운 실행은 묻지 않게 지금 앱 상태를 넘긴다.
+  it('포트 주입 뒤, 결산 · 게임 데이터보다 먼저 서버 대기실에 묻는다', () => {
+    const entry = readFileSync(path.join(RN_ROOT, 'index.ts'), 'utf8')
+    const order = [
+      'installPorts()',
+      "startWaitingRoom(currentAppState() !== 'background', async () => (await readOpeningNotice()) !== null)",
+      'startSettlementRecheck()',
+      'loadGameData()',
+    ].map((call) => entry.indexOf(`\n${call}`))
+
+    expect(order.every((index) => index > 0)).toBe(true)
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+  })
+
+  // 기록과 상관없는 화면에서 돌아오면 대기실 묻기와 스케줄 회차를 미룬다. 미룬 일을 하는 규칙을 걸지 않으면 끝내 하지 않는다.
+  it('화면 종류에 따라 미룬 일을 하는 규칙을 건다', () => {
+    const entry = readFileSync(path.join(RN_ROOT, 'index.ts'), 'utf8')
+
+    expect(entry).toContain('\nstartScreenKindRules()\n')
   })
 })
 

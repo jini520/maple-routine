@@ -1,12 +1,14 @@
 /**
  * 통계. 수익·지출 그룹의 셋째 하위이고, 보스 수익과 가계부의 기록을 기간 단위로 모아 읽기만 한다.
+ * 폰은 카드를 한 줄씩 쌓고, 태블릿은 `statsCards` 가 정한 차례와 폭으로 한 줄에 여럿 놓는다.
  *
  * @see docs/features/stats.md
  */
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 
 import { Text } from '../../components/atoms'
+import { ErrorState } from '../../components/molecules/ErrorState/ErrorState'
 import { PeriodStepper } from '../../components/molecules/PeriodStepper/PeriodStepper'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
@@ -25,6 +27,7 @@ import {
 } from '@maple-routine/core/features/cashbook/range'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useLedgerData } from '@maple-routine/core/features/ledger/useLedgerData'
+import { useLedgerRecords } from '@maple-routine/core/features/ledger/useLedgerRecords'
 import { SETTLEMENT_BANNER_DETAIL_LEDGER } from '@maple-routine/core/features/settlement/banner-text'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import {
@@ -45,8 +48,9 @@ import {
 } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { monthKeyOf } from '@maple-routine/core/lib/calendar'
 import { formatMesoNet, formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
+import { weeksBetween } from '@maple-routine/core/lib/record-scope'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
-import { useScreenLayout } from '../../lib/screen-layout'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { AMOUNT_COLUMN_MAX_SCALE } from '@maple-routine/core/lib/text-size'
 import type { BossCycle } from '@maple-routine/core/types'
 import { SettlementBanner } from '../SettlementBanner'
@@ -56,6 +60,7 @@ import { CharacterSection } from './CharacterSection'
 import { CumulativeSection } from './CumulativeSection'
 import { HuntSection } from './HuntSection'
 import { sectionsToReveal } from './reveal'
+import { statsCards, type StatsCardId } from './stats-layout'
 import { StatsSection } from './StatsSection'
 import { StatsSkeleton } from './StatsSkeleton'
 import { TrendSection } from './TrendSection'
@@ -65,6 +70,8 @@ const CYCLE_LABELS: Record<BossCycle, string> = { weekly: '주간', monthly: '�
 const NO_DAYS: DaysByDate = {}
 const NO_MOVES: readonly never[] = []
 const NO_IMAGES: ReadonlyMap<string, string> = new Map()
+/** 화면에 들어오는 순간 그래프가 자라는 카드 */
+const REVEALED_CARDS: ReadonlySet<StatsCardId> = new Set(['trend', 'characters', 'income', 'expense', 'cumulative'])
 
 export function StatsScreen(): React.JSX.Element {
   const faq = useFaqSheet('stats')
@@ -89,7 +96,9 @@ export function StatsScreen(): React.JSX.Element {
   const moves = loadedMoves ?? NO_MOVES
   // 아직 안 받은 지난 날을 받는 동안(`filling`)은 값이 모자라다. `collecting` 은 받아 둔 달로 옮겨도
   // 켜지는데 그때 값은 이미 맞아서, 그것으로 막으면 값이 섰다가 스켈레톤이 덮는다.
-  const loadingNow = loadedDays === null || loadedMoves === null || ledger.status === 'filling'
+  // 새로 로그인한 기기는 누적 카드가 더하는 기간의 기록을 여기서 모두 받는다.
+  const records = useLedgerRecords({ weeks: weeksBetween(earliestDateKey, todayDateKey), whole: ['cashbook'] })
+  const loadingNow = loadedDays === null || loadedMoves === null || ledger.status === 'filling' || records.state === 'loading'
   // 스켈레톤을 걷는 쪽만 미룬다. 내용 카드를 그리는 렌더는 무거워서, 미루지 않으면 그동안 누른 탭이 그 렌더가 끝날 때까지 기다린다.
   // 스켈레톤을 세우는 쪽까지 미루면 모자란 값이 `0 메소` 로 보인다.
   const deferredLoading = useDeferredValue(loadingNow)
@@ -100,9 +109,10 @@ export function StatsScreen(): React.JSX.Element {
   useEffect(() => {
     void loadCumulativeStart().then(setCumulativeStart)
   }, [])
-  const changeCumulativeStart = useCallback((next: string) => {
+  // 서버가 받은 뒤에 바꾼다. 먼저 바꾸면 받지 않았을 때 카드는 새 날짜부터 더하는데 다음에 열면 옛 날짜로 돌아간다.
+  const changeCumulativeStart = useCallback(async (next: string) => {
+    await saveCumulativeStart(next)
     setCumulativeStart(next)
-    void saveCumulativeStart(next)
   }, [])
 
   const ranges = useMemo(() => statsRanges(cycle, periodKey), [cycle, periodKey])
@@ -137,7 +147,9 @@ export function StatsScreen(): React.JSX.Element {
    * 그래프가 화면에 들어오는 순간. 섹션마다 스크롤 내용 안의 윗변을 기억해 두고, 스크롤과 레이아웃 때
    * 화면 아래 끝을 넘어 들어온 섹션을 한 번씩 보임으로 바꾼다. 보이면 그 섹션의 그래프가 자란다.
    */
-  const { windowHeightPx: viewportHeight } = useScreenLayout()
+  const layout = useScreenLayout()
+  const tablet = isTabletLayout(layout)
+  const viewportHeight = layout.windowHeightPx
   const [revealed, setRevealed] = useState<ReadonlySet<string>>(() => new Set())
   const contentTop = useRef(0)
   const sectionTops = useRef(new Map<string, number>())
@@ -180,6 +192,82 @@ export function StatsScreen(): React.JSX.Element {
     setPeriodKey(getCurrentBossProfitPeriod(next, now).periodKey)
   }
 
+  const failure = (
+    <ErrorState
+      title="이 기간을 불러오지 못했습니다"
+      description="네트워크 상태를 확인해주세요"
+      action={{ label: '다시 시도', onClick: records.retry }}
+    />
+  )
+  const cards: Record<StatsCardId, React.JSX.Element> = {
+    summary: (
+      <StatsSection title="순수익" testID="stats-summary">
+        <View className="flex-row items-end justify-between gap-3">
+          <View className="shrink">
+            <Text
+              testID="stats-summary-net"
+              numberOfLines={1}
+              className={`text-2xl font-bold ${current.netMeso > 0 ? 'text-rise-ink' : current.netMeso < 0 ? 'text-fall-ink' : 'text-text'}`}
+              style={TABULAR_NUMS}
+            >
+              {formatMesoNet(current.netMeso)}{' '}
+              <Text className="text-xs font-normal text-text-muted">메소</Text>
+            </Text>
+          </View>
+          <View className="shrink-0 items-end gap-1">
+            <View className="flex-row items-baseline gap-1.5">
+              <Text className="text-11 text-text-muted">수입</Text>
+              <Text className="w-16 text-right text-xs font-semibold text-rise-ink" style={TABULAR_NUMS} maxScale={AMOUNT_COLUMN_MAX_SCALE}>
+                {formatMesoSigned(current.incomeMeso, '+')}
+              </Text>
+            </View>
+            <View className="flex-row items-baseline gap-1.5">
+              <Text className="text-11 text-text-muted">지출</Text>
+              <Text className="w-16 text-right text-xs font-semibold text-fall-ink" style={TABULAR_NUMS} maxScale={AMOUNT_COLUMN_MAX_SCALE}>
+                {formatMesoSigned(current.expenseMeso, '−')}
+              </Text>
+            </View>
+          </View>
+        </View>
+      </StatsSection>
+    ),
+    trend: <TrendSection days={days} cycle={cycle} trend={trend} revealed={revealed.has('trend')} />,
+    characters: <CharacterSection rows={characters} images={images} revealed={revealed.has('characters')} replayKey={replayKey} />,
+    income: (
+      <CategorySection
+        title="수입 내역"
+        side="income"
+        items={incomeItems}
+        revealed={revealed.has('income')}
+        replayKey={replayKey}
+      />
+    ),
+    expense: (
+      <CategorySection
+        title="지출 내역"
+        side="expense"
+        items={expenseItems}
+        revealed={revealed.has('expense')}
+        replayKey={replayKey}
+      />
+    ),
+    hunt: <HuntSection totals={hunt} />,
+    bosses: <BossSection days={days} range={currentRange} />,
+    cumulative: (
+      <CumulativeSection
+        days={days}
+        cycle={cycle}
+        periodKey={periodKey}
+        // 기억한 날이 보이는 가장 이른 날보다 이르면 그 날부터 보인다. 기억한 값은 그대로 두어 시작일을 앞당기면 돌아온다.
+        startDateKey={cumulativeStart !== null && cumulativeStart < earliestDateKey ? earliestDateKey : cumulativeStart}
+        earliest={earliestDateKey}
+        latest={todayDateKey}
+        onChangeStart={changeCumulativeStart}
+        revealed={revealed.has('cumulative')}
+      />
+    ),
+  }
+
   return (
     <View testID="screen-Stats" className="flex-1">
       <ScreenScroll
@@ -210,7 +298,7 @@ export function StatsScreen(): React.JSX.Element {
         <SettlementBanner testID="stats-settlement-banner" detail={SETTLEMENT_BANNER_DETAIL_LEDGER} />
         <View
           testID="stats-content"
-          className="gap-2 px-4 pb-4"
+          className={tablet ? 'flex-row flex-wrap gap-2 px-4 pb-4' : 'gap-2 px-4 pb-4'}
           onLayout={(event: LayoutChangeEvent) => {
             contentTop.current = event.nativeEvent.layout.y
             revealVisible()
@@ -238,85 +326,33 @@ export function StatsScreen(): React.JSX.Element {
             }}
           />
 
-          {loading ? (
+          {records.state === 'failed' ? (
+            tablet ? (
+              // 줄을 나누는 상자라 폭을 주지 않으면 기간 줄 오른쪽에 붙어 선다.
+              <View testID="stats-failed" style={{ width: layout.bodyWidthPx }}>
+                {failure}
+              </View>
+            ) : (
+              failure
+            )
+          ) : loading ? (
             <StatsSkeleton />
           ) : (
-            <>
-              <StatsSection title="순수익" testID="stats-summary">
-                <View className="flex-row items-end justify-between gap-3">
-                  <View className="shrink">
-                    <Text
-                      testID="stats-summary-net"
-                      numberOfLines={1}
-                      className={`text-2xl font-bold ${current.netMeso > 0 ? 'text-rise-ink' : current.netMeso < 0 ? 'text-fall-ink' : 'text-text'}`}
-                      style={TABULAR_NUMS}
-                    >
-                      {formatMesoNet(current.netMeso)}{' '}
-                      <Text className="text-xs font-normal text-text-muted">메소</Text>
-                    </Text>
-                  </View>
-                  <View className="shrink-0 items-end gap-1">
-                    <View className="flex-row items-baseline gap-1.5">
-                      <Text className="text-11 text-text-muted">수입</Text>
-                      <Text className="w-16 text-right text-xs font-semibold text-rise-ink" style={TABULAR_NUMS} maxScale={AMOUNT_COLUMN_MAX_SCALE}>
-                        {formatMesoSigned(current.incomeMeso, '+')}
-                      </Text>
-                    </View>
-                    <View className="flex-row items-baseline gap-1.5">
-                      <Text className="text-11 text-text-muted">지출</Text>
-                      <Text className="w-16 text-right text-xs font-semibold text-fall-ink" style={TABULAR_NUMS} maxScale={AMOUNT_COLUMN_MAX_SCALE}>
-                        {formatMesoSigned(current.expenseMeso, '−')}
-                      </Text>
-                    </View>
-                  </View>
+            statsCards(layout).map(({ id, widthPx }) => {
+              const reveals = REVEALED_CARDS.has(id)
+              // 자라는 그래프가 없는 카드는 위치를 잴 일이 없어 폰에서는 상자를 두지 않는다.
+              if (!tablet && !reveals) return <Fragment key={id}>{cards[id]}</Fragment>
+              return (
+                <View
+                  key={id}
+                  testID={`stats-card-${id}`}
+                  style={{ width: widthPx }}
+                  onLayout={reveals ? onSectionLayout(id) : undefined}
+                >
+                  {cards[id]}
                 </View>
-              </StatsSection>
-
-              <View onLayout={onSectionLayout('trend')}>
-                <TrendSection days={days} cycle={cycle} trend={trend} revealed={revealed.has('trend')} />
-              </View>
-
-              <View onLayout={onSectionLayout('characters')}>
-                <CharacterSection rows={characters} images={images} revealed={revealed.has('characters')} replayKey={replayKey} />
-              </View>
-
-              <View onLayout={onSectionLayout('income')}>
-                <CategorySection
-                  title="수입 내역"
-                  side="income"
-                  items={incomeItems}
-                  revealed={revealed.has('income')}
-                  replayKey={replayKey}
-                />
-              </View>
-              <View onLayout={onSectionLayout('expense')}>
-                <CategorySection
-                  title="지출 내역"
-                  side="expense"
-                  items={expenseItems}
-                  revealed={revealed.has('expense')}
-                  replayKey={replayKey}
-                />
-              </View>
-
-              <HuntSection totals={hunt} />
-
-              <BossSection days={days} range={currentRange} />
-
-              <View onLayout={onSectionLayout('cumulative')}>
-                <CumulativeSection
-                  days={days}
-                  cycle={cycle}
-                  periodKey={periodKey}
-                  // 기억한 날이 보이는 가장 이른 날보다 이르면 그 날부터 보인다. 기억한 값은 그대로 두어 시작일을 앞당기면 돌아온다.
-                  startDateKey={cumulativeStart !== null && cumulativeStart < earliestDateKey ? earliestDateKey : cumulativeStart}
-                  earliest={earliestDateKey}
-                  latest={todayDateKey}
-                  onChangeStart={changeCumulativeStart}
-                  revealed={revealed.has('cumulative')}
-                />
-              </View>
-            </>
+              )
+            })
           )}
         </View>
       </ScreenScroll>

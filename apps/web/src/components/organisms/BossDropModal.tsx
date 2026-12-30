@@ -22,6 +22,7 @@ import {
   type PriceEdit,
 } from '@maple-routine/core/features/boss-profit/drop-price-card'
 import type { DropEffectStore } from '@maple-routine/core/features/drop-effect/store'
+import { useSaveWait } from '@maple-routine/core/features/manual-save/use-save-wait'
 import type { LoadedFeeContext } from '@maple-routine/core/features/mvp-grade/fee-context'
 import { appImage, dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { getAccessoryBoxContents, getRingBoxContents, isBoxItem } from '@maple-routine/core/lib/boss/boss-drops'
@@ -107,7 +108,8 @@ export function BossDropModal({
   readonly periodKey: string
   readonly isComplete: boolean
   readonly initialDrops: readonly RecordedDrop[]
-  readonly onSave: (drops: RecordedDrop[]) => void
+  /** 던지면 창을 닫지 않는다. 고른 드롭을 잃지 않는다. 실패 문구는 부른 쪽이 띄운다 */
+  readonly onSave: (drops: RecordedDrop[]) => void | Promise<void>
   readonly onClose: () => void
   /** 고가 드롭 연출의 켜기 값과 그 저장. 앱과 같은 설정이다 */
   readonly dropEffect: Pick<DropEffectStore, 'enabled' | 'setEnabled'>
@@ -116,6 +118,7 @@ export function BossDropModal({
 }) {
   const titleId = useId()
   const [selected, setSelected] = useState<RecordedDrop[]>(() => [...initialDrops])
+  const { waiting, run } = useSaveWait(onClose)
   const [shownDifficulty, setShownDifficulty] = useState<BossDifficulty>(difficulty)
   const [activeBox, setActiveBox] = useState<{ key: string; name: string; category: SelectableDropCategory } | null>(null)
   const [boxPick, setBoxPick] = useState<BoxPick>(NO_BOX_PICK)
@@ -233,7 +236,9 @@ export function BossDropModal({
   }
 
   // 단계마다 Esc · 창 밖 누르기가 한 칸 물러난다. 가격과 상자에서 누르면 고르기로, 고르기에서 누르면 저장하지 않고 닫는다.
-  const back = chain !== null ? () => setChain(null) : activeBox !== null ? () => setActiveBox(null) : onClose
+  // 저장의 답을 기다리는 동안은 닫히지 않는다.
+  const back =
+    chain !== null ? () => setChain(null) : activeBox !== null ? () => setActiveBox(null) : waiting !== null ? () => undefined : onClose
 
   if (chain !== null && pricing !== undefined) {
     return (
@@ -259,7 +264,8 @@ export function BossDropModal({
           pick={boxPick}
           onPick={setBoxPick}
           onBack={() => setActiveBox(null)}
-          onClose={onClose}
+          // 서버 답을 기다리는 동안에는 상자 단계에서도 닫지 않는다. 닫으면 늦게 끝난 저장이 그사이 연 다른 줄의 창을 닫는다.
+          onClose={waiting !== null ? () => undefined : onClose}
           onConfirm={(itemKey, ringLevel) => recordBoxResult(activeBox, activeBox.category, itemKey, ringLevel)}
         />
       </ModalFrame>
@@ -284,7 +290,7 @@ export function BossDropModal({
             드롭 연출
             <Switch on={effectEnabled} />
           </button>
-          <IconButton label="닫기" icon="x" onClick={onClose} />
+          <IconButton label="닫기" icon="x" disabled={waiting !== null} onClick={onClose} />
         </div>
         {/* 고르는 동안 무슨 난이도를 고르는지가 늘 보인다. 완료한 줄은 그 난이도로 굳어 배지만 선다 */}
         <div className="flex min-h-5 items-center gap-2">
@@ -332,20 +338,14 @@ export function BossDropModal({
               <button
                 type="button"
                 onClick={() => openPriceStep(unpriced.length > 0 ? unpriced : selected, 0)}
-                className="shrink-0 rounded-full bg-accent px-2.5 py-[5px] text-xs font-bold text-on-accent hover:brightness-95"
+                className="shrink-0 rounded-full bg-accent px-2.5 py-[5px] text-xs font-semibold text-on-accent hover:brightness-95"
               >
                 {unpriced.length > 0 ? '가격 입력' : '가격 수정'}
               </button>
             </div>
           )}
-          <Button
-            variant="primary"
-            onClick={() => {
-              onSave(selected)
-              onClose()
-            }}
-            className="w-full"
-          >
+          {/* 창은 서버가 받은 뒤에 닫는다 */}
+          <Button variant="primary" busy={waiting !== null} onClick={() => void run(() => onSave(selected))} className="w-full">
             {`추가 완료${selected.length > 0 ? ` · ${selected.length}개` : ''}`}
           </Button>
         </div>

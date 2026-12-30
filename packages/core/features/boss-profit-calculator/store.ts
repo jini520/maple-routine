@@ -14,6 +14,8 @@ import {
   type BossProfitCalculatorRecord,
 } from '../../storage/boss-profit-calculator-records'
 import { displayedBosses } from '../boss-scheduler/displayed-bosses'
+import { SAVE_ROUTES } from '../manual-save/routes'
+import { runManualSave } from '../manual-save/run'
 import { partySizeKey, useBossSchedulerStore } from '../boss-scheduler/store'
 import { readBossCharacters } from '../boss-scheduler/views'
 import { useTrackingModeStore } from '../tracking-mode/store'
@@ -33,9 +35,11 @@ interface BossProfitCalculatorState {
   /** 계산기에 들어올 때. 모든 캐릭터가 빈 상태가 되고 기록 목록만 읽는다 */
   open: () => Promise<void>
   openRecord: (id: string) => void
+  /** 기록 지우기. 서버가 받은 뒤에 목록에서 빠진다. 받지 않으면 던지고 목록은 그대로다 */
   deleteRecord: (id: string) => Promise<void>
   /** 저장소의 기록 목록을 다시 읽는다. 다른 기기가 지운 기록을 서버가 거절해 기기에서 지웠을 때 부른다. 아직 안 열었으면 하지 않는다 */
   reloadRecords: () => Promise<void>
+  /** 결과 저장. 서버가 받은 뒤에 목록에 서고 그 기록을 연 상태가 된다. 받지 않으면 던지고 목록은 그대로다 */
   save: (mode: CalculatorSaveMode, now: Date) => Promise<void>
   /** @param autoFeePercent 그 캐릭터의 오늘 MVP 등급 요율. 12개를 넘을 때 몫을 견주는 데 쓴다(`bossPayoutMeso`) */
   importFromBossManage: (ocid: string, now: Date, autoFeePercent: number | null) => void
@@ -115,7 +119,7 @@ export const useBossProfitCalculatorStore = create<BossProfitCalculatorState>()(
   async deleteRecord(id) {
     const records = get().records.filter((one) => one.id !== id)
     // 저장이 먼저다. 저장이 실패했는데 목록만 바뀌면 다시 열었을 때 지운 기록이 돌아온다.
-    await setBossProfitCalculatorRecords(records)
+    await runManualSave(SAVE_ROUTES.utilityCalculatorRecordRemove, (session) => setBossProfitCalculatorRecords(records, session))
     set((state) => ({ records, openedId: state.openedId === id ? null : state.openedId }))
   },
 
@@ -137,7 +141,7 @@ export const useBossProfitCalculatorStore = create<BossProfitCalculatorState>()(
       characters: Object.entries(bossesByOcid).map(([ocid, bosses]) => ({ ocid, bosses })),
     }
     const next = newestFirst([record, ...records.filter((one) => one.id !== id)])
-    await setBossProfitCalculatorRecords(next)
+    await runManualSave(SAVE_ROUTES.utilityCalculatorRecord, (session) => setBossProfitCalculatorRecords(next, session))
     set({ records: next, openedId: id })
   },
 

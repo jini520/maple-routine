@@ -1,9 +1,11 @@
 // 주간 보스 수입 계산기 화면. 합계 · 난이도 펼침 · 결과 저장의 두 경우 · 카드 모양을 본다.
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 import { Card } from '../../../components/atoms'
 import { flattenStyle, renderAtom, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useBossProfitCalculatorStore } from '@maple-routine/core/features/boss-profit-calculator/store'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { partySizeKey, useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
 import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
 import { readBossCharacters, type BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
@@ -21,8 +23,12 @@ import type { BossDifficulty } from '@maple-routine/core/types'
 import { BossProfitCalculatorScreen } from '../BossProfitCalculatorScreen'
 
 const mockShowSuccess = jest.fn()
+const mockShowError = jest.fn()
+// 가운데 창이 자기 안에 토스트 스택을 두어 훅으로도 읽힌다. 띄운 토스트는 없다.
 jest.mock('@maple-routine/core/features/toast/store', () => ({
-  useToastStore: { getState: () => ({ showSuccess: mockShowSuccess, showError: jest.fn(), showInfo: jest.fn() }) },
+  useToastStore: Object.assign(() => ({ toasts: [], dismiss: () => undefined }), {
+    getState: () => ({ showSuccess: mockShowSuccess, showError: mockShowError, showInfo: jest.fn() }),
+  }),
 }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 // 자동 수수료가 읽는 등급 기록. ocid-1 은 다이아(3%) 메이플 ID 이고, ocid-2 는 등급을 고르지 않은 메이플 ID 라 일반(5%)이다.
@@ -80,6 +86,9 @@ async function press(element: AtomElement): Promise<void> {
   })
 }
 
+/** 스토어의 진짜 저장. 답을 미루는 테스트가 바꿔 끼운 것을 되돌린다 */
+const realSave = useBossProfitCalculatorStore.getState().save
+
 beforeEach(() => {
   installFakePreferences()
   installNoopNativePorts()
@@ -106,8 +115,9 @@ beforeEach(() => {
     partyShares: {},
     manualTrackedByOcid: {},
   })
-  useBossProfitCalculatorStore.setState({ loaded: false, records: [], openedId: null, bossesByOcid: {} })
+  useBossProfitCalculatorStore.setState({ loaded: false, records: [], openedId: null, bossesByOcid: {}, save: realSave })
   mockShowSuccess.mockClear()
+  mockShowError.mockClear()
 })
 
 /** 고른 캐릭터(ocid-1)를 더 보기 메뉴의 스케줄러 데이터 가져오기로 채운다 */
@@ -247,5 +257,214 @@ describe('BossProfitCalculatorScreen', () => {
     await press(view.getByText('새 기록으로'))
 
     expect(await getBossProfitCalculatorRecords()).toHaveLength(2)
+  })
+
+  describe('서버 답을 기다리는 저장', () => {
+    /** 스토어의 저장을 테스트가 풀 때까지 기다리게 한다 */
+    function holdSave(): { settle: (error?: Error) => Promise<void>; save: jest.Mock } {
+      let resolve: () => void = () => undefined
+      let reject: (error: Error) => void = () => undefined
+      const save = jest.fn(
+        () =>
+          new Promise<void>((done, fail) => {
+            resolve = done
+            reject = fail
+          }),
+      )
+      useBossProfitCalculatorStore.setState({ save })
+      return {
+        save,
+        settle: (error) =>
+          act(async () => {
+            if (error === undefined) resolve()
+            else reject(error)
+          }),
+      }
+    }
+
+    /** 기록을 연 계산기에서 `결과 저장` 을 눌러 묻는 창을 띄운다. 화면이 열릴 때 연 기록을 비워서 그린 뒤에 세운다 */
+    async function askingView(): Promise<Awaited<ReturnType<typeof renderOverlay>>> {
+      const view = await renderOverlay(<BossProfitCalculatorScreen />)
+      await act(async () => useBossProfitCalculatorStore.setState({ openedId: 'opened' }))
+      await press(view.getByLabelText('결과 저장'))
+      return view
+    }
+
+    it('연 기록이 없으면 `결과 저장` 이 스피너를 그리고 다시 눌리지 않으며, 받은 뒤에 저장했다고 알린다', async () => {
+      const held = holdSave()
+      const view = await renderOverlay(<BossProfitCalculatorScreen />)
+
+      await press(view.getByLabelText('결과 저장'))
+      await press(view.getByLabelText('결과 저장'))
+
+      expect(view.getByLabelText('결과 저장').props.accessibilityState).toMatchObject({ disabled: true, busy: true })
+      expect(view.getByTestId('calculator-save-busy')).toBeTruthy()
+      expect(held.save).toHaveBeenCalledTimes(1)
+      expect(mockShowSuccess).not.toHaveBeenCalled()
+
+      await held.settle()
+
+      expect(mockShowSuccess).toHaveBeenCalledWith('결과를 저장했어요')
+      expect(view.getByLabelText('결과 저장').props.accessibilityState).toMatchObject({ disabled: false, busy: false })
+    })
+
+    it('묻는 창은 누른 버튼이 스피너를 그리고 다른 버튼과 닫기를 잠그며, 받은 뒤에 닫힌다', async () => {
+      const held = holdSave()
+      const view = await askingView()
+
+      await press(view.getByTestId('calculator-save-choice-primary'))
+
+      expect(held.save).toHaveBeenCalledWith('overwrite', expect.any(Date))
+      expect(view.getByTestId('calculator-save-choice-primary').props.accessibilityState).toMatchObject({ disabled: true, busy: true })
+      expect(view.getByTestId('calculator-save-choice-secondary').props.accessibilityState).toMatchObject({ disabled: true, busy: false })
+      expect(view.getByTestId('calculator-save-choice-close').props.accessibilityState).toMatchObject({ disabled: true })
+
+      await held.settle()
+
+      expect(view.queryByText('기존 저장된 기록에 덮어쓸까요?')).toBeNull()
+      expect(mockShowSuccess).toHaveBeenCalledWith('결과를 저장했어요')
+    })
+
+    // 닫으면 실패 문구가 무엇에 대한 것인지 알 수 없다.
+    it('서버가 받지 않으면 묻는 창을 연 채로 두고 알린다', async () => {
+      const held = holdSave()
+      const view = await askingView()
+      await press(view.getByText('새 기록으로'))
+
+      await held.settle(new ManualSaveError('failed'))
+
+      expect(mockShowError).toHaveBeenCalledWith('결과를 저장하지 못했습니다')
+      expect(view.getByText('기존 저장된 기록에 덮어쓸까요?')).toBeTruthy()
+      expect(view.getByTestId('calculator-save-choice-secondary').props.accessibilityState).toMatchObject({ disabled: false, busy: false })
+    })
+
+    // 거절의 문구는 저장 실행기가 띄운다. 다시 눌러도 같은 답이라 닫는다.
+    it('다른 기기 때문에 거절되면 실패 문구 없이 묻는 창을 닫는다', async () => {
+      const held = holdSave()
+      const view = await askingView()
+      await press(view.getByTestId('calculator-save-choice-primary'))
+
+      await held.settle(new ManualSaveError('rejected', 'record_deleted'))
+
+      expect(mockShowError).not.toHaveBeenCalled()
+      expect(mockShowSuccess).not.toHaveBeenCalled()
+      expect(view.queryByText('기존 저장된 기록에 덮어쓸까요?')).toBeNull()
+    })
+  })
+})
+
+describe('BossProfitCalculatorScreen 태블릿', () => {
+  const 폰 = Dimensions.get('window')
+
+  // `Dimensions.set` 은 다음 테스트까지 남아 폰 크기로 되돌린다.
+  afterEach(async () => {
+    jest.restoreAllMocks()
+    await act(async () => {
+      Dimensions.set({ window: 폰 })
+    })
+  })
+
+  function 창(width: number, height: number): void {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+  }
+
+  /** 그려진 채로 화면을 돌린다. 훅은 알림을 받은 뒤 `Dimensions.get` 도 다시 읽는다 */
+  async function 돌리기(width: number, height: number): Promise<void> {
+    창(width, height)
+    await act(async () => {
+      Dimensions.set({ window: { ...폰, width, height } })
+    })
+  }
+
+  it.each([
+    ['세로', 820, 1180],
+    ['가로', 1180, 820],
+  ])('%s는 바닥 고정 영역이 없고, 결과 저장은 제목 줄에, 고른 캐릭터의 합계는 보스 카드 맨 위에 선다', async (_, width, height) => {
+    창(width, height)
+    const view = await renderOverlay(<BossProfitCalculatorScreen />)
+    await importSelected(view)
+
+    expect(view.queryByTestId('calculator-save-bar')).toBeNull()
+    const card = within(view.getByTestId('calculator-boss-card'))
+    expect(card.getByText('단풍전사 주간 수입')).toBeTruthy()
+    expect(card.getByTestId('calculator-character-total')).toBeTruthy()
+
+    const header = within(view.getByTestId('page-header'))
+    expect(header.getByLabelText('계산 기록')).toBeTruthy()
+    await press(header.getByText('결과 저장'))
+    expect(await getBossProfitCalculatorRecords()).toHaveLength(1)
+  })
+
+  it('제목 줄의 결과 저장도 서버 답을 기다리는 동안 스피너를 그리고 다시 눌리지 않는다', async () => {
+    창(820, 1180)
+    let settle: () => void = () => undefined
+    const save = jest.fn(() => new Promise<void>((done) => (settle = done)))
+    useBossProfitCalculatorStore.setState({ save })
+    const view = await renderOverlay(<BossProfitCalculatorScreen />)
+    const saveButton = () => within(view.getByTestId('page-header')).getByRole('button', { name: '결과 저장' })
+
+    await press(saveButton())
+    await press(saveButton())
+
+    expect(saveButton().props.accessibilityState).toMatchObject({ disabled: true, busy: true })
+    expect(save).toHaveBeenCalledTimes(1)
+
+    await act(async () => settle())
+
+    expect(mockShowSuccess).toHaveBeenCalledWith('결과를 저장했어요')
+    expect(saveButton().props.accessibilityState).toMatchObject({ disabled: false, busy: false })
+  })
+
+  it('캐릭터가 없으면 제목 줄에 결과 저장을 두지 않는다', async () => {
+    창(820, 1180)
+    mockedUseBossSchedule.mockReturnValue({ ...mockedUseBossSchedule(), characters: [], trackedOcids: [] })
+    const view = await renderOverlay(<BossProfitCalculatorScreen />)
+
+    expect(view.getByLabelText('계산 기록')).toBeTruthy()
+    expect(view.queryByText('결과 저장')).toBeNull()
+  })
+
+  it('보스는 한 줄에 둘이다', async () => {
+    창(820, 1180)
+    const view = await renderOverlay(<BossProfitCalculatorScreen />)
+    await importSelected(view)
+
+    const row = view.getByTestId('calculator-boss-grid-row')
+    expect(within(row).getByTestId('calculator-boss-lucid')).toBeTruthy()
+    expect(within(row).getByTestId('calculator-boss-kaling')).toBeTruthy()
+  })
+
+  it('세로는 초상화 레일로, 가로는 왼쪽 목록에서 캐릭터를 고른다. 화면을 돌려도 고른 캐릭터와 펼친 난이도가 남는다', async () => {
+    창(820, 1180)
+    const view = await renderOverlay(<BossProfitCalculatorScreen />)
+    expect(view.getAllByTestId('character-portrait')).toHaveLength(2)
+    expect(view.queryByTestId('calculator-character-ocid-2')).toBeNull()
+
+    await 돌리기(1180, 820)
+    expect(view.queryAllByTestId('character-portrait')).toHaveLength(0)
+    await press(view.getByTestId('calculator-character-ocid-2'))
+    expect(view.getByTestId('calculator-character-ocid-2').props.accessibilityState?.selected).toBe(true)
+    expect(view.getByText('도토리법사 주간 수입')).toBeTruthy()
+    await importSelected(view)
+    await press(view.getByLabelText('윌 난이도 하드, 눌러서 바꾸기'))
+
+    await 돌리기(820, 1180)
+    expect(view.getByText('도토리법사 주간 수입')).toBeTruthy()
+    expect(view.getByTestId('difficulty-expander-lane')).toBeTruthy()
+  })
+
+  it('가로의 캐릭터 목록은 캐릭터마다 이름과 그 캐릭터의 주간 수입을 적는다', async () => {
+    창(1180, 820)
+    const view = await renderOverlay(<BossProfitCalculatorScreen />)
+    await importSelected(view)
+    const now = new Date()
+    const 합 =
+      bossPayoutMeso({ bossKey: 'lucid', difficulty: 'hard', partySize: 1, shares: EVEN }, now, NORMAL_FEE) +
+      bossPayoutMeso({ bossKey: 'kaling', difficulty: 'normal', partySize: 3, shares: EVEN }, now, NORMAL_FEE)
+
+    const first = within(view.getByTestId('calculator-character-ocid-1'))
+    expect(first.getByText('단풍전사')).toBeTruthy()
+    expect(first.getByText(formatMesoUnits(합))).toBeTruthy()
+    expect(within(view.getByTestId('calculator-character-ocid-2')).getByText('0')).toBeTruthy()
   })
 })

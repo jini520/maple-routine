@@ -38,7 +38,7 @@ let finishMvpOnboarding: jest.Mock
 beforeEach(() => {
   jest.clearAllMocks()
   evaluate = jest.fn(async () => {})
-  complete = jest.fn(async () => {})
+  complete = jest.fn(async () => true)
   finishMvpOnboarding = jest.fn(async () => 'ready')
   useMvpAskStore.setState({
     ask: { kind: 'select', accountIds: ['A'], bulk: false },
@@ -113,6 +113,16 @@ describe('MvpGradeConfirmScreen', () => {
       expect.any(Date),
     )
     expect(finishMvpOnboarding).toHaveBeenCalled()
+  })
+
+  it('등급을 저장하지 못했으면 온보딩을 끝내지 않는다', async () => {
+    complete.mockResolvedValue(false)
+    useMvpOnboardingDraft.setState({ grades: { A: 'red' }, starts: { A: '2026-09-17' }, seededFor: 'A' })
+    const view = await renderOverlay(<MvpGradeConfirmScreen />)
+
+    await fireEvent.press(view.getByRole('button', { name: '시작하기' }))
+
+    expect(finishMvpOnboarding).not.toHaveBeenCalled()
   })
 
   // 기록 시작일 단계가 뒤에 있으면 이 단계가 마지막이 아니라서 `다음` 이고, 저장한 뒤 그 단계를 민다.

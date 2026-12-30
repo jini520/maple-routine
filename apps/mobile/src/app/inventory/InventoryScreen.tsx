@@ -2,11 +2,13 @@
  * 인벤토리. 팔지 않고 가진 아이템(미입력 보스 드롭 · 솔 에르다 조각 · 다른 경로로 넣은 아이템)을 게임 인벤토리처럼 칸으로
  * 모은다. 칸을 누르면 그 칸을 가리키는 팝오버에 할 수 있는 일의 글자만 선다.
  */
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { Image, Pressable, View } from 'react-native'
 
-import { Text } from '../../components/atoms'
+import { Spinner, Text } from '../../components/atoms'
 import { InventoryTabs } from './InventoryTabs'
+import { ErrorState } from '../../components/molecules/ErrorState/ErrorState'
+import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
 import { AnchoredPopover } from '../../components/molecules/Popover/Popover'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
@@ -14,6 +16,7 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
 import { loadDropForSale, removeInventoryRemaining, sellDrop, skipDrop } from '@maple-routine/core/features/inventory/actions'
@@ -30,10 +33,12 @@ import { inventoryItemIconOf, inventoryItemNameOf } from '@maple-routine/core/fe
 import type { HuntOwner } from '@maple-routine/core/features/inventory/hunt-owners'
 import { useInventory } from '@maple-routine/core/features/inventory/query'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
+import { failWithToast, useSaveWait } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
 import { SINGLE_DROP_LABELS, dropPriceCardRequest } from '@maple-routine/core/features/boss-profit/drop-price-card'
+import { CELL_MENU_GAP, cellMenuAnchorOf } from './cell-menu-anchor'
 import { HuntSaleSheet } from './HuntSaleSheet'
 import { InventoryAddFab } from './InventoryAddFab'
 import { InventoryAddSheet } from './InventoryAddSheet'
@@ -44,16 +49,17 @@ import { InventorySaleSheet } from './InventorySaleSheet'
 type Sheet = { kind: 'huntSale'; itemKey: string; owner: HuntOwner } | { kind: 'itemSale'; cell: InventoryItemCell } | { kind: 'edit'; cell: InventoryItemCell } | { kind: 'add' }
 
 export function InventoryScreen(): React.JSX.Element {
-  const faq = useFaqSheet('inventory')
   const [now] = useState(() => new Date())
-  const { data } = useInventory(now)
+  const { data, records } = useInventory(now)
   const gradeContext = useMvpGradeContext()
   const [tab, setTab] = useState<InventoryTab>('all')
   const [menu, setMenu] = useState<{ cell: InventoryCell; rect: CellRect | null } | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [deleting, setDeleting] = useState<InventoryItemCell | null>(null)
-
-  const cells = cellsOfInventoryTab(data?.cells ?? [], tab)
+  /** 메뉴의 `기록 안함` 이 서버 답을 기다린다. 메뉴는 그동안 열려 있다 */
+  const skipWait = useSaveWait(() => setMenu(null))
+  /** 삭제 확인의 `삭제` 가 서버 답을 기다린다. 확인 창은 그동안 열려 있다 */
+  const removeWait = useSaveWait(() => setDeleting(null))
 
   function fail(message: string): void {
     useToastStore.getState().showError(message)
@@ -73,27 +79,29 @@ export function InventoryScreen(): React.JSX.Element {
         edit: undefined,
         gradeContext,
         labels: SINGLE_DROP_LABELS,
-        onExclude: () => {
+        // 카드는 서버가 받은 뒤에 닫는다. 받지 않으면 알리고 던져서 카드가 친 값을 든 채 남는다.
+        onExclude: async () => {
+          await failWithToast(() => skipDrop(cell.drop), INVENTORY_FAILURES.dropPrice)
           closeInputCard()
-          void skipDrop(cell.drop).catch(() => fail(INVENTORY_FAILURES.dropPrice))
         },
         onConfirm: (next, share, fees) => {
           // 빈 칸이나 0 이면 쓰지 않는다. 0메소는 매긴 것이 아니다.
           if (next === '' || mesoValueOf(next) === 0) return
-          void sellDrop(cell.drop, mesoValueOf(next), share ?? target.defaultShare, fees).catch(() =>
-            fail(INVENTORY_FAILURES.dropPrice),
-          )
+          return failWithToast(() => sellDrop(cell.drop, mesoValueOf(next), share ?? target.defaultShare, fees), INVENTORY_FAILURES.dropPrice)
         },
       }),
     )
   }
 
   function choose(cell: InventoryCell, label: string): void {
+    if (cell.kind === 'drop' && label !== '판매') {
+      // 확인을 묻지 않는다. 드롭 기록 시트의 `가격 수정` 에서 되돌릴 수 있다. 메뉴는 서버가 받은 뒤에 닫는다.
+      void skipWait.run(() => failWithToast(() => skipDrop(cell.drop), INVENTORY_FAILURES.dropPrice))
+      return
+    }
     setMenu(null)
     if (cell.kind === 'drop') {
-      if (label === '판매') void openDropPriceCard(cell)
-      // 확인을 묻지 않는다. 드롭 기록 시트의 `가격 수정` 에서 되돌릴 수 있다.
-      else void skipDrop(cell.drop).catch(() => fail(INVENTORY_FAILURES.dropPrice))
+      void openDropPriceCard(cell)
       return
     }
     if (cell.kind === 'hunt') {
@@ -105,6 +113,79 @@ export function InventoryScreen(): React.JSX.Element {
     else setDeleting(cell)
   }
 
+  return (
+    <>
+      <InventoryView
+        cells={data?.cells ?? []}
+        faces={data?.faces ?? {}}
+        tab={tab}
+        state={records.state}
+        onSelectTab={setTab}
+        onPressCell={(cell, rect) => setMenu({ cell, rect })}
+        onRetry={records.state === 'failed' ? records.retry : undefined}
+        onAdd={() => setSheet({ kind: 'add' })}
+      />
+
+      {menu !== null && (
+        <InventoryCellMenu
+          cell={menu.cell}
+          anchor={menu.rect}
+          onChoose={(label) => choose(menu.cell, label)}
+          waiting={skipWait.waiting !== null}
+          onClose={() => {
+            if (skipWait.waiting === null) setMenu(null)
+          }}
+        />
+      )}
+
+      {deleting !== null && (
+        <NoticeModal
+          testId="inventory-delete"
+          tone="error"
+          title={INVENTORY_DELETE_TITLE}
+          content={<DeletingItem cell={deleting} owner={data?.owners[deleting.item.id] ?? ''} />}
+          action={{ label: '취소', onPress: () => setDeleting(null), disabled: removeWait.waiting !== null }}
+          secondaryAction={{
+            label: '삭제',
+            danger: true,
+            busy: removeWait.waiting !== null,
+            disabled: removeWait.waiting !== null,
+            // 창은 서버가 받은 뒤에 닫는다. 받지 않으면 알리고 연 채로 둔다.
+            onPress: () =>
+              void removeWait.run(() => failWithToast(() => removeInventoryRemaining(deleting.item.id), INVENTORY_FAILURES.remove)),
+          }}
+          onClose={() => setDeleting(null)}
+          closeDisabled={removeWait.waiting !== null}
+        />
+      )}
+
+      {sheet?.kind === 'huntSale' && <HuntSaleSheet itemKey={sheet.itemKey} owner={sheet.owner} onClose={() => setSheet(null)} />}
+      {sheet?.kind === 'itemSale' && (
+        <InventorySaleSheet cell={sheet.cell} owner={data?.owners[sheet.cell.item.id] ?? ''} onClose={() => setSheet(null)} />
+      )}
+      {sheet?.kind === 'edit' && (
+        <InventoryEditSheet cell={sheet.cell} owner={data?.owners[sheet.cell.item.id] ?? ''} onClose={() => setSheet(null)} />
+      )}
+      {sheet?.kind === 'add' && (
+        // 보고 있던 탭의 종류로 연다. 넣은 뒤 그 탭에 바로 선다. 전체 탭이면 첫 종류(장비)다.
+        <InventoryAddSheet onClose={() => setSheet(null)} />
+      )}
+    </>
+  )
+}
+
+/** 값을 받아 그리기만 하는 인벤토리 화면. 실제 화면과 튜토리얼의 데모 화면이 함께 쓴다 */
+export function InventoryView(props: {
+  cells: readonly InventoryCell[]
+  faces: ComponentProps<typeof InventoryGrid>['faces']
+  tab: InventoryTab
+  state: 'loading' | 'failed' | 'ready'
+  onSelectTab: (tab: InventoryTab) => void
+  onPressCell: (cell: InventoryCell, rect: CellRect | null) => void
+  onRetry?: () => void
+  onAdd: () => void
+}): React.JSX.Element {
+  const faq = useFaqSheet('inventory')
   return (
     <View testID="screen-Inventory" className="flex-1">
       <ScreenScroll
@@ -121,72 +202,77 @@ export function InventoryScreen(): React.JSX.Element {
           <InventoryTabs
             testID="inventory-tabs"
             options={INVENTORY_TABS}
-            selected={tab}
-            onSelect={setTab}
+            selected={props.tab}
+            onSelect={props.onSelectTab}
             labelOf={inventoryTabLabelOf}
           />
-          <InventoryGrid cells={cells} faces={data?.faces ?? {}} onPressCell={(cell, rect) => setMenu({ cell, rect })} />
+          {props.state === 'ready' ? (
+            <InventoryGrid cells={cellsOfInventoryTab(props.cells, props.tab)} faces={props.faces} onPressCell={props.onPressCell} />
+          ) : (
+            <View className="rounded-b-[14px] bg-surface py-6">
+              {props.state === 'loading' ? (
+                <LoadingState size="page" message="불러오고 있어요" />
+              ) : (
+                <ErrorState
+                  title="인벤토리를 불러오지 못했습니다"
+                  description="네트워크 상태를 확인해주세요"
+                  action={props.onRetry && { label: '다시 시도', onClick: props.onRetry }}
+                />
+              )}
+            </View>
+          )}
         </View>
       </ScreenScroll>
 
-      {menu !== null && (
-        <AnchoredPopover
-          testID="inventory-cell-menu"
-          ariaLabel={`${inventoryItemNameOf(menu.cell.itemKey)} 메뉴`}
-          closeLabel="메뉴 닫기"
-          anchor={menu.rect}
-          onClose={() => setMenu(null)}
-          width={120}
-          className="p-1.5"
-        >
-          {inventoryMenuOf(menu.cell).map((label) => (
+      {props.state === 'ready' && <InventoryAddFab onPress={props.onAdd} />}
+    </View>
+  )
+}
+
+/** 누른 칸을 가리키는 메뉴. `anchor` 는 칸의 자리이고 꼬리 끝이 그 칸의 아이템 그림에 닿는다 */
+export function InventoryCellMenu(props: {
+  cell: InventoryCell
+  anchor: CellRect | null
+  /** `기록 안함` 이 서버 답을 기다리는 중. 그 줄에 스피너가 서고 모든 줄이 눌리지 않는다 */
+  waiting?: boolean
+  onChoose: (label: string) => void
+  onClose: () => void
+}): React.JSX.Element {
+  return (
+    <AnchoredPopover
+      testID="inventory-cell-menu"
+      ariaLabel={`${inventoryItemNameOf(props.cell.itemKey)} 메뉴`}
+      closeLabel="메뉴 닫기"
+      anchor={props.anchor === null ? null : cellMenuAnchorOf(props.anchor)}
+      gap={CELL_MENU_GAP}
+      onClose={props.onClose}
+      width={120}
+      className="p-1.5"
+    >
+      {inventoryMenuOf(props.cell).map((label) => {
+        const busy = props.waiting === true && label === '기록 안함'
+        return (
+          <TutorialAnchor key={label} name={label === '판매' ? 'inventory-sell' : null}>
             <Pressable
-              key={label}
               role="menuitem"
               aria-label={label}
-              onPress={() => choose(menu.cell, label)}
+              aria-busy={busy}
+              disabled={props.waiting === true}
+              onPress={() => props.onChoose(label)}
               className="h-10 justify-center rounded-[10px] px-3 active:bg-bg"
             >
-              <Text className={`text-xs font-semibold ${label === '삭제' ? 'text-error-ink' : 'text-text'}`}>{label}</Text>
+              {/* 글자를 지우면 줄 폭이 바뀐다. 숨기기만 하고 자리를 둔다 */}
+              <Text className={`text-xs font-semibold ${label === '삭제' ? 'text-error-ink' : 'text-text'} ${busy ? 'opacity-0' : ''}`}>{label}</Text>
+              {busy && (
+                <View testID="inventory-cell-menu-busy" className="absolute inset-0 items-center justify-center">
+                  <Spinner size={16} className="text-text" inButton />
+                </View>
+              )}
             </Pressable>
-          ))}
-        </AnchoredPopover>
-      )}
-
-      {deleting !== null && (
-        <NoticeModal
-          testId="inventory-delete"
-          tone="error"
-          title={INVENTORY_DELETE_TITLE}
-          content={<DeletingItem cell={deleting} owner={data?.owners[deleting.item.id] ?? ''} />}
-          action={{ label: '취소', onPress: () => setDeleting(null) }}
-          secondaryAction={{
-            label: '삭제',
-            danger: true,
-            onPress: () => {
-              const id = deleting.item.id
-              setDeleting(null)
-              void removeInventoryRemaining(id).catch(() => fail(INVENTORY_FAILURES.remove))
-            },
-          }}
-          onClose={() => setDeleting(null)}
-        />
-      )}
-
-      {sheet?.kind === 'huntSale' && <HuntSaleSheet itemKey={sheet.itemKey} owner={sheet.owner} onClose={() => setSheet(null)} />}
-      {sheet?.kind === 'itemSale' && (
-        <InventorySaleSheet cell={sheet.cell} owner={data?.owners[sheet.cell.item.id] ?? ''} onClose={() => setSheet(null)} />
-      )}
-      {sheet?.kind === 'edit' && (
-        <InventoryEditSheet cell={sheet.cell} owner={data?.owners[sheet.cell.item.id] ?? ''} onClose={() => setSheet(null)} />
-      )}
-      {sheet?.kind === 'add' && (
-        // 보고 있던 탭의 종류로 연다. 넣은 뒤 그 탭에 바로 선다. 전체 탭이면 첫 종류(장비)다.
-        <InventoryAddSheet onClose={() => setSheet(null)} />
-      )}
-
-      <InventoryAddFab onPress={() => setSheet({ kind: 'add' })} />
-    </View>
+          </TutorialAnchor>
+        )
+      })}
+    </AnchoredPopover>
   )
 }
 

@@ -104,6 +104,16 @@ it('캐시가 직업을 알면 표에도 함께 심는다', async () => {
   )
 })
 
+// 점검 중에 `character/list` 로 채운 값이다. 표의 얼굴 칸은 비울 수 없다.
+it('얼굴 없는 값은 결과에만 담고 표에 쓰지 않는다', async () => {
+  seedCache('ocid-5', { profile: { ...basic({ name: '새기기캐릭' }), imageUrl: null }, cachedAt: NOW })
+
+  const profiles = await resolveDisplayProfiles(['ocid-5'])
+
+  expect(profiles.get('ocid-5')).toMatchObject({ name: '새기기캐릭', imageUrl: null })
+  expect(saveCharacterProfileMock).not.toHaveBeenCalled()
+})
+
 it('표에도 캐시에도 없으면 결과에 안 든다. 이름 없는 행을 만들지 않는다', async () => {
   const profiles = await resolveDisplayProfiles(['ocid-3'])
 

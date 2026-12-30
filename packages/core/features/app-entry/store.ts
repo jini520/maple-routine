@@ -10,19 +10,22 @@
  */
 import { create } from 'zustand'
 
-import {
-  getTrackedCharacterOcids,
-  setTrackedCharacterOcids,
-} from '../../storage/character-selection'
+import { getTrackedCharacterOcids, setCharacterSelection } from '../../storage/character-selection'
 import { getDataStartDate, setDataStartOnboardingPending } from '../../storage/data-start-date'
 import { setMvpOnboardingPending } from '../../storage/mvp-grade-prefs'
 import type { MapleAccount } from '../../types'
+import { useCharacterSelectionStore } from '../character-selection/store'
 import { useDataStartDateStore } from '../data-start-date/store'
+import { SAVE_FAILED } from '../manual-save/copy'
+import { SAVE_ROUTES } from '../manual-save/routes'
+import { isSaveRejected, runManualSave } from '../manual-save/run'
 import { needsMvpOnboarding } from '../mvp-grade/onboarding'
 import { queryClient } from '../query/client'
 import { queryKeys } from '../query/keys'
 import { seedRememberedLevels } from '../cashbook/remembered-levels'
-import { seedManualTrackedContent } from '../tracking-mode/seed'
+import { restoreRecordScope } from '../server-sync/scope'
+import { useToastStore } from '../toast/store'
+import { readManualSeeds, writeManualSeeds, type ManualSeed } from '../tracking-mode/seed'
 import { useTrackingModeStore } from '../tracking-mode/store'
 import { deriveEntryStage, type EntryStage } from './stage'
 import { askNotificationPermissionOnce } from '../notice/permission-gate'
@@ -52,14 +55,16 @@ export interface AppEntryStore extends AppEntryState {
   /** 로그인 직후. 저장된 목록이 이 키의 것인지까지 본다. */
   resolveAfterSignIn(accounts: MapleAccount[]): Promise<void>
   /**
-   * 고른 캐릭터를 저장하고 다음 단계로 간다. 앱에서 직접 체크하는 모드면 저장한 캐릭터 전원을 시드한다.
+   * 고른 캐릭터와 대표를 저장하고 다음 단계로 간다. 앱에서 직접 체크하는 모드면 저장한 캐릭터 전원의 목록을 넥슨에서 먼저 읽어
+   * 같은 요청에 싣는다. 서버가 받지 않으면 아무것도 남기지 않고 실패 문구를 띄운 뒤 던진다. 단계는 그대로다.
    * 등급을 물을 메이플 ID 가 있으면 `mvpGrade`, 없고 기록 시작일을 물으면 `dataStartDate`, 둘 다 아니면 앱을 연다. 다음 단계를
    * 돌려준다(화면이 그 화면을 민다).
    *
-   * @param onSeedStart 시드가 실제로 시작될 때 한 번. 화면이 대기 표시를 CTA 에서 전체 화면으로
-   *   바꾸는 신호다. 자동 모드에서는 시드가 없어 안 불린다.
+   * @param representativeOcid 고른 대표. 고르지 않았으면 `null`
+   * @param onSeedStart 넥슨에서 목록을 읽기 시작할 때 한 번. 화면이 대기 표시를 CTA 에서 전체 화면으로
+   *   바꾸는 신호다. 자동 모드에서는 읽지 않아 안 불린다.
    */
-  completeCharacterSetup(ocids: string[], onSeedStart?: () => void): Promise<EntryStage>
+  completeCharacterSetup(ocids: string[], representativeOcid: string | null, onSeedStart?: () => void): Promise<EntryStage>
   /** 온보딩 MVP 등급 화면의 `다음` · `시작하기` 뒤. 표시를 지우고 기록 시작일 단계나 앱으로 간다. 다음 단계를 돌려준다. */
   finishMvpOnboarding(): Promise<EntryStage>
   /** 온보딩 기록 시작일 화면의 `시작하기` 뒤. 고른 날을 적고 표시를 지운 뒤 앱을 연다. */
@@ -78,6 +83,8 @@ export const useAppEntryStore = create<AppEntryStore>()((set) => ({
 
   async resolveFromStorage() {
     const stage = await deriveEntryStage()
+    // 화면이 서기 전에 읽는다. 늦으면 받지 않은 달을 기록이 없는 달로 그린다.
+    await restoreRecordScope()
     set({
       stage,
       resolved: true,
@@ -118,8 +125,26 @@ export const useAppEntryStore = create<AppEntryStore>()((set) => ({
     set({ stage: 'characterSetup' })
   },
 
-  async completeCharacterSetup(ocids, onSeedStart) {
-    await setTrackedCharacterOcids(ocids)
+  async completeCharacterSetup(ocids, representativeOcid, onSeedStart) {
+    // 넥슨에서 읽는 일은 저장 앞이다. 못 읽은 캐릭터는 목록 없이 저장한다.
+    let seeds: ManualSeed[] = []
+    if (useTrackingModeStore.getState().mode === 'manual') {
+      onSeedStart?.()
+      seeds = (await readManualSeeds(ocids)).seeds
+    }
+    try {
+      // 목록 · 대표 · 수동 목록은 한 요청으로 가서 함께 남는다.
+      await runManualSave(SAVE_ROUTES.characterSetup, async (session) => {
+        await setCharacterSelection(ocids, representativeOcid, session)
+        await writeManualSeeds(seeds, session)
+      })
+    } catch (error) {
+      if (!isSaveRejected(error)) useToastStore.getState().showError(SAVE_FAILED)
+      throw error
+    }
+    // today 는 선택 스토어의 대표를 그린다.
+    await useCharacterSelectionStore.getState().reloadRepresentative()
+
     // 처음 고른 캐릭터의 심볼 · 헥사 레벨을 기억해 둔다. 가계부 폼의 곁가지라 기다리지 않는다.
     void seedRememberedLevels(ocids)
 
@@ -127,13 +152,8 @@ export const useAppEntryStore = create<AppEntryStore>()((set) => ({
     // 팝업은 한 번뿐이고, 어느 쪽으로 들어온 사용자든 그 한 번을 받는다.
     void askNotificationPermissionOnce()
 
-    if (useTrackingModeStore.getState().mode === 'manual') {
-      onSeedStart?.()
-      await seedManualTrackedContent(ocids)
-    }
-
     // 캐릭터 설정 화면이 빈 목록을 캐시에 읽어 두었고, 그 캐시는 다시 읽지 않는다. 덮지 않으면 앱이 열려도 today 가
-    // 빈 목록을 본다. 시드 뒤에 덮는다. 덮는 순간 화면이 멤버십을 읽는데, 시드 전이면 빈 멤버십이 선다.
+    // 빈 목록을 본다. 저장 뒤에 덮는다. 덮는 순간 화면이 수동 목록을 읽는데, 저장 전이면 빈 목록이 선다.
     queryClient.setQueryData(queryKeys.trackedOcids(), ocids)
 
     const asksDataStartDate = await readAsksDataStartDate()

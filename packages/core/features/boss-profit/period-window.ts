@@ -75,11 +75,11 @@ export async function resolvePeriodWindow(
   let forward: string | null = periodKey
   for (let step = 1; step <= PREFETCH_RADIUS; step += 1) {
     if (backward !== null) {
-      backward = await resolvePreviousPeriodKey(tab, backward, ocids)
+      backward = await resolvePreviousPeriodKey(tab, backward, ocids, 'cached')
       if (backward !== null) push({ tab, periodKey: backward })
     }
     if (forward !== null) {
-      forward = await resolveNextPeriodKey(tab, forward, ocids, now)
+      forward = await resolveNextPeriodKey(tab, forward, ocids, now, 'cached')
       if (forward !== null) push({ tab, periodKey: forward })
     }
   }

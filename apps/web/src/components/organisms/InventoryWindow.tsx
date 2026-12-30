@@ -1,18 +1,10 @@
 'use client'
 
-import { inventoryCellKeyOf, type InventoryCell, type InventoryTab } from '@maple-routine/core/features/inventory/cells'
-import type { InventoryFace } from '@maple-routine/core/features/inventory/load'
-import { ChevronDown, ChevronUp, CircleQuestionMark, GripVertical, Plus, X, type LucideIcon } from 'lucide-react'
+import { ChevronDown, ChevronUp, CircleQuestionMark, GripVertical, X, type LucideIcon } from 'lucide-react'
 import { useRef, type PointerEvent } from 'react'
 
 import type { WindowPoint } from '../../features/inventory/window-place'
-import { InventoryCellButton, InventoryEmptyCell } from '../molecules/InventoryCell'
-import { InventoryKindTabs } from '../molecules/InventoryKindTabs'
-
-/** 한 줄의 칸 수 */
-const COLUMNS = 5
-/** 판이 늘 보이는 줄 수. 시안의 판 높이다 */
-const ROWS = 6
+import { InventoryAddButton, InventoryBoard, type InventoryBoardProps } from './InventoryBoard'
 
 /** 머리의 28 단추. 접기 · 닫기다 */
 function HeadButton({ label, icon: Icon, onClick, expanded }: { readonly label: string; readonly icon: LucideIcon; readonly onClick: () => void; readonly expanded?: boolean }) {
@@ -30,31 +22,23 @@ function HeadButton({ label, icon: Icon, onClick, expanded }: { readonly label: 
 }
 
 /**
- * 떠 있는 인벤토리 창. 폭 312 이고, 머리 · 종류 탭 · 다섯 칸 판 · 바닥의 `＋ 아이템 넣기` 다. 접으면 머리 한 줄만 남는다.
+ * 떠 있는 인벤토리 창. 폭 312 이고, 머리 · 종류 탭 · 다섯 칸 판 · 바닥의 `＋ 아이템 넣기` 다. 접으면 머리 한 줄만 남는다. 가로로 돌린
+ * 폰처럼 화면이 창보다 낮으면 화면 높이로 줄고, 판만 줄어 안에서 구른다.
  *
  * 모달이 아니어서 뒤 페이지를 막지 않고 Esc 로 닫지 않는다. 모달(z-50) 아래, 가계부의 떠 있는 ＋(z-40) 위에 선다. 머리를 끌면 옮겨진다. 끌
  * 자리를 화면 안에 가두는 것은 부르는 쪽이다.
  *
- * 판은 여섯 줄 높이로 정해 두고 빈 자리를 빈 칸으로 채운다. 칸이 서른을 넘으면 판 안에서 굴리고 스크롤 막대는 숨긴다. 막대가 폭을 먹으면
- * 다섯째 칸이 잘린다.
+ * 중간 · 넓은 폭의 모양이다. 좁은 폭은 `InventoryPage` 다.
  *
  * @example <InventoryWindow cells={cells} faces={faces} tab={tab} … position={place} onMove={moveTo} onClose={close} />
  */
-export function InventoryWindow(props: {
-  /** 고른 탭의 칸 */
-  readonly cells: readonly InventoryCell[]
-  readonly faces: Readonly<Record<string, InventoryFace>>
-  readonly tab: InventoryTab
-  readonly onSelectTab: (tab: InventoryTab) => void
+export function InventoryWindow(props: InventoryBoardProps & {
   readonly collapsed: boolean
   readonly onCollapse: (collapsed: boolean) => void
   /** 창의 왼쪽 위. 화면 좌표다 */
   readonly position: WindowPoint
   /** 머리를 끈 자리. 화면 안에 가두기 전의 값이다 */
   readonly onMove: (point: WindowPoint) => void
-  /** 메뉴가 열린 칸의 key */
-  readonly menuCellKey: string | null
-  readonly onPressCell: (cell: InventoryCell, element: HTMLElement) => void
   readonly onAdd: () => void
   /** FAQ 를 연다. FAQ 가 없으면 물음표가 없다 */
   readonly onFaq?: () => void
@@ -62,8 +46,6 @@ export function InventoryWindow(props: {
 }) {
   /** 끄는 동안 누른 자리와 그때의 창 자리 */
   const drag = useRef<{ readonly pointerX: number; readonly pointerY: number; readonly from: WindowPoint } | null>(null)
-  const rows = Math.max(ROWS, Math.ceil(props.cells.length / COLUMNS))
-  const empties = rows * COLUMNS - props.cells.length
 
   function startDrag(event: PointerEvent<HTMLDivElement>): void {
     // 머리의 단추는 누름이라 끌지 않는다.
@@ -86,7 +68,7 @@ export function InventoryWindow(props: {
     <div
       role="dialog"
       aria-label="인벤토리"
-      className="fixed z-[45] flex w-[312px] flex-col rounded-2xl bg-popover shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+      className="fixed z-[45] flex max-h-dvh w-[312px] flex-col rounded-2xl bg-popover shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
       style={{ left: props.position.x, top: props.position.y }}
     >
       <div
@@ -116,41 +98,19 @@ export function InventoryWindow(props: {
       </div>
       {props.collapsed ? null : (
         <>
-          <div className="flex flex-col px-2">
-            <InventoryKindTabs selected={props.tab} onSelect={props.onSelectTab} />
-            <ul
-              aria-label="칸"
-              className="grid h-[353px] grid-cols-[repeat(5,52px)] content-start gap-[5px] overflow-y-auto overscroll-contain rounded-b-xl bg-panel p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            >
-              {props.cells.map((cell) => {
-                const key = inventoryCellKeyOf(cell)
-                return (
-                  <li key={key}>
-                    <InventoryCellButton
-                      cell={cell}
-                      face={props.faces[cell.faceOcid] ?? null}
-                      expanded={key === props.menuCellKey}
-                      onPress={props.onPressCell}
-                    />
-                  </li>
-                )
-              })}
-              {Array.from({ length: empties }, (_unused, index) => (
-                <li key={`empty-${index}`} aria-hidden="true">
-                  <InventoryEmptyCell />
-                </li>
-              ))}
-            </ul>
+          <div className="flex min-h-0 flex-col px-2">
+            <InventoryBoard
+              cells={props.cells}
+              faces={props.faces}
+              tab={props.tab}
+              onSelectTab={props.onSelectTab}
+              menuCellKey={props.menuCellKey}
+              onPressCell={props.onPressCell}
+              placeholder={props.placeholder}
+            />
           </div>
           <div className="flex h-[51px] shrink-0 items-start justify-end pt-2 pr-2 pb-2.5 pl-3">
-            <button
-              type="button"
-              onClick={props.onAdd}
-              className="flex h-[30px] items-center gap-[5px] rounded-full bg-accent pr-[13px] pl-[11px] text-sm font-bold text-on-accent hover:brightness-105"
-            >
-              <Plus size={16} strokeWidth={2} aria-hidden="true" />
-              아이템 넣기
-            </button>
+            {props.placeholder === undefined ? <InventoryAddButton onPress={props.onAdd} /> : null}
           </div>
         </>
       )}

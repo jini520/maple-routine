@@ -10,13 +10,14 @@ import { trendScale } from '@maple-routine/core/lib/stats/trend-scale'
 import type { BossCycle } from '@maple-routine/core/types'
 import { useState } from 'react'
 
+import { useFrame } from '../../frame/use-frame'
 import { useElementWidth } from '../../lib/use-element-width'
 import { ChartBubble } from '../molecules/ChartBubble'
 import { Segment } from '../molecules/Segment'
 import { StatsSection } from '../molecules/StatsSection'
 
-/** 그래프 높이. 카드 두 장이 한 줄이라 앱(162)보다 높다 */
-const CHART_HEIGHT = 190
+/** 그래프 높이. 좁은 폭은 앱과 같고, 카드가 넓은 나머지는 그보다 높다 */
+export const TREND_CHART_HEIGHT = { wide: 190, mid: 190, phone: 162 } as const
 /** 시안의 그래프 폭. 재기 전 첫 그림이 쓴다 */
 const CHART_WIDTH = 560
 const AXIS_LEFT = 46
@@ -27,7 +28,7 @@ const TOP_PAD = 8
 const BAR_MAX_WIDTH = 18
 
 /**
- * 통계 2줄의 추이 카드. 앱 추이 카드와 같은 값(주간 8주 · 월간 6개월의 순수익 · 수입 · 지출)을 같은 눈금으로 그린다. 막대를 누르면 그 막대만
+ * 통계의 추이 카드. 앱 추이 카드와 같은 값(주간 8주 · 월간 6개월의 순수익 · 수입 · 지출)을 같은 눈금으로 그린다. 막대를 누르면 그 막대만
  * 진해지고 말풍선이 막대 위에, 자리가 없으면 옆에 선다. 다시 누르거나 기간 · 보기를 바꾸면 풀린다.
  *
  * @example <StatsTrendCard days={days} cycle={cycle} trend={ranges.trend} />
@@ -42,6 +43,7 @@ export function StatsTrendCard({
   /** 오래된 것부터이고 마지막이 고른 기간이다 */
   readonly trend: readonly StatsPeriodRange[]
 }) {
+  const chartHeight = TREND_CHART_HEIGHT[useFrame()]
   const [mode, setMode] = useState<StatsValueMode>('순수익')
   /** 고른 막대. 어느 구간 · 보기에서 골랐는지 함께 들어, 그것이 바뀌면 고름이 풀린다 */
   const [picked, setPicked] = useState<{ scope: string; index: number } | null>(null)
@@ -57,7 +59,7 @@ export function StatsTrendCard({
   const format = (value: number) => (net ? formatMesoNet(value) : formatMesoCompact(value))
 
   const plotWidth = Math.max(width - AXIS_LEFT, 1)
-  const plotHeight = CHART_HEIGHT - TOP_PAD - AXIS_BOTTOM
+  const plotHeight = chartHeight - TOP_PAD - AXIS_BOTTOM
   const slot = plotWidth / series.length
   const { low, high, ticks } = trendScale(values)
   const y = (value: number) => TOP_PAD + ((high - value) / (high - low)) * plotHeight
@@ -69,7 +71,7 @@ export function StatsTrendCard({
   const pickedTotals = selected === null ? null : series[selected]
   const bubble = trendBubbleAt({
     chartWidth: width,
-    chartHeight: CHART_HEIGHT,
+    chartHeight,
     barCenterX: centerOf(selected ?? 0),
     barWidth,
     // 음수 막대의 위끝은 0 선이다.
@@ -80,11 +82,11 @@ export function StatsTrendCard({
   return (
     <StatsSection
       title="추이"
-      aside={<span className="truncate text-11 text-text-muted tabular-nums">{`${span} 평균 ${mode} ${format(average)}`}</span>}
+      aside={<span className="whitespace-nowrap text-11 text-text-muted tabular-nums">{`${span} 평균 ${mode} ${format(average)}`}</span>}
       trailing={<Segment label="추이 보기" size="xs" options={STATS_VALUE_MODES} selected={mode} onSelect={setMode} />}
     >
-      <div ref={chartRef} className="relative" style={{ height: CHART_HEIGHT }}>
-        <svg aria-hidden="true" width={width} height={CHART_HEIGHT} className="block">
+      <div ref={chartRef} className="relative" style={{ height: chartHeight }}>
+        <svg aria-hidden="true" width={width} height={chartHeight} className="block">
           {ticks.map((tick) => (
             <line
               key={`grid-${tick}`}
@@ -125,7 +127,7 @@ export function StatsTrendCard({
               <text
                 key={`x-${range.periodKey}-${row}`}
                 x={centerOf(index)}
-                y={CHART_HEIGHT - 5 - (lines.length - 1 - row) * AXIS_LINE}
+                y={chartHeight - 5 - (lines.length - 1 - row) * AXIS_LINE}
                 textAnchor="middle"
                 className={`text-9 ${index === selected ? 'fill-text font-bold' : 'fill-text-muted'}`}
               >

@@ -4,6 +4,10 @@ import { apiKeyHashHex } from '../../../lib/crypto/api-key-hash'
 import { nexonIdHashHex } from '../../../lib/crypto/nexon-id-hash'
 import type { NexonAuthConfig } from '../../../types'
 
+// 저장 한 번이 저장소 함수에 넘기는 쓰는 곳. 넘기지 않은 저장소 함수는 저장의 트랜잭션이 끝나기를 기다리며 멈춘다.
+const mockSession = { db: null, prefs: {}, notePreferenceRecords: (): void => undefined }
+jest.mock('../../manual-save/run', () => ({ ...jest.requireActual('../../manual-save/run'), runManualSave: jest.fn() }))
+
 jest.mock('../../../storage/api-key', () => ({
   getAuthConfig: jest.fn(),
   addSubApiKey: jest.fn(async () => undefined),
@@ -24,7 +28,7 @@ jest.mock('../../../storage/character-selection', () => ({
 }))
 jest.mock('../../../server/accounts', () => ({ registerSubAccountOnServer: jest.fn(), unregisterSubAccountOnServer: jest.fn() }))
 jest.mock('../../../storage/server-sync-owners', () => ({ forgetServerSyncMapleIds: jest.fn(async () => undefined) }))
-jest.mock('../../schedule-sync/save-tracked', () => ({ saveTrackedCharacters: jest.fn(async () => undefined) }))
+jest.mock('../../schedule-sync/save-tracked', () => ({ restoreTrackedCharacters: jest.fn(async () => undefined) }))
 jest.mock('../../mvp-grade/character-list', () => ({
   readCachedCharacterListOfAccount: jest.fn(() => undefined),
   fetchCharacterListsCached: jest.fn(async () => []),
@@ -51,6 +55,8 @@ const characterList = mocked<Record<string, unknown>>('../../mvp-grade/character
 const validate = mocked<Record<string, unknown>>('../validate-key')
 const tracked = mocked<Record<string, unknown>>('../../schedule-sync/save-tracked')
 const syncOwners = mocked<Record<string, unknown>>('../../../storage/server-sync-owners')
+const { runManualSave: mockRunManualSave } = jest.requireMock('../../manual-save/run') as Record<string, jest.Mock>
+const { ManualSaveError } = jest.requireActual('../../manual-save/run') as typeof import('../../manual-save/run')
 
 const { useAccountManageStore } = require('../store') as typeof import('../store')
 const { useToastStore } = require('../../toast/store') as typeof import('../../toast/store')
@@ -67,8 +73,9 @@ const 통과 = { outcome: 'ok', accounts: [{ accountId: 'm-new', characters: [{ 
 
 beforeEach(async () => {
   jest.clearAllMocks()
+  mockRunManualSave.mockImplementation(async (_route: unknown, work: (session: unknown) => Promise<unknown>) => work(mockSession))
   apiKeyStore.getAuthConfig.mockResolvedValue(설정(부계정키))
-  serverState.getServerAccounts.mockResolvedValue({ reported: {}, registered: [`login-1:${apiKeyHashHex('부-키')}`] })
+  serverState.getServerAccounts.mockResolvedValue({ reported: null, registered: [`login-1:${apiKeyHashHex('부-키')}`] })
   owners.getMapleIdsByNexonAccount.mockResolvedValue(new Map([['login-1', ['m-main']], ['k-sub', ['m-sub']]]))
   owners.getCharacterAccountSightings.mockResolvedValue([])
   server.registerSubAccountOnServer.mockResolvedValue('registered')
@@ -196,25 +203,58 @@ it('무효 표시가 붙은 키를 바꾸면 뺐던 캐릭터를 추적 목록 �
   await expect(useAccountManageStore.getState().changeKey('k-sub', '새-부-키')).resolves.toEqual({ outcome: 'saved' })
 
   expect(apiKeyStore.replaceApiKeyValue).toHaveBeenCalledWith('k-sub', '새-부-키')
-  expect(tracked.saveTrackedCharacters).toHaveBeenCalledWith(['o-main', 'o-sub'])
+  expect(tracked.restoreTrackedCharacters).toHaveBeenCalledWith(['o-main', 'o-sub'])
 })
 
 describe('삭제', () => {
-  // 기기에서만 지우면 서버에 등록이 남아 다른 넥슨 ID 가 그 계정을 등록하지 못한다.
-  it('서버의 등록을 먼저 해제하고, 받으면 이 기기의 키와 그 계정의 메이플 ID 에 속한 추적 캐릭터를 뺀다', async () => {
+  /** 본캐와 부캐를 추적하고, 부캐는 지울 부계정의 메이플 ID 에 속한다. */
+  function givenTrackedSub(): void {
     selection.getTrackedCharacterOcids.mockResolvedValue(['o-main', 'o-sub'])
     owners.getCharacterAccountSightings.mockResolvedValue([
       { ocid: 'o-main', name: '본캐', accountId: 'm-main', firstSeenOn: '2026-11-01', lastSeenOn: '2026-11-11' },
       { ocid: 'o-sub', name: '부캐', accountId: 'm-sub', firstSeenOn: '2026-11-01', lastSeenOn: '2026-11-11' },
     ])
+  }
+
+  // 등록을 해제한 뒤에는 서버가 그 메이플 ID 의 추적 줄을 받지 않는다. 기기에서만 지우면 서버에 등록이 남아 다른 넥슨 ID 가 그 계정을
+  // 등록하지 못한다.
+  it('그 계정의 추적 캐릭터를 빼는 저장을 먼저 하고, 서버의 등록을 해제한 뒤 이 기기의 키를 지운다', async () => {
+    givenTrackedSub()
 
     await expect(useAccountManageStore.getState().removeAccount('k-sub')).resolves.toBe('removed')
 
+    expect(selection.setTrackedCharacterOcids).toHaveBeenCalledWith(['o-main'], mockSession)
     expect(server.unregisterSubAccountOnServer).toHaveBeenCalledWith({ Authorization: 'Bearer S' }, [h('m-sub')])
+    expect(selection.setTrackedCharacterOcids.mock.invocationCallOrder[0]).toBeLessThan(server.unregisterSubAccountOnServer.mock.invocationCallOrder[0]!)
     expect(server.unregisterSubAccountOnServer.mock.invocationCallOrder[0]).toBeLessThan(apiKeyStore.removeApiKey.mock.invocationCallOrder[0]!)
     expect(apiKeyStore.removeApiKey).toHaveBeenCalledWith('부-키')
-    expect(selection.setTrackedCharacterOcids).toHaveBeenCalledWith(['o-main'])
     expect(mockResolveFromStorage).not.toHaveBeenCalled()
+  })
+
+  it('추적 캐릭터를 빼는 저장을 서버가 받지 못하면 등록을 해제하지 않고 아무것도 지우지 않은 채 실패를 알린다', async () => {
+    givenTrackedSub()
+    mockRunManualSave.mockRejectedValue(new ManualSaveError('failed'))
+
+    await expect(useAccountManageStore.getState().removeAccount('k-sub')).resolves.toBe('failed')
+
+    expect(server.unregisterSubAccountOnServer).not.toHaveBeenCalled()
+    expect(apiKeyStore.removeApiKey).not.toHaveBeenCalled()
+    expect(syncOwners.forgetServerSyncMapleIds).not.toHaveBeenCalled()
+    expect(useToastStore.getState().toasts).toEqual([
+      expect.objectContaining({ variant: 'error', message: 'API 키를 삭제하지 못했습니다. 잠시 뒤 다시 시도해 주세요.' }),
+    ])
+  })
+
+  // 거절의 문구는 저장 쪽이 이미 띄웠다. 다른 기기가 바꾼 추적 목록을 받은 뒤에 다시 누른다.
+  it('그 저장이 다른 기기 때문에 거절되면 등록을 해제하지 않고 실패 문구 없이 거절로 돌려준다', async () => {
+    givenTrackedSub()
+    mockRunManualSave.mockRejectedValue(new ManualSaveError('rejected', 'record_deleted'))
+
+    await expect(useAccountManageStore.getState().removeAccount('k-sub')).resolves.toBe('rejected')
+
+    expect(server.unregisterSubAccountOnServer).not.toHaveBeenCalled()
+    expect(apiKeyStore.removeApiKey).not.toHaveBeenCalled()
+    expect(useToastStore.getState().toasts).toEqual([])
   })
 
   // 해제한 부계정의 기록은 이 사람의 것이 아니다. 기록은 서버에 남고 다시 등록하면 처음부터 받는다.
@@ -229,19 +269,18 @@ describe('삭제', () => {
   it('해제하면 서버에 등록했다고 적은 그 키의 값을 뺀다', async () => {
     await useAccountManageStore.getState().removeAccount('k-sub')
 
-    expect(serverState.setServerAccounts).toHaveBeenCalledWith({ reported: {}, registered: [] })
+    expect(serverState.setServerAccounts).toHaveBeenCalledWith({ reported: null, registered: [] })
   })
 
   it.each([
     ['응답이 없으면', { outcome: 'no-response' }],
     ['서버가 거절하면', { outcome: 'rejected', status: 401 }],
-  ])('%s 아무것도 지우지 않고 실패를 알린다', async (_label, result) => {
+  ])('등록 해제에 %s 키와 기록을 지우지 않고 실패를 알린다', async (_label, result) => {
     server.unregisterSubAccountOnServer.mockResolvedValue(result)
 
     await expect(useAccountManageStore.getState().removeAccount('k-sub')).resolves.toBe('failed')
 
     expect(apiKeyStore.removeApiKey).not.toHaveBeenCalled()
-    expect(selection.setTrackedCharacterOcids).not.toHaveBeenCalled()
     expect(serverState.setServerAccounts).not.toHaveBeenCalled()
     expect(syncOwners.forgetServerSyncMapleIds).not.toHaveBeenCalled()
     expect(useToastStore.getState().toasts).toEqual([
@@ -273,16 +312,55 @@ describe('삭제', () => {
     expect(apiKeyStore.removeApiKey).not.toHaveBeenCalled()
   })
 
-  it('추적 캐릭터가 하나도 남지 않으면 진입 단계를 다시 판정해 캐릭터 설정으로 보낸다', async () => {
+  // 추적 캐릭터를 뺀 뒤 등록 해제가 실패한 채로 다시 누른 경우다. 뺄 캐릭터가 없으니 등록 해제부터 잇는다.
+  it('뺄 추적 캐릭터가 없으면 추적 목록을 쓰지 않고 등록 해제로 넘어간다', async () => {
+    selection.getTrackedCharacterOcids.mockResolvedValue(['o-main'])
+
+    await expect(useAccountManageStore.getState().removeAccount('k-sub')).resolves.toBe('removed')
+
+    expect(selection.setTrackedCharacterOcids).not.toHaveBeenCalled()
+    expect(server.unregisterSubAccountOnServer).toHaveBeenCalledTimes(1)
+  })
+
+  /** 추적 캐릭터가 지울 부계정의 부캐 하나뿐이다. 추적 목록을 쓰면 그 뒤의 읽기가 쓴 값을 낸다. */
+  function givenOnlySubTracked(): void {
     selection.getTrackedCharacterOcids.mockResolvedValue(['o-sub'])
+    selection.setTrackedCharacterOcids.mockImplementation(async (next: string[]) => {
+      selection.getTrackedCharacterOcids.mockResolvedValue(next)
+    })
     owners.getCharacterAccountSightings.mockResolvedValue([
       { ocid: 'o-sub', name: '부캐', accountId: 'm-sub', firstSeenOn: '2026-11-01', lastSeenOn: '2026-11-11' },
     ])
+  }
+
+  it('추적 캐릭터가 하나도 남지 않으면 키까지 지운 뒤에 진입 단계를 다시 판정해 캐릭터 설정으로 보낸다', async () => {
+    givenOnlySubTracked()
 
     await useAccountManageStore.getState().removeAccount('k-sub')
 
-    expect(selection.setTrackedCharacterOcids).toHaveBeenCalledWith([])
-    expect(mockResolveFromStorage).toHaveBeenCalled()
+    expect(selection.setTrackedCharacterOcids).toHaveBeenCalledWith([], mockSession)
+    expect(mockResolveFromStorage).toHaveBeenCalledTimes(1)
+    expect(apiKeyStore.removeApiKey.mock.invocationCallOrder[0]).toBeLessThan(mockResolveFromStorage.mock.invocationCallOrder[0]!)
+  })
+
+  // 단계를 먼저 바꾸면 묻는 창이 선 화면이 사라져, 다시 눌러 등록 해제부터 이을 수 없다.
+  it('추적 캐릭터가 하나도 남지 않아도 등록 해제가 실패하면 진입 단계를 바꾸지 않는다', async () => {
+    givenOnlySubTracked()
+    server.unregisterSubAccountOnServer.mockResolvedValueOnce({ outcome: 'no-response' })
+
+    await expect(useAccountManageStore.getState().removeAccount('k-sub')).resolves.toBe('failed')
+
+    expect(selection.setTrackedCharacterOcids).toHaveBeenCalledWith([], mockSession)
+    expect(mockResolveFromStorage).not.toHaveBeenCalled()
+  })
+
+  it('앞서 추적 캐릭터만 빼고 등록 해제에서 멈췄던 삭제를 다시 누르면, 해제와 키 삭제를 마친 뒤 진입 단계를 다시 판정한다', async () => {
+    selection.getTrackedCharacterOcids.mockResolvedValue([])
+
+    await expect(useAccountManageStore.getState().removeAccount('k-sub')).resolves.toBe('removed')
+
+    expect(selection.setTrackedCharacterOcids).not.toHaveBeenCalled()
+    expect(mockResolveFromStorage).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -301,8 +379,10 @@ describe('다른 기기가 해제한 부계정', () => {
 
     expect(server.unregisterSubAccountOnServer).not.toHaveBeenCalled()
     expect(apiKeyStore.removeApiKey).toHaveBeenCalledWith('부-키')
-    expect(serverState.setServerAccounts).toHaveBeenCalledWith({ reported: {}, registered: [] })
-    expect(selection.setTrackedCharacterOcids).toHaveBeenCalledWith(['o-main'])
+    expect(serverState.setServerAccounts).toHaveBeenCalledWith({ reported: null, registered: [] })
+    // 기기가 스스로 빼는 것이라 손으로 적는 저장을 거치지 않는다.
+    expect(selection.setTrackedCharacterOcids).toHaveBeenCalledWith(['o-main'], undefined)
+    expect(mockRunManualSave).not.toHaveBeenCalled()
   })
 
   it('빠진 메이플 ID 를 든 키가 없거나 다른 로그인의 키면 아무것도 지우지 않는다', async () => {

@@ -11,7 +11,7 @@ import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { BossProfitCalculatorBody, type CalculatorBodyState } from '../../templates/BossProfitCalculatorBody'
-import { CalculatorBossCard, CalculatorCharacterCard, CalculatorTotalCard } from '../CalculatorCards'
+import { CalculatorBossCard, CalculatorCharacterCard, CalculatorSaveBar, CalculatorTotalCard } from '../CalculatorCards'
 import { CalculatorBossPickerModal, CalculatorRecordsModal, type CalculatorRecordView } from '../CalculatorModals'
 import { ItemSplitFeeCard } from '../ItemSplitCards'
 import { ProfitRailCard } from '../ProfitCards'
@@ -97,10 +97,12 @@ describe('캐릭터 카드', () => {
     weeklyItemLines: [],
     clears: { cleared: 3, total: WEEKLY_BOSS_CLEAR_LIMIT, label: '주간' },
   }
-  const profit = (selected: boolean) => classesOf(html(<ProfitRailCard group={GROUP} facts={FACTS} issue={undefined} selected={selected} onSelect={noop} />))
+  /** 중간 폭(`mid:`)의 클래스는 뺀다. 보스 수입은 그 폭에서 이름 아래에 금액을 놓아 여백이 다르다 */
+  const profit = (selected: boolean) =>
+    classesOf(html(<ProfitRailCard group={GROUP} facts={FACTS} issue={undefined} selected={selected} onSelect={noop} />)).filter((name) => !name.startsWith('mid:'))
 
   // 같은 웹에서 캐릭터를 고르는 카드가 페이지마다 다르게 생기면 어느 것이 같은 일을 하는지 알아보기 어렵다.
-  it('보스 수입 레일 카드와 같은 판 · 모서리 · 여백이고, 고른 카드만 눌린 카드다', () => {
+  it('넓은 폭에서 보스 수입 레일 카드와 같은 판 · 모서리 · 여백이고, 고른 카드만 눌린 카드다', () => {
     expect(classesOf(card(true))).toEqual(profit(true))
     expect(classesOf(card(false))).toEqual(profit(false))
     expect(card(true)).toContain('aria-pressed="true"')
@@ -193,6 +195,37 @@ describe('계산 기록 창', () => {
     expect(window({ records: [] })).toContain('저장한 기록이 없어요')
     expect(window({ loaded: false })).toContain('불러오고 있어요')
     expect(window({ loaded: false })).not.toContain('11월 26일')
+  })
+
+  // 서버가 받은 뒤에 줄이 빠진다. 그동안 다른 기록을 지우면 요청이 겹친다.
+  it('삭제를 기다리는 기록의 휴지통은 아이콘 자리에 스피너를 그리고, 그동안 모든 휴지통이 눌리지 않는다', () => {
+    const trashOf = (markup: string) => [...markup.matchAll(/<button type="button" aria-label="[^"]* 기록 지우기".*?<\/button>/g)].map((match) => match[0])
+
+    const [waiting, other] = trashOf(window({ removingId: 'r1' }))
+
+    expect(waiting).toContain('aria-busy="true"')
+    expect(waiting).toContain('role="status"')
+    expect(other).toContain('aria-busy="false"')
+    expect(other).not.toContain('role="status"')
+    expect([waiting, other].every((button) => button.includes('disabled=""'))).toBe(true)
+    expect(trashOf(window()).some((button) => button.includes('disabled=""') || button.includes('role="status"'))).toBe(false)
+  })
+})
+
+// 서버가 받은 뒤에 기록이 남는다. 그동안 한 번 더 누르면 같은 기록이 둘 남는다.
+describe('결과 저장을 기다리는 버튼', () => {
+  const WAITING = /<button type="button" disabled="" aria-busy="true"[^>]*><span class="invisible">결과 저장<\/span>.*?role="status"/
+
+  it('제목 줄의 버튼이 글자를 가리고 스피너를 그리며 눌리지 않는다', () => {
+    expect(html(<BossProfitCalculatorBody faq={null} state="ready" saving onOpenRecords={noop} onSave={noop} />)).toMatch(WAITING)
+    expect(body('ready')).not.toMatch(/aria-busy="true"/)
+  })
+
+  it('좁은 폭의 바닥 버튼도 같다', () => {
+    const bar = (saving: boolean) => html(<CalculatorSaveBar character={{ name: '아델', imageUrl: null }} total={0} saving={saving} onSave={noop} />)
+
+    expect(bar(true)).toMatch(WAITING)
+    expect(bar(false)).not.toMatch(/aria-busy="true"|disabled=""/)
   })
 })
 

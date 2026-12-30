@@ -1,6 +1,7 @@
 // 문 하나. 순서가 계약이다.
 jest.mock('../window', () => ({ fillScheduleWindow: jest.fn() }))
-jest.mock('../records', () => ({ recordBossProfitFromWindow: jest.fn() }))
+jest.mock('../records', () => ({ recordBossProfitFromWindow: jest.fn(), windowFloorDateKey: jest.fn() }))
+jest.mock('../../server-sync/fill', () => ({ tryFillRecords: jest.fn() }))
 jest.mock('../../boss-profit/defeat-dates', () => ({ resolveDefeatDates: jest.fn() }))
 jest.mock('../../boss-profit/world-leap-records', () => ({ cleanUpWorldLeapDuplicates: jest.fn() }))
 jest.mock('../../boss-profit/world-leap-moves', () => ({ moveWorldLeapRecords: jest.fn() }))
@@ -8,7 +9,8 @@ jest.mock('../../boss-profit/world-leap-moves', () => ({ moveWorldLeapRecords: j
 import { syncScheduleWindow } from '../sync'
 
 const { fillScheduleWindow: fillMock } = jest.requireMock('../window') as Record<string, jest.Mock>
-const { recordBossProfitFromWindow: recordMock } = jest.requireMock('../records') as Record<string, jest.Mock>
+const { recordBossProfitFromWindow: recordMock, windowFloorDateKey: floorMock } = jest.requireMock('../records') as Record<string, jest.Mock>
+const { tryFillRecords: receiveMock } = jest.requireMock('../../server-sync/fill') as Record<string, jest.Mock>
 const { resolveDefeatDates: datesMock } = jest.requireMock('../../boss-profit/defeat-dates') as Record<string, jest.Mock>
 const { cleanUpWorldLeapDuplicates: cleanUpMock } = jest.requireMock('../../boss-profit/world-leap-records') as Record<string, jest.Mock>
 const { moveWorldLeapRecords: moveMock } = jest.requireMock('../../boss-profit/world-leap-moves') as Record<string, jest.Mock>
@@ -21,6 +23,8 @@ beforeEach(() => {
   datesMock.mockReset().mockResolvedValue(0)
   cleanUpMock.mockReset().mockResolvedValue(0)
   moveMock.mockReset().mockResolvedValue(0)
+  floorMock.mockReset().mockResolvedValue('2026-08-23')
+  receiveMock.mockReset().mockResolvedValue(true)
 })
 
 // 리프 중복 정리는 굳힌 뒤 · 캐기 전이다. 앞이면 방금 쓴 새 기록의 짝을 못 보고, 뒤면 지울 기록의 날짜를 캔다.
@@ -76,6 +80,16 @@ it('굳히기가 던져도 캐기는 돈다', async () => {
 })
 
 
+// 받지 않은 주에 쓰면 서버에 이미 있는 처치를 다시 적고, 그 주에 이 기기가 쓴 줄만 남아 합계가 모자라 보인다.
+it('창이 닿는 주를 서버에서 받는다. 받지 못하면 관측만 채우고 기록은 건드리지 않는다', async () => {
+  receiveMock.mockResolvedValue(false)
+
+  await syncScheduleWindow(['o1'], NOW)
+
+  expect(receiveMock).toHaveBeenCalledWith({ weeks: ['2026-08-20', '2026-08-27', '2026-09-03'], whole: [] })
+  expect(fillMock).toHaveBeenCalledTimes(1)
+  for (const mock of [recordMock, cleanUpMock, moveMock, datesMock]) expect(mock).not.toHaveBeenCalled()
+})
 
 // 두 화면이 같은 순간에 부를 수 있다. 그때 같은 날짜가 두 번 나가면 안 된다.
 it('겹친 호출은 같은 회차를 나눠 쓴다', async () => {

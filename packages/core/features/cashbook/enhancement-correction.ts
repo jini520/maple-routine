@@ -7,11 +7,11 @@ import { useState } from 'react'
 
 import { optionalMesoTextOf, optionalMesoValueOf } from '../../lib/meso-input/meso-pad'
 import { saveEnhancementCorrection } from '../../storage/enhancement-totals'
+import { SAVE_ROUTES } from '../manual-save/routes'
+import { isSaveRejected, runManualSave } from '../manual-save/run'
 import { useToastStore } from '../toast/store'
+import { CASHBOOK_FAILURES } from './copy'
 import type { EnhancedItem } from './records'
-
-/** 저장이 실패했을 때의 토스트. 가계부 기록을 고치다 실패한 것과 같은 문구다 */
-const SAVE_FAILED = '기록을 고치지 못했습니다'
 
 /**
  * 보정 폼의 값. 보정한 칸을 다시 열면 보정한 금액(0 포함)으로 시작한다.
@@ -42,15 +42,18 @@ export function useEnhancementCorrectionForm(item: EnhancedItem): {
 }
 
 /**
- * 장비 칸의 보정을 적거나 지운다. 실패하면 토스트를 띄우고 다시 던진다. 시트는 던지면 열린 채 남는다.
+ * 장비 칸의 보정을 적거나 지운다. 실패하면 토스트를 띄우고 다시 던진다. 시트는 던지면 열린 채 남는다. 다른 기기 때문에 거절된
+ * 저장은 저장이 거절 문구를 띄워 여기서는 띄우지 않는다.
  *
  * @param correctedCostMeso 0 이상의 정수. `null` 이면 보정을 지워 앱이 매긴 금액으로 되돌린다
  */
 export async function saveEnhancedItemCorrection(item: EnhancedItem, correctedCostMeso: number | null): Promise<void> {
   try {
-    await saveEnhancementCorrection(item.totalId, correctedCostMeso, new Date())
+    await runManualSave(SAVE_ROUTES.cashbookEnhancementCorrection, (session) =>
+      saveEnhancementCorrection(item.totalId, correctedCostMeso, new Date(), session),
+    )
   } catch (error) {
-    useToastStore.getState().showError(SAVE_FAILED)
+    if (!isSaveRejected(error)) useToastStore.getState().showError(CASHBOOK_FAILURES.edit)
     throw error
   }
 }

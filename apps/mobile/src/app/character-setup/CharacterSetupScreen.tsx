@@ -28,7 +28,6 @@ import { useAnimatedRef } from 'react-native-reanimated'
 
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
 import { useApiKeyNotice } from '@maple-routine/core/features/auth/use-api-key-notice'
-import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 
 import { Button, Spinner, Text } from '../../components/atoms'
@@ -45,7 +44,6 @@ export function CharacterSetupScreen(): React.JSX.Element {
   // 진입 뒤 캐릭터 관리와 같은 일을 하는 화면이라 같은 FAQ 를 보인다.
   const faq = useFaqSheet('settings-characters')
   const completeCharacterSetup = useAppEntryStore((state) => state.completeCharacterSetup)
-  const setRepresentative = useCharacterSelectionStore((state) => state.setRepresentative)
   const navigation = useScreenNavigation()
   const manage = useCharacterManage()
   // 끌어서 순서를 바꾸는 동안 굴릴 스크롤 뷰. 셸이 그것을 소유한다.
@@ -61,14 +59,14 @@ export function CharacterSetupScreen(): React.JSX.Element {
     const representativeOcid = manage.representativeOcid
     setPhase('saving')
     try {
-      const next = await completeCharacterSetup(manage.selectedOcids, () => setPhase('seeding'))
-      // 실패는 삼킨다: 여기 도달했다는 것은 목록이 이미 저장돼 **설정이 끝났다**는 뜻이고, 대표는
-      // 표식뿐이라 없어도 화면이 성립한다. 되던지면 호출부가 `void` 라 미처리 rejection 이 되고,
-      // 사용자에게 돌아가는 것은 그래도 없다.
-      await setRepresentative(representativeOcid).catch(() => {})
+      // 목록과 대표는 한 요청으로 저장된다.
+      const next = await completeCharacterSetup(manage.selectedOcids, representativeOcid, () => setPhase('seeding'))
       // 앱이 열리면(`ready`) 스택이 통째로 바뀌어 밀 것이 없다. 등급을 물을 ID 가 있거나 기록 시작일을 물을 때만 다음 화면을 민다.
       if (next === 'mvpGrade') navigation.navigate('MvpGradePick')
       if (next === 'dataStartDate') navigation.navigate('DataStartDate')
+    } catch {
+      // 서버가 받지 않았거나 받은 뒤의 읽기가 던졌다. 저장의 실패 문구는 저장 쪽이 띄웠고, 고른 것을 둔 채 이 화면에 남는다. 다시 누르면
+      // 같은 목록을 다시 저장한다.
     } finally {
       setPhase('idle')
     }

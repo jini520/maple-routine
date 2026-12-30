@@ -18,6 +18,7 @@ import { imageSrc } from '../../lib/image-ref'
 import { AmountFigure } from '../molecules/AmountFigure'
 import {
   AmountRow,
+  CharacterSelectRow,
   CountStepper,
   FieldCard,
   INPUT_ROW_CLASS,
@@ -26,7 +27,6 @@ import {
   RowLabel,
   SaveFooter,
   SegmentRow,
-  SelectRow,
   ownerSelectOptions,
   type CashbookCharacter,
 } from './CashbookFields'
@@ -35,18 +35,18 @@ import {
 export const CATALOG_SPEND_KEYS = ['content', 'event_bm', 'buff', 'scroll'] as const satisfies readonly SpendCategoryKey[]
 export type CatalogSpendKey = (typeof CATALOG_SPEND_KEYS)[number]
 
-/** 항목 타일 하나. 분류 고르기의 칸과 같은 상자이고 이름 아래에 가격이 선다. 그림이 없으면 글자가 왼쪽 끝부터 선다 */
+/** 항목 타일 하나. 분류 고르기의 칸과 같은 상자이고 이름 아래에 가격이 선다. 그림이 없으면 글자가 왼쪽 끝부터 선다. 좁은 폭의 창에서는 이름과 가격의 줄을 바꿔 다 적는다 */
 function ItemTile({ choice, onSelect }: { readonly choice: SpendCatalogChoice; readonly onSelect: (choice: SpendCatalogChoice) => void }) {
   const icon = getAssetImage(choice.iconAssetId)
   // 단계가 여럿이면 나란히 적는다(`7,500 | 30,000 메포`). 적을 때 가격을 치는 항목은 적을 값이 없다.
   const price = catalogTilePrice(choice.items)
   return (
     <button type="button" data-spend-tile={choice.key} aria-label={choice.label} onClick={() => onSelect(choice)} className="group w-1/2 p-0.5 text-left">
-      <span className="flex h-[52px] items-center gap-2 rounded-[10px] bg-field px-2.5 group-hover:bg-hover">
+      <span className="flex h-[52px] items-center gap-2 rounded-[10px] bg-field px-2.5 group-hover:bg-hover phone:h-full phone:min-h-[52px] phone:py-1.5">
         {icon === null ? null : <img src={imageSrc(icon)} alt="" className="size-7 shrink-0 object-contain" />}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate text-xs font-bold text-text">{choice.label}</span>
-          {price === null ? null : <span className="truncate text-10 leading-[13px] text-text-muted tabular-nums">{price}</span>}
+          <span className="truncate text-xs font-bold text-text phone:break-keep phone:whitespace-normal">{choice.label}</span>
+          {price === null ? null : <span className="truncate text-10 leading-[13px] text-text-muted tabular-nums phone:break-keep phone:whitespace-normal">{price}</span>}
         </span>
       </span>
     </button>
@@ -143,7 +143,7 @@ export function CatalogSpendForm(props: {
     characters: props.characters,
     accounts: props.accounts,
   })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
   const { choice, scope } = form
   const editing = props.editing !== undefined
 
@@ -160,9 +160,8 @@ export function CatalogSpendForm(props: {
         <>
           <div className="min-h-0 flex-1 overflow-y-auto px-[22px]">
             <FieldCard>
-              <SelectRow
-                label="캐릭터"
-                placeholder="캐릭터 선택"
+              <CharacterSelectRow
+                optionCount={props.characters.length + props.accounts.length}
                 options={ownerSelectOptions(props.characters, props.accounts)}
                 selected={form.owner}
                 onSelect={form.selectOwner}
@@ -221,6 +220,7 @@ export function CatalogSpendForm(props: {
             editing={editing}
             canSave={form.canSave}
             saving={saving}
+            removing={removing}
             onSave={() => void submit(form.draft)}
             onDelete={props.onDelete === undefined ? undefined : () => void remove()}
           >

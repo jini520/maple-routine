@@ -3,6 +3,7 @@
  */
 import { createContext, useContext } from 'react'
 
+import type { RecordNeed } from '../../lib/record-scope'
 import type { CashbookRange } from '../cashbook/range'
 
 /**
@@ -16,8 +17,8 @@ export type LedgerReloadPart = 'live' | 'window' | 'enhancement'
 
 export interface LedgerDataState {
   /**
-   * `filling` 인 동안 모달이 뜬다. 서는 자리가 셋이다. **안 받아 둔 지난 날이 있는 마운트** ·
-   * 당김 · **한 번도 안 받아 본 범위로의 기간 이동**. 셋 다 화면에 그릴 것이 아직 없는 자리다.
+   * `filling` 인 동안 모달이 뜬다. 서는 자리가 넷이다. **안 받아 둔 지난 날이 있는 마운트** ·
+   * 당김 · **한 번도 안 받아 본 범위로의 기간 이동** · **서버의 기록을 받지 않은 기간**. 모두 화면에 그릴 것이 아직 없는 자리다.
    *
    * 오늘 칸만 받는 마운트는 `idle` 로 시작해 `ready` 로 간다. 그 회차는 지난 방문의 값이 이미
    * 서 있어 덮을 것이 없다.
@@ -57,6 +58,14 @@ export interface LedgerDataState {
    * 말하고 층이 그 회차를 돈다. 같은 범위를 두 번 말해도 안 돈다.
    */
   requestDateRange: (range: CashbookRange) => void
+  /**
+   * 서버에서 받지 않은 주와 묶음을 받는다. 화면은 이것을 직접 부르지 않고 `useLedgerRecords` 를 쓴다.
+   *
+   * @param need 받지 않은 것. `null` 이면 받을 것은 없고, 지난 강화 수집 뒤에 받은 주가 늘었으면 강화 기록만 모은다
+   */
+  requestRecords: (need: RecordNeed | null) => void
+  /** 받지 못한 요청(`need` 의 JSON). 다시 받기 시작하면 `null` 이다 */
+  failedRecords: string | null
 }
 
 const IDLE: LedgerDataState = {
@@ -65,6 +74,8 @@ const IDLE: LedgerDataState = {
   collecting: false,
   reload: () => Promise.resolve(),
   requestDateRange: () => undefined,
+  requestRecords: () => undefined,
+  failedRecords: null,
 }
 
 // 프로바이더 밖에서도 터지지 않는다. 층이 없는 것이지 잘못 쓴 것이 아니다(테스트 하네스·

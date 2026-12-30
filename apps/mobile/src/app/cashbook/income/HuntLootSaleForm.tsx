@@ -35,6 +35,7 @@ import {
   type HeldStandIn,
 } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
+import { useCharacterPlaceholder } from '@maple-routine/core/features/cashbook/use-character-placeholder'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
 import { AmountInput, FieldCard, FieldRow, SelectRow } from '../sheet-fields'
 import { type IncomeDraft, type IncomeFormProps } from './form-shared'
@@ -53,19 +54,20 @@ export function HuntLootSaleForm(
     onSaveMany: (drafts: readonly IncomeDraft[]) => void | Promise<void>
   },
 ): React.JSX.Element {
-  const [ocid, setOcid] = useState<string | null>(props.editing?.ocid ?? null)
+  const [ocid, setOcid] = useState<string | null>((props.editing ?? props.seed)?.ocid ?? null)
   // 아이템 · 분류 칸 · 보유 개수 · 저장할 기록은 웹의 창과 같은 core 훅이 낸다.
   const held = useHeldLoot(props)
   const { items, kinds, kind, setKind } = useHuntLootKinds(props.editing, props.category, props.dateKey, props.startLootKind)
   const notesOf = heldNotesOf(kind, held, props.standIn)
   const characterDecor = characterDecorOf(props.characters, { notesOf })
+  const characterPlaceholder = useCharacterPlaceholder(props.characters.length)
 
   const head = (
     <>
       <SelectRow
         testID="income-sheet-chain"
         label="캐릭터"
-        placeholder="캐릭터 선택"
+        placeholder={characterPlaceholder}
         options={
           // 모든 캐릭터는 보유를 세어 파는 새 기록에만 있다. 수정은 기록 한 줄을 고치는 일이다.
           isHeldLootKind(kind) && props.editing === undefined
@@ -136,12 +138,13 @@ function LootForm(
   const editing = props.editing !== undefined
   const form = useLootForm(props.editing, { ocid: props.ocid, dateKey: props.dateKey, items: props.items, auction: props.auction })
   const { fee } = form
-  const { saving, submit, submitMany, remove } = useSheetSubmit(props)
+  const { saving, removing, submit, submitMany, remove } = useSheetSubmit(props)
 
   useSaveSlot(props.setSave, {
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => {
       // 수정은 그 줄 하나다.
       if (editing) {

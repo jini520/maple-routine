@@ -4,12 +4,14 @@
  * 카드는 보드 보기와 같은 `OccurrenceCard` 다. 시간표 막대를 누르면 화면이 그 카드로 스크롤하도록, 카드마다 이 목록 안의
  * 세로 자리를 알려 준다. 그 주에 스케줄이 없으면 빈 상태를 둔다.
  */
+import { FAB_SPACE_PX, FAB_STACK_PX } from '../../lib/fab-metrics'
 import { useRef } from 'react'
 import { View } from 'react-native'
 
 import { CalendarClockIcon, Text } from '../../components/atoms'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
+import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import type { AgendaDay } from '@maple-routine/core/features/party-appointments/agenda'
 import { occurrenceKeyOf } from '@maple-routine/core/features/party-appointments/timeline'
 import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
@@ -86,8 +88,12 @@ export function AppointmentAgenda(props: AppointmentAgendaProps): React.JSX.Elem
           {day.occurrences.map((occurrence) => {
             const key = occurrenceKeyOf(occurrence)
             return (
-              <View
+              <TutorialAnchor
                 key={key}
+                name="party-occurrence"
+                of={key}
+                // 시안: 하단바와 떠 있는 버튼 둘이 덮는 높이
+                coveredBottom={84 + FAB_SPACE_PX + FAB_STACK_PX}
                 onLayout={(event) => {
                   cardY.current.set(key, { dateKey: day.dateKey, y: event.nativeEvent.layout.y })
                   report(key)
@@ -101,7 +107,7 @@ export function AppointmentAgenda(props: AppointmentAgendaProps): React.JSX.Elem
                   highlighted={props.highlightedKey === key}
                   onPress={() => props.onPressOccurrence(occurrence)}
                 />
-              </View>
+              </TutorialAnchor>
             )
           })}
         </View>

@@ -2,8 +2,9 @@
  * 거래 내역. 아이템을 사고판 기록을 날짜 제목 아래 최신 순으로 모으고, 판매 · 구매 · 기간 · 캐릭터 · 아이템 이름으로 좁힌다.
  * 줄을 누르면 읽기 전용 상세 시트가 열리고, `거래로 이동` 이 가계부에서 그 기록을 연다.
  */
-import { useEffect, useState } from 'react'
-import { Image, Pressable, View } from 'react-native'
+import { useState } from 'react'
+import { Image, Pressable, View, type ScrollView } from 'react-native'
+import Animated, { useAnimatedRef, useAnimatedStyle, useScrollOffset } from 'react-native-reanimated'
 
 import {
   CalendarIcon,
@@ -16,6 +17,7 @@ import {
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
 import { DateSelect } from '../../components/molecules/DateSelect/DateSelect'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
+import { ErrorState } from '../../components/molecules/ErrorState/ErrorState'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
 import { SearchField } from '../../components/molecules/SearchField/SearchField'
 import { Segment } from '../../components/molecules/Segment/Segment'
@@ -25,7 +27,7 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import { loadTrackedCharacters } from '@maple-routine/core/features/cashbook/records'
+import { useTrackedCharacters } from '@maple-routine/core/features/cashbook/use-tracked-characters'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useTradeHistory } from '@maple-routine/core/features/trade-history/query'
@@ -42,11 +44,17 @@ import { tradeTargetOf } from '@maple-routine/core/features/trade-history/target
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
 import { useOpenTab } from '../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
+import { useTopSafeAreaPx } from '../../lib/safe-area'
+import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { monthKeyOf } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { characterDecorOf } from '../cashbook/character-options'
 import { SelectRow } from '../cashbook/sheet-fields'
+import { FILTER_TOP_GAP_PX, filterOffsetPx, sideFilterWidthPx } from './filter-column'
 import { TradeDetailSheet } from './TradeDetailSheet'
+
+/** reanimated 의 `Animated.View` 에 주면 NativeWind 가 스타일을 조용히 버린다. 이 상자는 `className` 없이 `style` 만 받는다. */
+const FilterColumn = Animated.createAnimatedComponent(View)
 
 type Side = TradeFilter['side']
 
@@ -165,7 +173,7 @@ export function TradeHistoryScreen(): React.JSX.Element {
   const fetchedAt = useRealtimeFetchedAt()
   // 페이지를 열 때의 오늘. 열 때마다 처음 값으로 서므로 자정을 넘겨도 기간을 옮기지 않는다.
   const [todayDateKey] = useState(() => getCurrentKstDateKey(new Date()))
-  const data = useTradeHistory(todayDateKey)
+  const { data, failed, retry } = useTradeHistory(todayDateKey)
   const [filter, setFilter] = useState<TradeFilter>(() => ({
     ...defaultTradePeriod(todayDateKey),
     side: 'all',
@@ -174,16 +182,27 @@ export function TradeHistoryScreen(): React.JSX.Element {
   }))
   const [opened, setOpened] = useState<TradeRow | null>(null)
   /** 캐릭터 칸의 월드 엠블럼을 찾을 캐릭터. 가계부 시트와 같은 목록이다. */
-  const [characters, setCharacters] = useState<ReadonlyArray<{ ocid: string; worldKey: string | null }>>([])
-
-  useEffect(() => {
-    void loadTrackedCharacters().then(setCharacters, () => undefined)
-  }, [])
+  const characters = useTrackedCharacters()
 
   const floorDateKey = data?.floorDateKey ?? filter.from
   const sections = data === null ? [] : tradeSectionsOf(filterTradeRows(data.rows, filter), todayDateKey)
   const decorOfCharacter = characterDecorOf(characters)
   const ownerOptions = [{ value: ALL_OWNERS, label: '전체' }, ...(data?.owners ?? [])]
+
+  const layout = useScreenLayout()
+  const tablet = isTabletLayout(layout)
+  const topSafeAreaPx = useTopSafeAreaPx()
+  const sideWidthPx = sideFilterWidthPx(layout)
+  const scrollerRef = useAnimatedRef<ScrollView>()
+  // 필터가 목록 위인 태블릿에서도 읽는다. 내린 채 돌리면 다음 스크롤 전까지 필터가 화면 위로 벗어나 있다.
+  const scrollY = useScrollOffset(tablet ? scrollerRef : null)
+  /** 스크롤 내용에서 두 칸의 위 끝 */
+  const [columnsTop, setColumnsTop] = useState(0)
+  const restScrollY = sideWidthPx === null ? null : columnsTop - topSafeAreaPx - FILTER_TOP_GAP_PX
+  const followStyle = useAnimatedStyle(
+    () => ({ transform: [{ translateY: restScrollY === null ? 0 : filterOffsetPx(scrollY.value, restScrollY) }] }),
+    [restScrollY],
+  )
 
   function goToTrade(row: TradeRow): void {
     setOpened(null)
@@ -191,9 +210,85 @@ export function TradeHistoryScreen(): React.JSX.Element {
     openTab('Cashbook', { trade: tradeTargetOf(row) })
   }
 
+  const filters = (
+    <View testID="trade-history-filters" className="gap-1 rounded-[14px] bg-surface p-1.5">
+      <View className="min-h-11 flex-row items-center gap-3 rounded-[10px] bg-card-inset px-3 py-2">
+        <Text className="shrink-0 text-xs text-text-muted">기간</Text>
+        <View className={`flex-1 flex-row items-center justify-end gap-1.5${layout.kind === 'mid' && sideWidthPx !== null ? ' flex-wrap' : ''}`}>
+          <PeriodDate
+            dateKey={filter.from}
+            todayDateKey={todayDateKey}
+            min={floorDateKey}
+            max={filter.to}
+            label="시작일"
+            testID="trade-history-from"
+            onChange={(from) => setFilter((current) => ({ ...current, from }))}
+          />
+          <Text className="text-xs text-text-muted">~</Text>
+          <PeriodDate
+            dateKey={filter.to}
+            todayDateKey={todayDateKey}
+            min={filter.from}
+            max={todayDateKey}
+            label="끝일"
+            testID="trade-history-to"
+            onChange={(to) => setFilter((current) => ({ ...current, to }))}
+          />
+        </View>
+      </View>
+      <SelectRow
+        testID="trade-history-owner"
+        label="캐릭터"
+        placeholder="전체"
+        options={ownerOptions}
+        selected={filter.owner ?? ALL_OWNERS}
+        onSelect={(value) =>
+          setFilter((current) => ({ ...current, owner: value === null || value === ALL_OWNERS ? null : value }))
+        }
+        decorOf={(value) => (value.startsWith('character:') ? decorOfCharacter(value.slice('character:'.length)) : null)}
+      />
+      <SearchField
+        testID="trade-history-search"
+        placeholder="아이템 검색"
+        value={filter.query}
+        onChange={(query) => setFilter((current) => ({ ...current, query }))}
+      />
+    </View>
+  )
+
+  const list = (
+    <>
+      {failed && (
+        <ErrorState
+          title="거래 내역을 불러오지 못했습니다"
+          description="네트워크 상태를 확인해주세요"
+          action={{ label: '다시 시도', onClick: retry }}
+        />
+      )}
+      {data === null && !failed && <LoadingState size="page" message="불러오고 있어요" />}
+      {/* 기록이 아예 없을 때와 필터에 맞는 기록이 없을 때 같은 문구다(사용자 지정). 가계부의 빈 목록과 같은 글자다. */}
+      {data !== null && sections.length === 0 && (
+        <EmptyState icon={CalendarIcon} title="아직 기록이 없어요" />
+      )}
+
+      {sections.map((section) => (
+        <View key={section.dateKey} testID={`trade-history-day-${section.dateKey}`} className="gap-2">
+          <Text className="px-1 text-sm font-bold text-text">{section.title}</Text>
+          <View className="gap-1.5">
+            {section.rows.map((row) => (
+              <TradeRowCard key={row.key} row={row} onPress={() => setOpened(row)} />
+            ))}
+          </View>
+        </View>
+      ))}
+    </>
+  )
+
   return (
     <View testID="screen-TradeHistory" className="flex-1">
       <ScreenScroll
+        ref={scrollerRef}
+        tracksScrollOffset={tablet}
         hasTabBar={false}
         header={
           <PageHeader>
@@ -220,68 +315,29 @@ export function TradeHistoryScreen(): React.JSX.Element {
           </PageHeader>
         }
       >
-        <View className="gap-4 px-4 pb-4">
-          <View testID="trade-history-filters" className="gap-1 rounded-[14px] bg-surface p-1.5">
-            <View className="min-h-11 flex-row items-center gap-3 rounded-[10px] bg-card-inset px-3 py-2">
-              <Text className="shrink-0 text-xs text-text-muted">기간</Text>
-              <View className="flex-1 flex-row items-center justify-end gap-1.5">
-                <PeriodDate
-                  dateKey={filter.from}
-                  todayDateKey={todayDateKey}
-                  min={floorDateKey}
-                  max={filter.to}
-                  label="시작일"
-                  testID="trade-history-from"
-                  onChange={(from) => setFilter((current) => ({ ...current, from }))}
-                />
-                <Text className="text-xs text-text-muted">~</Text>
-                <PeriodDate
-                  dateKey={filter.to}
-                  todayDateKey={todayDateKey}
-                  min={filter.from}
-                  max={todayDateKey}
-                  label="끝일"
-                  testID="trade-history-to"
-                  onChange={(to) => setFilter((current) => ({ ...current, to }))}
-                />
-              </View>
+        {tablet ? (
+          // 필터가 목록 위일 때도 두 칸이다. 돌릴 때 상자가 달라지면 검색 칸이 다시 마운트되어 키보드가 내려간다.
+          <View
+            testID="trade-history-columns"
+            className={sideWidthPx === null ? 'gap-4 px-4 pb-4' : 'flex-row items-start gap-2.5 px-4 pb-4'}
+            onLayout={(event) => setColumnsTop(event.nativeEvent.layout.y)}
+          >
+            <FilterColumn
+              testID="trade-history-filter-column"
+              style={[sideWidthPx === null ? null : { width: sideWidthPx, flexShrink: 0 }, followStyle]}
+            >
+              {filters}
+            </FilterColumn>
+            <View testID="trade-history-list" className={sideWidthPx === null ? 'gap-4' : 'min-w-0 flex-1 gap-4'}>
+              {list}
             </View>
-            <SelectRow
-              testID="trade-history-owner"
-              label="캐릭터"
-              placeholder="전체"
-              options={ownerOptions}
-              selected={filter.owner ?? ALL_OWNERS}
-              onSelect={(value) =>
-                setFilter((current) => ({ ...current, owner: value === null || value === ALL_OWNERS ? null : value }))
-              }
-              decorOf={(value) => (value.startsWith('character:') ? decorOfCharacter(value.slice('character:'.length)) : null)}
-            />
-            <SearchField
-              testID="trade-history-search"
-              placeholder="아이템 검색"
-              value={filter.query}
-              onChange={(query) => setFilter((current) => ({ ...current, query }))}
-            />
           </View>
-
-          {data === null && <LoadingState size="page" message="불러오고 있어요" />}
-          {/* 기록이 아예 없을 때와 필터에 맞는 기록이 없을 때 같은 문구다(사용자 지정). 가계부의 빈 목록과 같은 글자다. */}
-          {data !== null && sections.length === 0 && (
-            <EmptyState icon={CalendarIcon} title="아직 기록이 없어요" />
-          )}
-
-          {sections.map((section) => (
-            <View key={section.dateKey} testID={`trade-history-day-${section.dateKey}`} className="gap-2">
-              <Text className="px-1 text-sm font-bold text-text">{section.title}</Text>
-              <View className="gap-1.5">
-                {section.rows.map((row) => (
-                  <TradeRowCard key={row.key} row={row} onPress={() => setOpened(row)} />
-                ))}
-              </View>
-            </View>
-          ))}
-        </View>
+        ) : (
+          <View className="gap-4 px-4 pb-4">
+            {filters}
+            {list}
+          </View>
+        )}
       </ScreenScroll>
 
       {opened !== null && (

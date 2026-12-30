@@ -19,7 +19,7 @@ export function DropPriceButton({ unpriced, onClick }: { readonly unpriced: numb
         type="button"
         aria-label={showsBadge ? `아이템 가격 입력, 미입력 ${unpriced}건` : '아이템 가격 입력'}
         onClick={onClick}
-        className="flex h-[30px] items-center gap-[5px] rounded-full bg-accent pr-[13px] pl-[11px] text-sm font-bold whitespace-nowrap text-on-accent hover:brightness-95"
+        className="flex h-[30px] items-center gap-[5px] rounded-full bg-accent pr-[13px] pl-[11px] text-sm font-semibold whitespace-nowrap text-on-accent hover:brightness-95"
       >
         <Tag size={16} strokeWidth={2} aria-hidden="true" />
         아이템 가격 입력

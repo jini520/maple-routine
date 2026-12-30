@@ -135,7 +135,7 @@ async function legacyProfilesOf(keys: readonly string[]): Promise<CharacterProfi
   const ocids = keys.filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length))
   const entries = await Promise.all(ocids.map(async (ocid) => ({ ocid, entry: await getCachedCharacterBasic(ocid) })))
   return entries.flatMap(({ ocid, entry }) =>
-    entry === null || entry.profile.name === ''
+    entry === null || entry.profile.name === '' || entry.profile.imageUrl === null
       ? []
       : [
           {

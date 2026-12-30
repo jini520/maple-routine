@@ -1,6 +1,7 @@
 import { ExternalLink } from 'lucide-react'
 
 import { Button } from '../atoms/Button'
+import { Spinner } from '../atoms/Spinner'
 
 /** 창 아래 버튼 하나의 할 일 */
 export interface ModalAction {
@@ -18,10 +19,12 @@ export type ModalSecondary =
 /**
  * 주 버튼 아래 글자 한 줄. 알림 창(`NoticeModal`)과 제목 창의 버튼 줄(`ModalActions`)이 같은 줄을 쓴다.
  *
+ * `busy` 면 글자를 가리고 그 자리에 스피너를 그린다. 글자를 지우면 줄의 폭이 바뀐다. `disabled` 만이면 흐려진다.
+ *
  * @example <ModalSecondaryLine secondary={{ label: '삭제', onClick: remove, danger: true }} />
  */
 export function ModalSecondaryLine({ secondary }: { readonly secondary: ModalSecondary }) {
-  const lineClass = 'flex items-center gap-1 pt-2 pb-[5px] text-sm font-bold'
+  const lineClass = 'flex items-center gap-1 pt-2 pb-[5px] text-sm font-semibold'
   if (secondary.href !== undefined) {
     return (
       <a href={secondary.href} target="_blank" rel="noopener noreferrer" className={`${lineClass} text-accent-ink hover:underline`}>
@@ -30,15 +33,21 @@ export function ModalSecondaryLine({ secondary }: { readonly secondary: ModalSec
       </a>
     )
   }
+  const busy = secondary.busy === true
   return (
     <button
       type="button"
       onClick={secondary.onClick}
-      disabled={secondary.disabled === true || secondary.busy === true}
+      disabled={secondary.disabled === true || busy}
       aria-busy={secondary.busy}
-      className={`${lineClass} disabled:opacity-50 ${secondary.danger === true ? 'text-rise' : 'text-text-muted'}`}
+      className={`relative ${lineClass} ${busy ? '' : 'disabled:opacity-50'} ${secondary.danger === true ? 'text-rise' : 'text-text-muted'}`}
     >
-      {secondary.label}
+      <span className={busy ? 'invisible' : undefined}>{secondary.label}</span>
+      {busy ? (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <Spinner size={16} inButton />
+        </span>
+      ) : null}
     </button>
   )
 }

@@ -18,6 +18,7 @@ import { LevelRangeGrid } from '../molecules/LevelRangeGrid'
 import {
   AmountInput,
   AmountRow,
+  CharacterSelectRow,
   CheckLine,
   FieldCard,
   INPUT_CLASS,
@@ -83,7 +84,7 @@ export function HexaMatrixForm(props: {
     loadRememberedLevels: props.loadRememberedLevels,
     loadHexaStorages: props.loadHexaStorages,
   })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
   const { core, activationFragments, allocation, useStorage, priceNeeded, left, fragments } = form
   const fragmentIcon = solErdaFragmentIcon()
   const priceRow = useRef<HTMLDivElement>(null)
@@ -92,9 +93,8 @@ export function HexaMatrixForm(props: {
     <>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[22px] pb-0.5">
         <FieldCard>
-          <SelectRow
-            label="캐릭터"
-            placeholder="캐릭터 선택"
+          <CharacterSelectRow
+            optionCount={props.characters.length}
             options={characterSelectOptions(props.characters)}
             selected={form.ocid}
             onSelect={form.selectCharacter}
@@ -237,6 +237,7 @@ export function HexaMatrixForm(props: {
         editing={editing}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => {
           if (form.draft !== null) void submit(form.draft)
         }}

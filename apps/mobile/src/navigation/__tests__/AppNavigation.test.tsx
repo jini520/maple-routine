@@ -34,6 +34,8 @@ import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context'
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
 import { usePartyAppointmentOpenStore } from '@maple-routine/core/features/party-appointments/open-request'
 import { queryClient } from '@maple-routine/core/features/query/client'
+import { currentScreenKind } from '@maple-routine/core/features/screen-kind/kind'
+import { resetWaitingRoomForTest, useNoticeViewStore } from '@maple-routine/core/features/server-waiting-room/store'
 import { usageTracker } from '@maple-routine/core/features/usage-log/record'
 import { setPartyAppointments } from '@maple-routine/core/storage/party-appointments'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
@@ -87,6 +89,7 @@ function 알림으로_열렸다(data: Record<string, string> | null): void {
 }
 
 afterEach(() => {
+  resetWaitingRoomForTest()
   queryClient.clear()
   jest.useRealTimers()
 })
@@ -161,6 +164,35 @@ describe('알림 탭이 여는 공지 상세', () => {
 
     expect(screen.queryByTestId('screen-SettingsNoticeDetail')).toBeNull()
     expect(screen.getByTestId('screen-Today')).toBeTruthy()
+  })
+
+  // 공지를 보는 동안 서버 호출이 멈춰 있다. 떠난 뒤에도 끝내지 않으면 앱 전체가 서버의 답을 받지 못한다.
+  it('상세에 있는 동안은 공지 보기를 끝내지 않고, 떠나면 끝낸다', async () => {
+    알림으로_열렸다(공지푸시)
+    useAppEntryStore.setState({ stage: 'ready' })
+    await render(<Harness />)
+    await act(async () => {})
+    const whileReading = useNoticeViewStore.getState().viewing
+
+    await act(async () => {
+      usePartyAppointmentOpenStore.getState().openCreate('weekly')
+    })
+    await act(async () => {})
+
+    expect(screen.getByTestId('screen-Appointments')).toBeTruthy()
+    expect([whileReading, useNoticeViewStore.getState().viewing]).toEqual([true, false])
+  })
+
+  // 진입점이 먼저 보기를 시작한다. 상세가 서기 전의 첫 화면을 떠난 것으로 세면 공지 위로 대기실이 선다.
+  it('상세가 서기 전에는 진입점이 시작한 공지 보기를 끝내지 않는다', async () => {
+    알림으로_열렸다(null)
+    useNoticeViewStore.setState({ viewing: true })
+    useAppEntryStore.setState({ stage: 'ready' })
+
+    await render(<Harness />)
+    await act(async () => {})
+
+    expect(useNoticeViewStore.getState().viewing).toBe(true)
   })
 })
 
@@ -247,5 +279,26 @@ describe('사용 로그의 화면 사건', () => {
     })
 
     expect(적은_화면()).toEqual(['SignIn'])
+  })
+})
+
+// 서버에서 받는 때가 화면 종류마다 다르다. 종류를 알리지 않으면 어느 화면에서든 종류 없는 화면의 규칙으로 받는다.
+describe('화면 종류', () => {
+  it('서 있는 화면의 종류를 알리고, 화면이 바뀌면 다시 알리고, 내비게이션이 내려가면 비운다', async () => {
+    알림으로_열렸다(공지푸시)
+    const view = await render(<Harness />)
+    await act(async () => {})
+    const beforeOpen = currentScreenKind()
+
+    await 단계를_옮긴다('ready')
+    const onNotice = currentScreenKind()
+    await act(async () => {
+      usePartyAppointmentOpenStore.getState().openCreate('weekly')
+    })
+    await act(async () => {})
+    const onAppointments = currentScreenKind()
+    await view.unmount()
+
+    expect([beforeOpen, onNotice, onAppointments, currentScreenKind()]).toEqual(['entry', 'other', 'record', null])
   })
 })

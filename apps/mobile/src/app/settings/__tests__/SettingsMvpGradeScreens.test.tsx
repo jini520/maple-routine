@@ -1,6 +1,6 @@
 /** 설정의 MVP 등급 목록과 ID 이력 상세. 스토어는 `setState` 로 몰고, 저장은 불렸는가만 본다. */
 import type { ReactNode } from 'react'
-import { fireEvent, within } from '@testing-library/react-native'
+import { act, fireEvent, within } from '@testing-library/react-native'
 
 jest.mock('@gorhom/bottom-sheet', () => {
   const ReactNative = jest.requireActual<typeof import('react-native')>('react-native')
@@ -28,6 +28,7 @@ jest.mock('@maple-routine/core/lib/scheduler/reset-clock', () => ({
   ...jest.requireActual('@maple-routine/core/lib/scheduler/reset-clock'),
   getCurrentKstDateKey: () => '2026-09-22',
 }))
+jest.mock('@maple-routine/core/features/mvp-grade/save-history', () => ({ saveMvpGradeHistory: jest.fn(async () => {}) }))
 
 var mockNavigate: jest.Mock
 mockNavigate = jest.fn()
@@ -35,6 +36,7 @@ mockNavigate = jest.fn()
 import { flattenStyle, renderOverlay, 기본테마 } from '../../../components/__tests__/render-atom'
 import { resolveCardInset } from '../../../theme/theme-vars'
 import { topLinesIn } from './row-lines'
+import { saveMvpGradeHistory } from '@maple-routine/core/features/mvp-grade/save-history'
 import { useMvpGradeSettingsStore, type MvpGradeAccountView } from '@maple-routine/core/features/mvp-grade/settings-store'
 import { SettingsMvpGradeScreen } from '../SettingsMvpGradeScreen'
 import { SettingsMvpGradeHistoryScreen } from '../SettingsMvpGradeHistoryScreen'
@@ -56,15 +58,13 @@ const A: MvpGradeAccountView = {
 }
 
 let load: jest.Mock
-let saveHistory: jest.Mock
 let setWeeklyCheck: jest.Mock
 
 beforeEach(() => {
   jest.clearAllMocks()
   load = jest.fn(async () => {})
-  saveHistory = jest.fn(async () => {})
   setWeeklyCheck = jest.fn(async () => {})
-  useMvpGradeSettingsStore.setState({ status: 'ready', accounts: [A], weeklyOff: false, load, saveHistory, setWeeklyCheck })
+  useMvpGradeSettingsStore.setState({ status: 'ready', accounts: [A], weeklyOff: false, load, setWeeklyCheck })
 })
 
 describe('SettingsMvpGradeScreen', () => {
@@ -113,7 +113,7 @@ describe('SettingsMvpGradeScreen', () => {
     await fireEvent.press(view.getByLabelText('블랙'))
     await fireEvent.press(view.getByRole('button', { name: '저장' }))
 
-    expect(saveHistory).toHaveBeenCalledWith(
+    expect(saveMvpGradeHistory).toHaveBeenCalledWith(
       'A',
       [...A.history, { startDate: '2026-09-22', grade: 'black' }],
       expect.any(Date),
@@ -127,6 +127,14 @@ describe('SettingsMvpGradeScreen', () => {
     expect(toggle.props.accessibilityState?.checked).toBe(true)
     await fireEvent.press(toggle)
     expect(setWeeklyCheck).toHaveBeenCalledWith(false)
+  })
+
+  // 서버 답을 기다리는 동안 스위치가 옛 값에 서 있으면 눌러도 반응이 없는 것으로 보인다.
+  it('매주 등급 확인 스위치는 누른 값을 저장된 값 위에 덮어 그린다', async () => {
+    useMvpGradeSettingsStore.setState({ weeklyOff: false, weeklyOffPending: true })
+    const view = await renderOverlay(<SettingsMvpGradeScreen />)
+
+    expect(view.getByRole('switch', { name: '매주 등급 확인' }).props.accessibilityState?.checked).toBe(false)
   })
 })
 
@@ -184,10 +192,45 @@ describe('SettingsMvpGradeHistoryScreen', () => {
     expect(view.getByText('등급 기록을 지울까요?')).toBeTruthy()
     await fireEvent.press(view.getByText('기록 지우기'))
 
-    expect(saveHistory).toHaveBeenCalledWith(
+    expect(saveMvpGradeHistory).toHaveBeenCalledWith(
       'A',
       A.history.filter((entry) => entry.startDate !== '2026-06-11'),
       expect.any(Date),
     )
+  })
+
+  async function 지우기_확인까지() {
+    const view = await 그리기()
+    await fireEvent.press(view.getByLabelText('6월 11일 (목)부터 실버 고치기'))
+    await fireEvent.press(view.getByRole('button', { name: '이 기록 지우기' }))
+    return view
+  }
+
+  // 먼저 닫으면 실패 토스트가 무엇에 대한 것인지 알 수 없다.
+  it('지우기 확인 창은 서버가 받을 때까지 열려 있고 받으면 닫힌다', async () => {
+    let received = (): void => {}
+    jest.mocked(saveMvpGradeHistory).mockReturnValueOnce(
+      new Promise((resolve) => {
+        received = resolve
+      }),
+    )
+    const view = await 지우기_확인까지()
+
+    await fireEvent.press(view.getByText('기록 지우기'))
+    expect(view.getByText('등급 기록을 지울까요?')).toBeTruthy()
+    expect(view.getByTestId('button-busy')).toBeTruthy()
+
+    await act(async () => received())
+    expect(view.queryByText('등급 기록을 지울까요?')).toBeNull()
+  })
+
+  it('지우지 못하면 확인 창이 그대로다', async () => {
+    jest.mocked(saveMvpGradeHistory).mockRejectedValueOnce(new Error('offline'))
+    const view = await 지우기_확인까지()
+
+    await fireEvent.press(view.getByText('기록 지우기'))
+
+    expect(view.getByText('등급 기록을 지울까요?')).toBeTruthy()
+    expect(view.queryByTestId('button-busy')).toBeNull()
   })
 })

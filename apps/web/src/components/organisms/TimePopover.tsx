@@ -179,7 +179,7 @@ export function TimePopover({
         type="button"
         disabled={blocked}
         onClick={() => onConfirm(value)}
-        className="rounded-full bg-accent-soft px-[11px] py-[5px] text-sm font-bold text-accent-ink disabled:opacity-40"
+        className="rounded-full bg-accent-soft px-[11px] py-[5px] text-sm font-semibold text-accent-ink disabled:opacity-40"
       >
         확인
       </button>

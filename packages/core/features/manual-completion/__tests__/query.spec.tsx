@@ -40,9 +40,7 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-it('진입마다 묻는 서버 쿼리다', () => {
-  expect(manualCompletionOptions.staleTime).toBe(0)
-  expect(manualCompletionOptions.refetchOnWindowFocus).toBe('always')
+it('기기에 저장하지 않는 서버 쿼리다', () => {
   expect(manualCompletionOptions.meta).toEqual({ source: 'server' })
 })
 

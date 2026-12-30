@@ -90,7 +90,7 @@
 | `boss_split_settings` | `id`(uuid, `(ocid, boss_difficulty_id)` 는 UNIQUE) | 캐릭터 · 보스 난이도마다의 보스 관리 파티 설정. 분배를 정한 줄만 있다 | `storage/boss-party-settings.ts` | 지운다 (수동 선택 항목) | [[ADR-078]] |
 | `boss_profit_entries` | `id`(uuid, `(ocid, boss_difficulty_id, period_code)` 는 UNIQUE) | 한 캐릭터가 한 기간에 한 보스 난이도에서 거둔 수익 한 건. `clear_recorded_by` 가 차 있으면 처치 기록(결정석 가격 · 받은 메소 · 처치 날짜 · 분배)이고, 비어 있으면 그 기간만 고친 분배나 드롭만 있다. 월드도 여기 있다 | `storage/boss-profit.ts` · `storage/boss-party-period-overrides.ts` · `storage/boss-periods.ts` | 행 단위(처치는 보스 처치 · 드롭, 그 기간 값은 수동 선택 항목) | [[ADR-078]] |
 | `boss_drops` | `id`(uuid, 서버의 `drop_record_id`, `(profit_entry_id, item_id)` 는 UNIQUE) | 수익 건에 붙는 드롭 한 개와 판매가 · 받는 메소 · 분배 · 수수료. 상태는 서버 `boss_drops` 와 같은 `price_status` | `storage/boss-drops.ts` | 지운다 (보스 처치 · 드롭) | [[ADR-078]] |
-| `character_profiles` | `id`(uuid, `ocid` 는 UNIQUE) | 기록 옆에 보일 캐릭터 이름 · 초상 주소 · 월드 · 레벨 · 직업. 리프 자동 판정이 읽는 만든 날 | `storage/character-profiles.ts` | 남긴다 | `features/character.md` |
+| `character_profiles` | `id`(uuid, `ocid` 는 UNIQUE) | 기록 옆에 보일 캐릭터 이름 · 초상 주소 · 월드 · 레벨 · 직업. 리프 자동 판정이 읽는 만든 날. 앱을 켤 때 쿼리 캐시에 없는 추적 캐릭터의 `characterBasic` 도 이 값으로 채운다([[ADR-022]] 결정 9) | `storage/character-profiles.ts` | 남긴다 | `features/character.md` |
 | `character_world_leaps` | `id`(uuid, `previous_ocid` 는 UNIQUE) | 월드 리프로 바뀐 옛 ocid 와 그 캐릭터의 지금 ocid 의 연결. 리프한 기간의 중복 기록을 정리하고 옛 ocid 의 기록을 새 ocid 로 옮기는 데 쓴다([[ADR-101]] 결정 22). 다시 리프하면 앞 연결의 `ocid` 도 새 ocid 로 옮긴다([[ADR-286]] 결정 6) | `storage/character-world-leaps.ts` | 남긴다 | `features/character.md` |
 | `enhancement_totals` | `id`(uuid, `(ocid, history_date, category, item_name)` 는 UNIQUE) | 강화 내역을 날짜 · 캐릭터(ocid) · 분류 · 넥슨이 준 장비 이름별로 묶은 합계. 응답이 준 그날 이름을 그날 그 이름이었던 캐릭터에 붙여 적는다. 그 캐릭터의 메이플 ID 와 그날 이름은 읽을 때 `character_accounts` · `character_dated_names` 에서 찾는다. 비용은 MVP 할인 전 시도 비용과 할인을 받지 않는 파괴 방지 · 슈페리얼 비용이고, 스타포스는 그날 첫 성과 끝 성을 든다. 이벤트 월드 판정도 든다 | `storage/enhancement-totals.ts` | 지운다 (강화) | [[ADR-100]] · [[ADR-101]] |
 | `enhancement_history` | `id` | 옛 강화 응답 원본. 새 기기에는 만들지 않는다. 옛 기기는 합계로 옮기는 부팅 단계만 읽고, 옮긴 뒤 지운다 | `storage/enhancement-history.ts` | 남긴다 | [[ADR-100]] · [[ADR-101]] |
@@ -112,7 +112,7 @@
 | `mvp_grade_history` | `id`(uuid, `(account_id, from_date)` 는 UNIQUE) | 메이플 ID 마다 MVP 등급(등급 표의 줄 id)과 시작 날짜 | `storage/mvp-grades.ts` | 남긴다 | `features/mvp-grade.md` |
 | `character_accounts` | `id`(uuid, `(ocid, name, account_id)` 는 UNIQUE) | 캐릭터가 어느 메이플 ID 에 속했는지, 그것을 어느 넥슨 계정의 목록에서 봤는지와 처음 · 마지막으로 본 날 | `storage/character-accounts.ts` | 남긴다 | `features/mvp-grade.md` |
 | `server_sync_queue` | `id`(`record_id` 는 UNIQUE) | 서버로 올릴 기록. 서버 표 이름(`record_type`)과 기록 id 만 들고 값은 담지 않는다. 기록 표의 트리거와 Preferences 기록의 저장 함수가 넣고, 처음 동기화가 기기의 기록을 모두 넣는다. 넣은 차례는 rowid 다. `created_at` 은 그 기록이 마지막으로 바뀌어 넣은 시각이고, 처음 동기화의 넣기를 마친 시각 이하인 줄이 처음 올리기다. 옛 앱이 넣은 처치 · 가계부 · 강화 합계 · 드롭 판매가 줄은 1.1.0 기기 변환이 비운다 | `storage/server-sync-queue.ts` · `storage/sqlite/server-sync-triggers.ts` | 비운다 (어느 그룹을 골라도) | [[ADR-099]] 결정 10 · 67 · [[ADR-286]] 결정 8 |
-| `server_sync_pause` | 없음(한 줄) | 줄이 있으면 트리거와 Preferences 넣기가 대기 표에 넣지 않는다. `withServerSyncPaused` 가 트랜잭션 안에서 넣고 빼서 평소에는 비어 있다 | `storage/server-sync-queue.ts` | 남긴다 | [[ADR-099]] 결정 67 |
+| `server_sync_pause` | 없음(한 줄) | 줄이 있으면 트리거가 대기 표에 넣지 않는다. `withServerSyncPaused` 가 트랜잭션 안에서 넣고 빼서 평소에는 비어 있다 | `storage/server-sync-queue.ts` | 남긴다 | [[ADR-099]] 결정 67 |
 | `game_data_sections` | `id`(uuid, `section` 은 UNIQUE) | 게임 데이터 사본의 칸 하나. 서버 응답의 그 칸 JSON 을 그대로 든다 | `storage/game-data-copy.ts` | 남긴다 | [[ADR-020]] |
 | `game_data_meta` | `id`(uuid, `key` 는 UNIQUE) | 사본의 표식(계약 판 · ETag). 칸과 한 트랜잭션으로 쓰고, 있으면 다 받은 사본이다 | `storage/game-data-copy.ts` | 남긴다 | [[ADR-020]] |
 | `usage_events` | `id`(uuid) | 서버로 보낼 사용 로그. 백그라운드로 갈 때와 다음 실행 때 통째로 꺼내 보내고, 꺼낸 줄은 지운다. 신원이 없는 기기에서 끝없이 자라지 않게 500줄까지만 둔다 | `storage/usage-events.ts` | 남긴다 | [[ADR-158]] |
@@ -206,6 +206,12 @@
 - 외래키 동작(`ON DELETE CASCADE` · `ON DELETE SET NULL`)으로 지워지거나 고쳐진 줄도 트리거를 부른다. 수익 건을 지우면 그 드롭의
   지우기가, 인벤토리 줄을 지우면 그 줄을 가리키던 가계부 기록이 함께 들어간다.
 - `server_sync_pause` 에 줄이 있는 동안은 넣지 않는다(`withServerSyncPaused`). 받은 줄을 넣거나 올리기의 결과로 기기 줄을 고칠 때다.
+  그 트랜잭션이 열려 있는 동안 들어온 기록 쓰기가 함께 빠지지 않게, 기록 표에 쓰는 저장 함수는 모두 `inTransaction` 으로 써서 그
+  트랜잭션이 끝난 뒤에 돈다([[ADR-099]] 결정 76).
+- 사용자가 눌러서 하는 저장은 트랜잭션을 연 채 서버의 답을 기다린다([[ADR-579]] 결정 4). 저장소 함수는 저장이 넘긴 세션을 받으면
+  `inTransaction` 을 다시 열지 않고 그 트랜잭션 안에서 쓴다(`storage/save-session.ts` 의 `inRecordTransaction`). 트리거가 넣은 대기
+  줄은 서버가 받으면 같은 트랜잭션에서 지우고, 받지 않으면 쓴 줄과 함께 되돌린다. 이 저장의 줄은 넣은 시각(`created_at`)이 저장 전과
+  달라진 대기 줄로 가린다. 그동안 같은 연결의 다른 쓰기는 길어도 15초 기다린다.
 - 동기화의 받기가 넣은 줄의 ocid · 메이플 ID 칸(`ocid` · `previous_ocid` · `receiver_ocid` · `account_id`)은 이 기기의
   `character_accounts` 에 짝이 없으면 원문 대신 `#` 를 붙인 해시다(`storage/server-sync-pull.ts`, [[ADR-099]] 결정 12 · 67). 줄의
   주인인 메이플 ID 를 모르는 줄은 받기가 넣지 않아(결정 68), `#` 로 남는 것은 그 메이플 ID 에서 지운 캐릭터와 다른 캐릭터를 가리키는

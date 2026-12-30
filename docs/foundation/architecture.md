@@ -14,6 +14,9 @@
   `lib/` 에 둔다.
 - 앱과 웹이 함께 쓰는 로직(`features/` · `lib/` · `storage/` · `nexon/` · `server/` · `native/` 의 포트)은 `packages/core` 에 둔다.
   core 는 플랫폼 패키지(`react-native` · `expo-*` 등)를 가져오지 않고, 플랫폼 기능은 포트로 받는다([[ADR-005]] 결정 8).
+- 사용자가 눌러서 하는 저장은 저장소 함수를 `runManualSave` 로 감싸고, 그 안에서 부르는 저장소 함수마다 받은 세션을 넘긴다
+  ([[ADR-579]] 결정 4). 서버가 받은 뒤에 기기에 남기려는 것이다. 세션을 넘기지 않은 저장소 함수가 기록 표에 쓰면 저장의 트랜잭션이
+  끝나기를 기다리며 멈춘다. 절차는 `foundation/server-sync.md` 의 `손으로 적는 저장` 에 있다.
 - 한 파일이 관심사를 둘 이상 다루면 나눈다. 줄 수는 기준이 아니다([[ADR-004]] 결정 7).
 - 런타임 import 사이클을 만들지 않는다. 값은 정의한 파일에서 바로 가져온다([[ADR-005]] 결정 7).
 
@@ -78,23 +81,27 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
 └── src/
     ├── app/          페이지(App Router). 폴더 경로가 주소이고, layout.tsx 가 모든 페이지의 틀 · 테마 스크립트 · 색을 건다.
     │                 web-shell.tsx 가 부팅 · 잠금 창 · 토스트 · 주소 막기를 맡고, onboarding/ 은 온보딩 창을, mvp-grade/ 는 MVP 등급
-    │                 묻는 창을, resumable-task/ 는 작업 진행 · 이어서 하기 창을, inventory/ 는 떠 있는 인벤토리 창 · 가방 단추와 상단 바의 얼굴을 세운다.
+    │                 묻는 창을, resumable-task/ 는 작업 진행 · 이어서 하기 창을, inventory/ 는 인벤토리(떠 있는 창, 좁은 폭은 본문 대신 여는 페이지) · 가방 단추와 상단 바의 얼굴을 세운다.
     │                 site-ads.tsx 가 광고 스크립트와 광고 자리를 놓고, ads.txt/ 가 빌드할 때 ads.txt 를 만든다
     ├── components/   공용 UI. 앱처럼 atoms · molecules · organisms · templates 네 단계
     ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수(menu.ts) · 로그인 상태로 주소를 막는 함수(access.ts) ·
     │                 넥슨 연동에서 돌아와 계정 관리 창을 여는 주소(settings-links.ts) · 그 주소의 꼬리를 읽고 지우는 훅(location-hash.ts) ·
-    │                 좁은 폭의 로그인 페이지를 뒤로 가기로 닫는 훅(back-closes-page.ts)
+    │                 좁은 폭에서 연 페이지와 창을 뒤로 가기로 닫는 훅(back-closes-page.ts · phone-pages.ts) ·
+    │                 사용 로그에 적을 앱 화면 이름(usage-screens.ts) · 주소마다의 화면 종류(screen-kinds.ts)
     ├── theme/        첫 그림 전에 라이트 · 다크를 거는 스크립트
     ├── frame/        페이지 틀의 폭 구간(좁음 · 중간 · 넓음)과, 첫 그림 전에 그 구간을 `<html data-frame>` 에 거는 스크립트(frame-boot.ts) ·
     │                 지금 구간을 읽는 훅(use-frame.ts)
     ├── features/     웹만 쓰는 기능. notices/(서버에서 받은 공지를 나눠 주는 자리 · 소식 창의 상태 · 그릴 글을 고르는 함수) ·
-    │                 auth/(넥슨 로그인으로 탭을 보냈다 돌아오는 왕복) · session/(로그인 창 · 캐릭터 관리 창의 열림과 로그인 창의 단계) ·
+    │                 auth/(넥슨 로그인으로 탭을 보냈다 돌아오는 왕복) · session/(로그인 창 · 캐릭터 관리 창의 열림과 로그인 창의 단계 ·
+    │                 브라우저가 저장소를 막았는지) ·
     │                 cashbook/(거래 내역의 `거래로 이동` 이 가계부에 넘기는 기록) · inventory/(인벤토리 창의 열림 · 접힘 · 옮긴 자리와
-    │                 화면 안에 가둔 창의 자리) · ads/(광고 환경 변수 · 광고를 띄우는 페이지 · 여백 광고와 폭 구간마다의 맨 위 · 본문 끝 광고 크기)
+    │                 화면 안에 가둔 창의 자리) · ads/(광고 환경 변수 · 광고를 띄우는 페이지 · 여백 광고와 폭 구간마다의 맨 위 · 본문 끝 광고 크기) ·
+    │                 usage-log/(웹의 방문 · 화면을 사용 로그에 적는 훅)
     ├── lib/          범용 함수와 훅. 꺾은선 경로(spark-path.ts) · 게임 데이터 그림의 주소(image-ref.ts) · 그림 자르기(image-crop.ts) ·
     │                 남은 시간 숫자(countdown.ts) · 쪽 나누기(paging.ts) · 일정 간격으로 도는 시계(use-now.ts) · 팝오버를 붙일 자리(use-popover-anchor.ts) ·
     │                 이름 칸 줄 나누기(name-lines.ts) · 화면 크기(use-viewport-size.ts)
-    ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다. 넥슨 로그인의 짝을 탭에 두는 곳(nexon-sign-in.ts)
+    ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다. 넥슨 로그인의 짝을 탭에 두는 곳(nexon-sign-in.ts) ·
+    │                 이 사이트가 마지막으로 보인 시각을 탭끼리 함께 보는 곳(usage-seen-at.ts) · 브라우저가 저장소를 막았는지 보는 함수(storage-access.ts)
     ├── native/       네이티브 포트의 웹 어댑터(adapters/). 브라우저에 없는 기능은 아무 일도 하지 않는 포트(web-absent.ts)다
     ├── types/        타입을 내지 않는 패키지의 선언
     └── boot.ts       포트 주입(installPorts) · 게임 데이터 열기(startWebData) · 셸이 첫 렌더에서 부르는 한 번의 부팅(bootWebOnce)
@@ -114,7 +121,8 @@ packages/core/    앱과 웹이 함께 쓰는 로직. src 없이 폴더를 바�
 packages/tokens/  앱과 웹이 함께 쓰는 디자인 값. @maple-routine/tokens/<파일> 로 가져온다
 ├── package.json
 ├── typography.cjs  글자 크기 · 줄 높이 · 굵기 표. 역할마다 고르는 표는 design-system/typography.md
-├── icon-paths.ts   lucide 에 없는 그림 아이콘 다섯(단풍잎 · 배낭 · 카카오톡 · 수익 · 원 없는 물음표)의 좌표
+├── icon-paths.ts   lucide 에 없는 그림 아이콘 여섯(단풍잎 · 배낭 · 카카오톡 · 수익 · 원 없는 물음표 · 튜토리얼의 손가락)의 좌표
+├── clear-mark.ts  앱 스케줄러 타일의 `CLEAR` 글자 SVG 패스와 색. apps/mobile/scripts/make-clear-mark.py 가 만든다
 ├── splash-leaf.ts  스플래시의 모서리를 둥글린 단풍잎 경로. 앱 로그인 화면과 웹 로그인 창의 이름 묶음도 쓴다
 ├── splash-wordmark.ts  `메이플 루틴` 글자의 SVG 패스. apps/mobile/scripts/make-splash-wordmark.py 가 만든다. 웹 로고 · 로그인 창도 쓴다
 ├── difficulty-badge.ts  보스 난이도 배지의 칠 · 테두리 · 글자 색. 앱의 `Badge` 와 웹의 `DifficultyBadge` 가 같은 값을 읽는다
@@ -137,7 +145,8 @@ packages/tokens/  앱과 웹이 함께 쓰는 디자인 값. @maple-routine/toke
 `apps/mobile/index.ts` 가 모듈 최상위에서 이 순서로 부른다.
 
 1. `installPorts()` 가 포트 스물다섯(저장소 셋 · 네이티브 스물둘)을 주입한다. 주입 전에 포트를 쓰면 던지므로 가장
-   먼저 부른다([[ADR-004]] 결정 2).
+   먼저 부른다([[ADR-004]] 결정 2). 손으로 적는 저장이 부를 동기화의 함수 셋도 여기서 꽂는다(`setManualSaveSync`). 꽂기 전의 저장은
+   던진다.
 2. `loadGameData()` 가 기기 사본과 서버 응답으로 게임 데이터 표를 덮어쓴다. Preferences 를 읽으므로 포트 주입 뒤다.
    결과는 기다리지 않는다([[ADR-020]]). 1.1.0 기기 변환도 여기서 건다. 저장소를 건드리기 전에 기록 접근을 막고, 게임 데이터가
    준비되고 점검 잠금이 풀려 있으면 변환한 뒤 푼다([[ADR-286]] 결정 1).
@@ -180,6 +189,10 @@ packages/tokens/  앱과 웹이 함께 쓰는 디자인 값. @maple-routine/toke
 값은 그 값을 정의한 파일에서 바로 가져온다. 재수출(`index.ts`)을 거쳐 가져오면 자기 자신으로 돌아오는 고리가
 생기기 쉽다. 타입만 필요할 때는 `import type` 이 빌드에서 지워지므로 재수출을 거쳐도 된다. 이유는 [[ADR-005]] 결정 7 에
 있고, `apps/mobile/src/__tests__/require-cycle-policy.test.ts` 가 `apps/mobile/src/` 와 `packages/core` 전체를 한 그래프로 검사한다.
+
+저장 실행기(`features/manual-save/run.ts`)는 동기화(`features/server-sync`)를 가져오지 않는다. 동기화는 받은 뒤 화면을 다시 읽히려고
+화면 스토어들을 가져오고, 스토어들은 저장하려고 실행기를 가져온다. 그래서 실행기는 `features/manual-save/sync-slot.ts` 에 꽂힌 함수를
+부르고, 앱과 웹의 `boot.ts` 가 동기화의 함수(`features/server-sync/manual-save-sync.ts`)를 꽂는다.
 
 ## 테스트
 

@@ -16,22 +16,21 @@
 // 여기서는 **화면이 그 규칙에 닿는 두 번째 경로**인 접근성 액션으로 본다(끌기와 같은 문을 쓰므로,
 // 결과가 `moveOcid` 와 같은지는 그쪽으로 확인된다).
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 import { worldKeyOfApiName } from '@maple-routine/core/lib/world/worlds'
 
 import { getCharacterPickerRoster } from '@maple-routine/core/features/schedule-sync/schedule-sync'
 import { fetchCharacterList } from '@maple-routine/core/nexon/character'
-import { NexonAuthError, NexonRateLimitError } from '@maple-routine/core/nexon/errors'
+import { resetNexonMaintenanceForTest, useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
+import { NexonAuthError, NexonMaintenanceError, NexonRateLimitError } from '@maple-routine/core/nexon/errors'
 import { getAuthConfig } from '@maple-routine/core/storage/api-key'
-import {
-  clearRepresentativeCharacter,
-  getRepresentativeCharacter,
-  setRepresentativeCharacter,
-} from '@maple-routine/core/storage/character-selection'
+import { getRepresentativeCharacter } from '@maple-routine/core/storage/character-selection'
 import { getScheduleProbeLedger } from '@maple-routine/core/storage/schedule-probe-ledger'
 import { queryClient } from '@maple-routine/core/features/query/client'
 import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { CHARACTER_BASIC_TTL_MS } from '@maple-routine/core/features/schedule-sync/character-basic-fetch'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { saveTrackedCharacters } from '@maple-routine/core/features/schedule-sync/save-tracked'
 import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
 import type { CachedCharacterBasicEntry } from '@maple-routine/core/storage/character-basic-cache'
@@ -57,11 +56,7 @@ const mockEvaluateMvpAsk = jest.fn()
 jest.mock('../../../hooks/useSettingsNavigation', () => ({ useSettingsNavigation: jest.fn() }))
 jest.mock('@maple-routine/core/nexon/character', () => ({ fetchCharacterList: jest.fn() }))
 jest.mock('@maple-routine/core/storage/api-key', () => ({ getAuthConfig: jest.fn() }))
-jest.mock('@maple-routine/core/storage/character-selection', () => ({
-  getRepresentativeCharacter: jest.fn(),
-  setRepresentativeCharacter: jest.fn(),
-  clearRepresentativeCharacter: jest.fn(),
-}))
+jest.mock('@maple-routine/core/storage/character-selection', () => ({ getRepresentativeCharacter: jest.fn() }))
 jest.mock('@maple-routine/core/storage/schedule-probe-ledger', () => ({ getScheduleProbeLedger: jest.fn() }))
 
 // `toScheduleSyncError` 는 실물을 쓴다(문구가 원인에서 나온다). `...requireActual` 을
@@ -92,8 +87,6 @@ const mockedUseSettingsNavigation = jest.mocked(useSettingsNavigation)
 const mockedFetchCharacterList = jest.mocked(fetchCharacterList)
 const mockedGetAuthConfig = jest.mocked(getAuthConfig)
 const mockedGetRepresentative = jest.mocked(getRepresentativeCharacter)
-const mockedSetRepresentative = jest.mocked(setRepresentativeCharacter)
-const mockedClearRepresentative = jest.mocked(clearRepresentativeCharacter)
 const mockedGetLedger = jest.mocked(getScheduleProbeLedger)
 const mockedUseTrackedOcids = jest.mocked(useTrackedOcids)
 const mockedSaveTracked = jest.mocked(saveTrackedCharacters)
@@ -219,6 +212,7 @@ function isRepresentative(view: Rendered, name: string): boolean {
 }
 
 beforeEach(() => {
+  resetNexonMaintenanceForTest()
   rosterByAccount = {
     'account-a': [후보(낟낟), 후보(달의아이), 후보(별헤는밤)],
     'account-b': [후보(밤샘메린)],
@@ -237,8 +231,6 @@ beforeEach(() => {
   queryClient.clear()
   for (const [ocid, entry] of 캐시된캐릭터) queryClient.setQueryData(queryKeys.characterBasic(ocid), entry)
   mockedGetRepresentative.mockResolvedValue(null)
-  mockedSetRepresentative.mockResolvedValue(undefined)
-  mockedClearRepresentative.mockResolvedValue(undefined)
   mockedGetLedger.mockResolvedValue({ unavailable: false, dates: {} })
   mockedRoster.mockImplementation(async (onUpdate, options) => {
     const accountId = options?.accountId ?? ''
@@ -598,7 +590,7 @@ describe('순서. 놓은 자리가 배열 순서다', () => {
     await act(async () => {})
 
     // 레벨(294· 260· 250)로 되돌리지 않는다.
-    expect(mockedSaveTracked).toHaveBeenCalledWith(['a2', 'a1', 'a3'], expect.any(Function))
+    expect(mockedSaveTracked).toHaveBeenCalledWith(['a2', 'a1', 'a3'], expect.objectContaining({ onProgress: expect.any(Function) }))
   })
 })
 
@@ -730,6 +722,91 @@ describe('못 고르는 계정', () => {
     // 라벨 오른쪽의 **n개 중 m개 표시** 는 뺐다.
     expect(view.queryByText(/개 중 .*개 표시/)).toBeNull()
   })
+
+  // 받아 둔 후보가 모두 위 층에 있으면 아래에 그릴 줄이 없다. 조회가 끝나지 않았거나 실패했는데 `표시할 캐릭터가 없어요` 라고
+  // 하면 새로 만든 캐릭터가 없는 것으로 읽힌다.
+  describe('받아 둔 후보를 전부 골랐는데', () => {
+    const 받아둔후보 = (then: () => Promise<void>): void => {
+      mockTrackedOcids(['a1', 'a2', 'a3'])
+      mockedRoster.mockImplementation(async (onUpdate) => {
+        onUpdate([후보(낟낟), 후보(달의아이), 후보(별헤는밤)])
+        return then()
+      })
+    }
+
+    it('아직 조회 중이면 조회 중이라고 말한다', async () => {
+      받아둔후보(() => new Promise<void>(() => {}))
+
+      const view = await renderScreen()
+
+      expect(view.getByText('캐릭터 목록을 불러오고 있어요')).toBeTruthy()
+      expect(view.queryByText('표시할 캐릭터가 없어요')).toBeNull()
+    })
+
+    it('조회가 실패했으면 실패와 `다시 시도` 를 보인다', async () => {
+      받아둔후보(() => Promise.reject(new Error('boom')))
+
+      const view = await renderScreen()
+
+      expect(view.getByText('캐릭터 목록을 불러오지 못했습니다')).toBeTruthy()
+      expect(view.getByText('다시 시도')).toBeTruthy()
+      expect(view.queryByTestId('stale-banner')).toBeNull()
+      expect(view.queryByText('표시할 캐릭터가 없어요')).toBeNull()
+    })
+
+    it('넥슨이 점검 중이면 버튼 없이 점검이 끝난 뒤 다시 오라고 말한다', async () => {
+      받아둔후보(() => Promise.reject(new NexonMaintenanceError('점검', 'game')))
+
+      const view = await renderScreen()
+
+      expect(view.getByText('점검이 끝난 뒤 다시 불러와주세요')).toBeTruthy()
+      expect(view.queryByText('다시 시도')).toBeNull()
+    })
+  })
+})
+
+describe('넥슨 점검 중에 얼굴을 모르는 캐릭터', () => {
+  const 문구 = 'API 점검이 끝나면 캐릭터 정보가 갱신됩니다'
+
+  function 얼굴모름(character: MapleCharacter): void {
+    const entry = 캐시(character)
+    queryClient.setQueryData(queryKeys.characterBasic(character.ocid), { ...entry, profile: { ...entry.profile, imageUrl: null } })
+  }
+
+  it('선택된 캐릭터 머리 아래에 문구를 한 번 적는다', async () => {
+    useNexonMaintenanceStore.setState({ active: true })
+    얼굴모름(낟낟)
+    얼굴모름(달의아이)
+    mockTrackedOcids(['a1', 'a2'])
+
+    const view = await renderScreen()
+
+    expect(within(view.getByTestId('character-manage-selected')).getByText(문구)).toBeTruthy()
+  })
+
+  it('얼굴을 다 알면 없다', async () => {
+    useNexonMaintenanceStore.setState({ active: true })
+    mockTrackedOcids(['a1'])
+
+    expect((await renderScreen()).queryByText(문구)).toBeNull()
+  })
+
+  it('점검이 아니면 얼굴을 몰라도 없다', async () => {
+    얼굴모름(낟낟)
+    mockTrackedOcids(['a1'])
+
+    expect((await renderScreen()).queryByText(문구)).toBeNull()
+  })
+
+  // 점검이 끝나도 얼굴이 채워지지 않는다.
+  it('조회 불가 캐릭터는 세지 않는다', async () => {
+    useNexonMaintenanceStore.setState({ active: true })
+    얼굴모름(낟낟)
+    mockedGetLedger.mockResolvedValue({ unavailable: true, dates: {} })
+    mockTrackedOcids(['a1'])
+
+    expect((await renderScreen()).queryByText(문구)).toBeNull()
+  })
 })
 
 describe('키 재입력 진입점', () => {
@@ -822,15 +899,9 @@ describe('저장', () => {
     expect(isSaveDisabled(view)).toBe(false)
   })
 
-  // 스케줄러 둘과 보스 수익은 캐시의 추적 목록 · 회차를 보므로 저장과 함께 바뀐다. 화면이 따로 읽히는 것은 없다.
-  it('목록을 먼저 쓰고 대표를 그 뒤에 쓴다', async () => {
-    const order: string[] = []
-    mockedSaveTracked.mockImplementation(async () => {
-      order.push('save')
-    })
-    mockedSetRepresentative.mockImplementation(async () => {
-      order.push('representative')
-    })
+  // 목록과 대표는 한 요청으로 저장된다. 따로 쓰면 하나만 서버에 남을 수 있다. today 가 구독하는 선택 스토어의 대표는 저장이 서버가
+  // 받은 뒤에 다시 읽는다.
+  it('목록과 고른 대표를 한 저장으로 넘기고, 끝나면 화면을 닫는다', async () => {
     mockTrackedOcids(['a1'])
     const view = await renderScreen()
     await press(view.getByText('달의아이'))
@@ -839,42 +910,13 @@ describe('저장', () => {
     await press(saveButton(view))
     await act(async () => {})
 
-    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1', 'a2'], expect.any(Function))
-    expect(mockedSetRepresentative).toHaveBeenCalledWith('a2')
-    // 목록 저장이 먼저 돌아야 한다. `setTrackedCharacterOcids` 가 목록에 없는 대표를 지운다.
-    expect(order).toEqual(['save', 'representative'])
+    expect(mockedSaveTracked).toHaveBeenCalledTimes(1)
+    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1', 'a2'], { representative: 'a2', onProgress: expect.any(Function) })
     expect(goBack).toHaveBeenCalled()
     expect(mockEvaluateMvpAsk).toHaveBeenCalled()
   })
 
-  // today 는 탭이라 이 화면을 다녀와도 다시 마운트되지 않는다. 저장소만 고치면 today 가 든 값이
-  // 안 바뀌어 당기기 전까지 옛 대표를 그렸다(#395).
-  it('저장하면 today 가 구독하는 선택 스토어의 대표가 바뀐다', async () => {
-    mockTrackedOcids(['a1'])
-    const view = await renderScreen()
-    await press(view.getByText('달의아이'))
-    await press(star(view, '달의아이'))
-
-    await press(saveButton(view))
-    await act(async () => {})
-
-    expect(useCharacterSelectionStore.getState().representativeOcid).toBe('a2')
-  })
-
-  it('대표를 비우고 저장하면 선택 스토어의 대표도 빈다', async () => {
-    useCharacterSelectionStore.setState({ representativeOcid: 'a1', isRepresentativeHydrated: true })
-    mockedGetRepresentative.mockResolvedValue('a1')
-    mockTrackedOcids(['a1', 'a2'])
-    const view = await renderScreen()
-    await press(view.getByLabelText('낟낟 선택 해제'))
-
-    await press(saveButton(view))
-    await act(async () => {})
-
-    expect(useCharacterSelectionStore.getState().representativeOcid).toBeNull()
-  })
-
-  it('대표를 고르지 않았으면 저장할 때 그 키를 지운다', async () => {
+  it('대표를 고르지 않았으면 저장된 대표를 지우는 값으로 넘긴다', async () => {
     mockTrackedOcids(['a1'])
     const view = await renderScreen()
     await press(view.getByText('달의아이'))
@@ -882,8 +924,38 @@ describe('저장', () => {
     await press(saveButton(view))
     await act(async () => {})
 
-    expect(mockedClearRepresentative).toHaveBeenCalledTimes(1)
-    expect(mockedSetRepresentative).not.toHaveBeenCalled()
+    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1', 'a2'], expect.objectContaining({ representative: null }))
+  })
+
+  // 문구는 저장 쪽이 띄운다. 고른 것을 둔 채 화면에 남아 다시 누를 수 있어야 한다.
+  it('서버가 저장을 받지 못하면 진행률 모달을 닫고 고른 것을 둔 채 화면에 남는다', async () => {
+    mockedSaveTracked.mockRejectedValue(new ManualSaveError('failed'))
+    mockTrackedOcids(['a1'])
+    const view = await renderScreen()
+    await press(view.getByText('달의아이'))
+
+    await press(saveButton(view))
+    await act(async () => {})
+
+    expect(view.queryByText(/캐릭터 정보를 저장하고 있어요/)).toBeNull()
+    expect(goBack).not.toHaveBeenCalled()
+    expect(mockEvaluateMvpAsk).not.toHaveBeenCalled()
+    expect(namesIn(view, 'character-manage-selected')).toEqual(['낟낟', '달의아이'])
+    expect(isSaveDisabled(view)).toBe(false)
+  })
+
+  // 다른 기기가 바꾼 것이라 다시 눌러도 같은 답이다.
+  it('다른 기기 때문에 거절되면 화면을 닫는다', async () => {
+    mockedSaveTracked.mockRejectedValue(new ManualSaveError('rejected', 'record_deleted'))
+    mockTrackedOcids(['a1'])
+    const view = await renderScreen()
+    await press(view.getByText('달의아이'))
+
+    await press(saveButton(view))
+    await act(async () => {})
+
+    expect(goBack).toHaveBeenCalled()
+    expect(mockEvaluateMvpAsk).not.toHaveBeenCalled()
   })
 
   it('저장 중에는 진행률 모달을 띄운다', async () => {
@@ -1016,7 +1088,7 @@ describe('비활성화. 고른 캐릭터가 하나도 없는 메이플 ID', () =
 
     await press(view.getByText('저장'))
     await press(view.getByTestId('deactivate-maple-id-primary'))
-    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1'], expect.any(Function))
+    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1'], expect.objectContaining({ onProgress: expect.any(Function) }))
   })
 
   it('캐릭터가 남는 저장은 묻지 않는다', async () => {
@@ -1026,7 +1098,7 @@ describe('비활성화. 고른 캐릭터가 하나도 없는 메이플 ID', () =
     await press(view.getByLabelText('달의아이 선택 해제'))
     await press(view.getByText('저장'))
 
-    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1'], expect.any(Function))
+    expect(mockedSaveTracked).toHaveBeenCalledWith(['a1'], expect.objectContaining({ onProgress: expect.any(Function) }))
   })
 })
 
@@ -1036,4 +1108,58 @@ it('새 계정을 등록하고 오면 그 메이플 ID 의 후보가 열려 있�
   const view = await renderScreen('account-b')
 
   expect(namesIn(view, 'character-manage-candidates')).toEqual(['밤샘메린'])
+})
+
+// 두 목록이 두 열이 된다. 고르고 빼는 규칙은 폰과 같은 컨트롤러가 갖고 있어, 여기서는 어느 열에 서는지와 눌렀을 때 옮겨 가는지를 본다.
+describe('태블릿. 두 목록이 두 열로 나란히 선다', () => {
+  const 창 = (width: number, height: number): void => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+  }
+  afterEach(() => jest.restoreAllMocks())
+
+  describe.each([
+    ['세로', 820, 1180],
+    ['가로', 1180, 820],
+  ])('%s', (_name, width, height) => {
+    beforeEach(() => {
+      창(width, height)
+      mockTrackedOcids(['a1', 'b1'])
+    })
+
+    it('왼쪽 열에는 선택된 캐릭터만, 오른쪽 열에는 메이플 ID 드롭다운과 후보만 있다', async () => {
+      const view = await renderScreen()
+      const left = within(view.getByTestId('character-manage-selected-column'))
+      const right = within(view.getByTestId('character-manage-candidates-column'))
+
+      expect(flattenStyle(view.getByTestId('character-manage-body').props.style).flexDirection).toBe('row')
+      expect(left.getByText('선택된 캐릭터')).toBeTruthy()
+      expect(left.getAllByTestId('character-manage-selected-row')).toHaveLength(2)
+      expect(left.queryByTestId('character-manage-candidate-row')).toBeNull()
+      expect(right.getByTestId('account-select-button')).toBeTruthy()
+      expect(right.getByText('캐릭터 추가')).toBeTruthy()
+      expect(right.getAllByTestId('character-manage-candidate-row')).toHaveLength(2)
+      expect(right.queryByTestId('character-manage-selected-row')).toBeNull()
+    })
+
+    it('후보를 누르면 왼쪽 열의 끝으로, 빼면 오른쪽 열로 돌아온다', async () => {
+      const view = await renderScreen()
+
+      await press(view.getByText('별헤는밤'))
+      expect(namesIn(view, 'character-manage-selected')).toEqual(['낟낟', '밤샘메린', '별헤는밤'])
+      expect(namesIn(view, 'character-manage-candidates')).toEqual(['달의아이'])
+
+      await press(view.getByLabelText('낟낟 선택 해제'))
+      expect(namesIn(view, 'character-manage-selected')).toEqual(['밤샘메린', '별헤는밤'])
+      expect(namesIn(view, 'character-manage-candidates')).toEqual(['낟낟', '달의아이'])
+    })
+  })
+
+  // 두 카드 바탕은 한 격자의 구분자 칸을 따라 움직인다. 열마다 격자가 따로면 따라갈 칸이 없다.
+  it('폰의 두 카드 바탕을 깔지 않는다', async () => {
+    창(820, 1180)
+
+    const view = await renderScreen()
+
+    expect(view.queryByTestId('character-manage-upper-card')).toBeNull()
+  })
 })

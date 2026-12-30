@@ -109,6 +109,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | `theme` | 테마 · 색 토큰 · 배경 | `features/theme.md` |
 | `notifications` | 로컬 알림 · 공지 푸시 | `features/notifications.md` |
 | `live-update` | OTA 업데이트 | `features/live-update.md` |
+| `tutorial` | 튜토리얼 | `features/tutorial.md` |
 | `splash` | 스플래시 | `features/splash.md` |
 | `ads` | 광고 | `features/ads.md` |
 | `site` | 안내 사이트 | `features/site.md` |
@@ -183,13 +184,13 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-013+151+232](./adr/ADR-013+151+232_splash_boot.md) | 🟢 | splash | 스플래시와 앱 아이콘 |
 | [ADR-014](./adr/ADR-014_ads_inline.md) | 🟢 | ads | 광고 배선 |
 | [ADR-015+156+265+509](./adr/ADR-015+156+265+509_site_guide.md) | 🟢 | site | 안내 사이트 |
-| [ADR-016+167+181+197+264+266+280+304+343+395+485](./adr/ADR-016+167+181+197+264+266+280+304+343+395+485_server_platform.md) | ⚪ | server | 서버 구성 · 관리 화면 짜임 |
-| [ADR-017+159+172+185+194](./adr/ADR-017+159+172+185+194_server_users.md) | 🟢 | server | 서버의 사용자와 신원 · 로그아웃과 계정 삭제 · 키 사용자 합치기 · 추천인 코드 |
+| [ADR-016+167+181+197+264+266+280+304+343+395+485+565+570+574](./adr/ADR-016+167+181+197+264+266+280+304+343+395+485+565+570+574_server_platform.md) | ⚪ | server | 서버 구성 · DB 박스 설정 · 관리 화면 짜임 |
+| [ADR-017+159+172+185+194+571](./adr/ADR-017+159+172+185+194+571_server_users.md) | 🟢 | server | 서버의 사용자와 신원 · 로그아웃과 계정 삭제 · 키 사용자 합치기 · 추천인 코드 |
 | [ADR-018](./adr/ADR-018_server-sync_drop-price.md) | 🟢 | server-sync | 드롭 기록의 id 와 월드 |
 | [ADR-019](./adr/ADR-019_game-data_reference.md) | 🟢 | game-data | 게임 데이터의 규칙 |
 | [ADR-020+097+103+140+244+263+430+443+446+482+487](./adr/ADR-020+097+103+140+244+263+430+443+446+482+487_game-data_server-catalog.md) | 🟢 | game-data | 게임 데이터 서버 표와 기기 사본 |
 | [ADR-021+195+329](./adr/ADR-021+195+329_nexon-api_sync.md) | 🟢 | nexon-api | 넥슨 API 호출과 스케줄러 동기화 |
-| [ADR-022+081](./adr/ADR-022+081_error-resilience_failure-states.md) | 🟢 | error-resilience | 실패를 알리는 방법과 기간 데이터 상태 |
+| [ADR-022+081+583](./adr/ADR-022+081+583_error-resilience_failure-states.md) | 🟢 | error-resilience | 실패를 알리는 방법과 기간 데이터 상태 |
 | [ADR-023](./adr/ADR-023_error-resilience_resumable-task.md) | 🟢 | error-resilience | 이어서 하는 작업과 기록 판 알림 |
 | [ADR-024+196](./adr/ADR-024+196_auth_api-key.md) | 🟢 | auth | API 키 로그인과 키 재입력 |
 | [ADR-025+068+083+105+166+169+170+171+192+207+233](./adr/ADR-025+068+083+105+166+169+170+171+192+207+233_auth_nexon-login.md) | 🟢 | auth | 넥슨 로그인 |
@@ -200,13 +201,13 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-030+371](./adr/ADR-030+371_character_selection.md) | 🟢 | character | 캐릭터 선택 |
 | [ADR-031+155+177+219+450+463+540](./adr/ADR-031+155+177+219+450+463+540_character_portrait.md) | 🟢 | character | 캐릭터 초상화 |
 | [ADR-032+204+299](./adr/ADR-032+204+299_content-scheduler_cache.md) | 🟢 | content-scheduler | 스케줄러 응답 병합과 캐시 |
-| [ADR-033+274+358+448](./adr/ADR-033+274+358+448_content-scheduler_cards.md) | 🟢 | content-scheduler | 컨텐츠 카드와 완료 판정 |
+| [ADR-033+274+358+448+581](./adr/ADR-033+274+358+448+581_content-scheduler_cards.md) | 🟢 | content-scheduler | 컨텐츠 종류와 완료 판정 |
 | [ADR-034+175+298+311+360+372](./adr/ADR-034+175+298+311+360+372_content-scheduler_tracking-mode.md) | 🟢 | content-scheduler | 자동 · 수동 추적 모드와 컨텐츠 관리 · 두 관리 화면의 `저장` |
 | [ADR-035+359](./adr/ADR-035+359_content-scheduler_layout.md) | 🟢 | content-scheduler | 스케줄러 화면의 레일 아래 간격과 묶음 제목 |
 | [ADR-036+312+320+373+479](./adr/ADR-036+312+320+373+479_boss-scheduler_boss-list.md) | 🟢 | boss-scheduler | 보스 스케줄러 목록과 보스 관리 화면 · 보스 관리의 초안과 `저장` |
 | [ADR-037+435](./adr/ADR-037+435_boss-scheduler_completion.md) | 🟢 | boss-scheduler | 보스 완료 판정과 주간 한도 |
 | [ADR-038+220+238+288+313](./adr/ADR-038+220+238+288+313_boss-scheduler_party.md) | 🟢 | boss-scheduler | 보스 파티 인원과 결정석 분배 비율 · 결정석을 팔지 않은 처치의 `제외` · 비율 % 입력과 받는 금액 |
-| [ADR-039+242+361+483](./adr/ADR-039+242+361+483_boss-scheduler_card.md) | 🟢 | boss-scheduler | 보스 카드 |
+| [ADR-039+242+361+483](./adr/ADR-039+242+361+483_boss-scheduler_card.md) | 🟢 | boss-scheduler | 보스 타일과 일러스트 |
 | [ADR-040+208](./adr/ADR-040+208_boss-profit_records.md) | 🟢 | boss-profit | 보스 수익 기록 |
 | [ADR-041+203+374](./adr/ADR-041+203+374_boss-profit_period.md) | 🟢 | boss-profit | 보스 수익 기간 |
 | [ADR-042+135+178+212+221](./adr/ADR-042+135+178+212+221_boss-profit_amounts.md) | 🟢 | boss-profit | 보스 수익 금액 표시 · 결정석 판매 한도를 넘긴 처치의 0 메소 |
@@ -218,14 +219,14 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-048+070+118+126+214+226+246+256+406](./adr/ADR-048+070+118+126+214+226+246+256+406_cashbook_entry-sheet.md) | 🟢 | cashbook | 가계부 입력 시트 · 아이템 구매 · 판매 메모 · 에픽던전 리워드의 마지막 입력 기억 · 닫힌 묶음 숨기기 |
 | [ADR-049+127+157+199+206+211+215+253+367+515+520+541+542](./adr/ADR-049+127+157+199+206+211+215+253+367+515+520+541+542_cashbook_hunting.md) | 🟢 | cashbook | 사냥 수입 |
 | [ADR-050+110+128](./adr/ADR-050+110+128_mvp-grade_fees.md) | 🟢 | mvp-grade | MVP 등급과 수수료 · 스타포스 비용 |
-| [ADR-051+075+090+236+300+354+357+533](./adr/ADR-051+075+090+236+300+354+357+533_party-appointments_schedule.md) | 🟢 | party-appointments | 파티 스케줄 |
+| [ADR-051+075+090+236+300+354+357+533+547+549](./adr/ADR-051+075+090+236+300+354+357+533+547+549_party-appointments_schedule.md) | 🟢 | party-appointments | 파티 스케줄 |
 | [ADR-052+104+114+124+162+163+255+267](./adr/ADR-052+104+114+124+162+163+255+267_settings_screen.md) | 🟢 | settings | 더보기 · 설정 화면과 개발 노트 · 앱 안 리뷰 요청 · 카드 안 칸 · 문의 모달 |
 | [ADR-053+067+122+145](./adr/ADR-053+067+122+145_settings_cache-data.md) | 🟢 | settings | 데이터 삭제 |
 | [ADR-054+115+132](./adr/ADR-054+115+132_theme_tokens.md) | 🟢 | theme | 테마와 색 토큰 · 테마 페이지 |
 | [ADR-055+468](./adr/ADR-055+468_theme_backdrops.md) | 🟢 | theme | 테마 배경 그림 |
 | [ADR-056+072+164+182](./adr/ADR-056+072+164+182_notifications_local.md) | 🟢 | notifications | 알림 예약과 공지 구독 |
 | [ADR-057+125+198+227+262+282+391](./adr/ADR-057+125+198+227+262+282+391_notice_feed.md) | 🟢 | notice | 운영자 공지와 넥슨 공지 |
-| [ADR-058+087+176+179+248+355+421+423+531](./adr/ADR-058+087+176+179+248+355+421+423+531_today_widgets.md) | ⚪ | today | today 위젯 격자 · MASPI 위젯 |
+| [ADR-058+087+176+179+248+355+421+423+531+545+551](./adr/ADR-058+087+176+179+248+355+421+423+531+545+551_today_widgets.md) | ⚪ | today | today 위젯 격자 · MASPI 위젯 |
 | [ADR-059+136+224+346+348+370+377+384+385+439](./adr/ADR-059+136+224+346+348+370+377+384+385+439_navigation_stack.md) | 🟢 | navigation | 화면 스택과 하단바 |
 | [ADR-060+073+079+085+088+107+109+130+133+314+376+534](./adr/ADR-060+073+079+085+088+107+109+130+133+314+376+534_design-system_components.md) | 🟢 | design-system | 공용 부품의 계층과 기본 부품 |
 | [ADR-061+149+315+454](./adr/ADR-061+149+315+454_design-system_states.md) | 🟢 | design-system | 빈 상태 · 로딩 · 실패 · 갱신 시각 · 토스트 · 안내 띠 표시 |
@@ -242,43 +243,48 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-095](./adr/ADR-095_cashbook_redesign.md) | 🟢 | cashbook | 가계부 고른 날 목록과 기간 이동 줄 리디자인 |
 | [ADR-096+290](./adr/ADR-096+290_persistence_cashbook-tables.md) | 🟢 | persistence | 가계부 기록 테이블 재설계 |
 | [ADR-098+173](./adr/ADR-098+173_persistence_record-keys.md) | 🟢 | persistence | 남은 표의 기본키 · 파티 약속 id · 넥슨 계정 id |
-| [ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456+484+504+505+506](./adr/ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456+484+504+505+506_server-sync_records.md) | 🟢 | server-sync | 사용자가 만든 기록을 서버에 두고 기기끼리 맞추기 · 과거 드롭 올리기 · 키 없는 부계정의 기록과 파티 스케줄 · 처음 동기화 잠금과 처음 올리기 경로 · 로그인 뒤 받기 진행 모달 · 이전 기기가 안 올린 기존 사용자의 웹 · 새로 깐 앱 안내 |
+| [ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456+484+504+505+506+552+568+569+572+578](./adr/ADR-099+143+258+279+302+305+310+319+326+328+392+401+425+428+429+449+452+456+484+504+505+506+552+568+569+572+578_server-sync_records.md) | 🟢 | server-sync | 사용자가 만든 기록을 서버에 두고 기기끼리 맞추기 · 과거 드롭 올리기 · 키 없는 부계정의 기록과 파티 스케줄 · 처음 동기화 잠금과 처음 올리기 경로 · 로그인 뒤 받기 진행 모달 · 지난 기록은 그 페이지를 열 때 받기 · 이전 기기가 안 올린 기존 사용자의 웹 · 새로 깐 앱 안내 |
 | [ADR-100+174+189+234+295+327](./adr/ADR-100+174+189+234+295+327_cashbook_enhancement-totals.md) | 🟢 | cashbook | 강화 합계 저장과 재계산 요청 · 스타포스 첫 성과 끝 성 · 이벤트 월드 판정과 월드 기간 · 슈페리얼 장비 스타포스 비용 |
 | [ADR-101+186+193+201+259+277+285+294+297+375+543](./adr/ADR-101+186+193+201+259+277+285+294+297+375+543_auth_multi-account.md) | 🟢 | auth | 다계정 |
 | [ADR-102](./adr/ADR-102_server-sync_anomaly-reports.md) | 🟢 | server-sync | 예상하지 못한 상황의 서버 로그 |
 | [ADR-117+516](./adr/ADR-117+516_cashbook_hunt-loot-sale.md) | 🟢 | cashbook | 사냥 전리품 판매 |
 | [ADR-137+168+292+437](./adr/ADR-137+168+292+437_cashbook_hexa-spend.md) | 🟢 | cashbook | 헥사 강화 지출과 강화 레벨 기억 · 같은 코어 기록 합치기 |
-| [ADR-142+144+229+275+322](./adr/ADR-142+144+229+275+322_architecture_query-cache.md) | 🟢 | architecture | 받은 값과 읽은 값을 TanStack Query 캐시 하나에 둔다 |
+| [ADR-142+144+229+275+322+576](./adr/ADR-142+144+229+275+322+576_architecture_query-cache.md) | 🟢 | architecture | 받은 값과 읽은 값을 TanStack Query 캐시 하나에 둔다 |
 | [ADR-147+252+464+507](./adr/ADR-147+252+464+507_design-system_round-entry-buttons.md) | 🟢 | design-system | 진입 버튼과 대표 캐릭터의 움직임 · 고른 동작 · 빈 그림 거르기 |
 | [ADR-150](./adr/ADR-150_design-system_page-faq.md) | 🟢 | design-system | 모든 페이지의 FAQ |
 | [ADR-152](./adr/ADR-152_navigation_bar-order.md) | 🟢 | navigation | 하단바 순서 바꾸기 |
-| [ADR-158+180+222+276+333+345](./adr/ADR-158+180+222+276+333+345_server-sync_usage-log.md) | 🟢 | server-sync | 앱 사용 로그와 관리자 대시보드(사용자 · 사용 로그) |
+| [ADR-158+180+222+276+333+345+561+582](./adr/ADR-158+180+222+276+333+345+561+582_server-sync_usage-log.md) | 🟢 | server-sync | 앱과 웹의 사용 로그와 관리자 대시보드(사용자 · 사용 로그) |
 | [ADR-160+200+477](./adr/ADR-160+200+477_cashbook_exclusions.md) | 🟢 | cashbook | 강화 장비 줄 비용 보정과 0 보정으로 빼기 |
 | [ADR-161+202+293](./adr/ADR-161+202+293_cashbook_account-records.md) | 🟢 | cashbook | 가계부 메이플 ID 기록 |
 | [ADR-187+213+216+278+281+330+511](./adr/ADR-187+213+216+278+281+330+511_game-data_item-catalog.md) | 🟢 | game-data | 서버 아이템 표와 그림 연결 · 관리 화면 · 고르기 목록 칸 · 묶음 표 |
 | [ADR-188+260+269+321+340+347+431+457+460+461+494+497+512+514](./adr/ADR-188+260+269+321+340+347+431+457+460+461+494+497+512+514_release_branches.md) | 🟢 | release | 브랜치 전략(main · develop · release · hotfix)과 ADR 번호 받기, 사용자에게 묻기 전에 확인할 것, 버전의 역할과 릴리즈 대기 단계, 찾은 잘못을 그 자리에서 고치기, 전제가 바뀌면 옛 말로 찾아 고치기, 구현 전의 일은 미구현 ADR 에만 적기, 구현 뒤 코드 리뷰, 화면을 바꾸는 작업의 순서, 작업 중에 만드는 파일은 외장 SSD 에 두고 끝나면 지우기, 머지하면 GitHub 가 작업 브랜치를 지우기, 작업 하나의 차례와 보고 형태 |
-| [ADR-191+230+518+528+532+539](./adr/ADR-191+230+518+528+532+539_design-system_screen-size.md) | ⚪ | design-system | 태블릿과 접는 폰 외부 화면의 배치 |
+| [ADR-191+230+518+528+532+539+554+556+560+563+566](./adr/ADR-191+230+518+528+532+539+554+556+560+563+566_design-system_screen-size.md) | 🟢 | design-system | 태블릿과 접는 폰 외부 화면의 배치 |
 | [ADR-209+291+351+524](./adr/ADR-209+291+351+524_inventory_items.md) | 🟢 | inventory | 인벤토리 |
 | [ADR-228](./adr/ADR-228_trade-history_page.md) | 🟢 | trade-history | 거래 내역 |
 | [ADR-250](./adr/ADR-250_design-system_press-feedback.md) | 🟢 | design-system | 누를 때 흐려지지 않는다 |
 | [ADR-261+306](./adr/ADR-261+306_error-resilience_server-maintenance.md) | 🟢 | error-resilience | 서버 점검 잠금 |
 | [ADR-286](./adr/ADR-286_persistence_device-conversion.md) | 🟢 | persistence | 1.1.0 기기 변환 |
-| [ADR-307+325+337+344+383+389+390+393+424+426+471+508+510](./adr/ADR-307+325+337+344+383+389+390+393+424+426+471+508+510_architecture_web.md) | ⚪ | architecture | PC 웹 버전 |
+| [ADR-307+325+337+344+383+389+390+393+424+426+471+508+510](./adr/ADR-307+325+337+344+383+389+390+393+424+426+471+508+510_architecture_web.md) | 🟢 | architecture | PC 웹 버전 |
 | [ADR-331](./adr/ADR-331_content-scheduler_shared-tab.md) | 🟢 | content-scheduler | 컨텐츠 스케줄러의 공유 탭과 `일일` 이름 |
-| [ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492+500+502+517+525+537](./adr/ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492+500+502+517+525+537_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 공통 규칙 |
+| [ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492+500+502+517+525+537+584](./adr/ADR-335+341+342+353+356+366+369+378+394+397+398+432+433+434+436+438+440+442+476+478+480+486+491+492+500+502+517+525+537+584_design-system_web-screens.md) | ⚪ | design-system | PC 웹 화면 디자인 공통 규칙 |
 | [ADR-350+413+414+415+488+490+526+538](./adr/ADR-350+413+414+415+488+490+526+538_utility_web-page.md) | 🟢 | utility | PC 웹 유틸리티 화면 |
 | [ADR-364+399+536](./adr/ADR-364+399+536_boss-scheduler_web-page.md) | 🟢 | boss-scheduler | PC 웹 보스 스케줄러 화면 |
-| [ADR-396+475+496+501+530+544](./adr/ADR-396+475+496+501+530+544_today_web-page.md) | 🟢 | today | 웹 today 화면 · 대표 캐릭터 동작 · 좁음 · 중간 폭 |
-| [ADR-400+402+403+467](./adr/ADR-400+402+403+467_boss-profit_web-page.md) | 🟢 | boss-profit | PC 웹 보스 수입 화면 |
-| [ADR-404+405+407+408+409+410+503](./adr/ADR-404+405+407+408+409+410+503_cashbook_web-page.md) | 🟢 | cashbook | PC 웹 가계부 화면 |
-| [ADR-411](./adr/ADR-411_trade-history_web-page.md) | 🟢 | trade-history | PC 웹 거래 내역 화면 |
-| [ADR-412](./adr/ADR-412_stats_web-page.md) | 🟢 | stats | PC 웹 통계 화면 |
+| [ADR-396+475+496+501+530+544+546+550](./adr/ADR-396+475+496+501+530+544+546+550_today_web-page.md) | 🟢 | today | 웹 today 화면 · 대표 캐릭터 동작 · 좁음 · 중간 폭 |
+| [ADR-400+402+403+467+555](./adr/ADR-400+402+403+467+555_boss-profit_web-page.md) | 🟢 | boss-profit | 웹 보스 수입 화면 · 좁음 · 중간 폭 |
+| [ADR-404+405+407+408+409+410+503+557](./adr/ADR-404+405+407+408+409+410+503+557_cashbook_web-page.md) | 🟢 | cashbook | 웹 가계부 화면 · 좁음 · 중간 폭 |
+| [ADR-411+558](./adr/ADR-411+558_trade-history_web-page.md) | 🟢 | trade-history | 웹 거래 내역 화면 · 좁음 · 중간 폭 |
+| [ADR-412+562](./adr/ADR-412+562_stats_web-page.md) | 🟢 | stats | 웹 통계 화면 · 좁음 · 중간 폭 |
 | [ADR-416+417+418+419+420+498+527](./adr/ADR-416+417+418+419+420+498+527_settings_web-page.md) | 🟢 | settings | PC 웹 더보기 · 설정 화면 |
-| [ADR-422+499](./adr/ADR-422+499_inventory_web-page.md) | 🟢 | inventory | PC 웹 인벤토리 창 |
+| [ADR-422+499+559](./adr/ADR-422+499+559_inventory_web-page.md) | 🟢 | inventory | 웹 인벤토리 창 · 좁은 폭의 인벤토리 페이지 |
 | [ADR-427+453+522](./adr/ADR-427+453+522_app-entry_web-entry.md) | 🟢 | app-entry | PC 웹 로그인 · 온보딩 창 |
 | [ADR-458+521](./adr/ADR-458+521_app-entry_web-landing.md) | 🟢 | app-entry | PC 웹 비로그인 홈 |
-| [ADR-459+495](./adr/ADR-459+495_party-appointments_web-page.md) | 🟢 | party-appointments | PC 웹 파티 스케줄 화면 |
+| [ADR-459+495+553](./adr/ADR-459+495+553_party-appointments_web-page.md) | 🟢 | party-appointments | 웹 파티 스케줄 화면 · 좁음 · 중간 폭 |
 | [ADR-470+481+519](./adr/ADR-470+481+519_ads_web.md) | ⚪ | ads | 웹 광고 |
 | [ADR-493+535](./adr/ADR-493+535_content-scheduler_web-page.md) | 🟢 | content-scheduler | PC 웹 컨텐츠 스케줄러 화면 |
 | [ADR-513](./adr/ADR-513_error-resilience_web-not-found.md) | 🟢 | error-resilience | PC 웹 없는 주소(404) 페이지 |
 | [ADR-523](./adr/ADR-523_settings_data-start-date.md) | 🟢 | settings | 기록 시작일 |
+| [ADR-548+567+573+577](./adr/ADR-548+567+573+577_error-resilience_server-waiting-room.md) | 🟢 | error-resilience | 서버가 바쁠 때 앱과 웹을 막는 대기실 · 공지 알림으로 열면 공지부터 |
+| [ADR-564](./adr/ADR-564_tutorial_guide.md) | 🟢 | tutorial | 페이지에 처음 들어왔을 때 보여 주는 튜토리얼 |
+| [ADR-575](./adr/ADR-575_server-sync_screen-sync.md) | 🟢 | server-sync | 화면 종류(기록을 적는 화면 · 보기만 하는 화면 · 기록과 상관없는 화면)에 따라 서버에서 받는 때 |
+| [ADR-579](./adr/ADR-579_server-sync_manual-save.md) | 🟢 | server-sync | 손으로 적는 저장은 서버가 받은 뒤에 끝난다 · 기능마다의 저장 경로 · 기다리는 동안의 스피너와 실패 토스트 |
+| [ADR-580](./adr/ADR-580_design-system_app-schedule-tile.md) | 🟢 | design-system | 앱 컨텐츠 · 보스 스케줄러의 타일 |

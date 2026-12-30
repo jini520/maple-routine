@@ -24,7 +24,7 @@ export function SymbolForm(props: SpendFormProps): React.JSX.Element {
     characters: props.characters,
     loadRememberedLevels: props.loadRememberedLevels,
   })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
   const { found, range } = form
   const options: SelectOption[] = form.symbolOptions.map((each) => ({ value: each.value, label: each.label, group: each.group }))
 
@@ -33,6 +33,7 @@ export function SymbolForm(props: SpendFormProps): React.JSX.Element {
     editing,
     canSave: form.canSave,
     saving,
+    removing,
     onSave: () => {
       if (form.draft !== null) void submit(form.draft)
     },

@@ -9,18 +9,24 @@
  * 길드는 잘리면 다른 길드로 읽히고, 닉네임은 그림이 이미 누구인지 말한다.
  *
  * 없는 것은 안 그린다. `expRate` 가 없으면 EXP 칸 자체를 빼고(0% 바는 경험치가 0 으로 읽힌다),
- * 엠블럼 · 직업 · 길드도 모르면 그 자리를 비운다. `null` 은 추적 캐릭터가 하나도 없을 때뿐이다.
+ * 엠블럼 · 직업 · 길드도 모르면 그 자리를 비운다. 넥슨이 점검 중이라 EXP 나 이름을 받지 못했으면 그 자리에 점검이 끝나면
+ * 갱신된다고 적는다.
  *
  * 진행률의 소수 3자리는 **API 가 준 그대로**다. 반올림하면 `99.999%` 가 `100%` 가 되어 다 찼다고
  * 거짓을 말한다.
+ *
+ * 태블릿은 카드 없이 배경 위에 서는 한 줄이다. 전신 그림이 폰의 1.5배이고, 조회 불가는 EXP 칸이 서던 자리에 적는다.
  */
 
 import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
 import type { RepresentativeView } from '@maple-routine/core/features/today/view-model'
 
 import type { WidgetProps } from '../../../../src/app/today/widgets/types'
 import { TABULAR_NUMS } from '../../../../src/constants/style/text-styles'
+import { isTabletLayout } from '../../../../src/lib/resolve-screen-layout'
+import { useDesignLayout } from '../../../device'
 import { imageUri } from '../../../image'
 import { Pressable, View } from '../../../native'
 import { ProgressBar } from '../../../parts/atoms/ProgressBar'
@@ -33,30 +39,37 @@ const EMBLEM_PX = 15
 /** 그림 칸 전체를 덮는 자리 */
 const ABSOLUTE_FILL = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } as const
 
-function Figure(props: { view: RepresentativeView }): React.JSX.Element {
+/** 폰의 그림 칸 */
+const PHONE_FIGURE = { width: FIGURE_WIDTH, height: FIGURE_HEIGHT, scale: 1 }
+/** 태블릿의 그림 칸. 그림은 왼쪽 위에 서고 남는 오른쪽은 휘두르는 무기가 지나갈 자리다 */
+const TABLET_FIGURE = { width: 128, height: 116, scale: 1.5 }
+
+function Figure(props: { view: RepresentativeView; tablet: boolean }): React.JSX.Element {
   const view = props.view
-  const ready = useFigureReady(view.imageUrl, view.motion, view.unavailable)
+  const { width, height, scale } = props.tablet ? TABLET_FIGURE : PHONE_FIGURE
+  const imageUrl = view.unavailable ? null : view.imageUrl
+  const ready = useFigureReady(imageUrl, view.motion)
 
   return (
     // 왼쪽을 4 더 띄워 카드 끝에서 16 이다. 오른쪽 열과의 간격(16)과 같게 맞춘다(사용자 지정).
     // 휘두르는 무기는 글자 위로 지나간다(사용자 지정). 그래서 이 상자가 오른쪽 열보다 위에 선다.
     <View
       testID="representative-figure-box"
-      style={{ width: FIGURE_WIDTH, height: FIGURE_HEIGHT, zIndex: 1 }}
-      className="ml-1 shrink-0"
+      style={{ width, height, zIndex: 1 }}
+      className={props.tablet ? 'shrink-0' : 'ml-1 shrink-0'}
     >
-      {!view.unavailable && (
+      {imageUrl !== null && (
         <Pressable testID="representative-figure-press" role="button" aria-label="대표 캐릭터 동작" style={ABSOLUTE_FILL} />
       )}
       <View testID="representative-figure-layer" pointerEvents="none" style={ABSOLUTE_FILL}>
         <RepresentativeFigure
           name={view.name}
-          imageUrl={view.imageUrl}
-          unavailable={view.unavailable}
+          imageUrl={imageUrl}
           motion={view.motion}
           active={false}
           ready={ready}
           testIdPrefix="representative-figure"
+          scale={scale}
         />
       </View>
     </View>
@@ -115,8 +128,17 @@ function CaptionLine(props: { view: RepresentativeView }): React.JSX.Element {
   )
 }
 
-function ExpBlock(props: { view: RepresentativeView }): React.JSX.Element | null {
+function ExpBlock(props: { view: RepresentativeView; awaitsInfo: boolean }): React.JSX.Element | null {
   const rate = props.view.expRate
+  if (props.awaitsInfo) {
+    return (
+      <View className="rounded-[10px] bg-card-inset px-2.5 py-1.5">
+        <Text numberOfLines={1} className="text-11 text-text-muted">
+          {MAINTENANCE_CHARACTER_TEXT}
+        </Text>
+      </View>
+    )
+  }
   // 조회를 못 하면 보여 줄 EXP 가 없다. 굳은 바가 서 있으면 지금의 진행도로 읽힌다.
   if (props.view.unavailable || rate === undefined) return null
   return (
@@ -134,30 +156,51 @@ function ExpBlock(props: { view: RepresentativeView }): React.JSX.Element | null
 
 export function RepresentativeCharacterWidget({ data }: WidgetProps): React.JSX.Element {
   const view = data.representative
+  const tablet = isTabletLayout(useDesignLayout())
 
   if (view === null) {
     return (
-      <View testID="widget-representative-character" className="grow justify-center p-3">
-        <Text className="text-11 text-text-muted">추적 중인 캐릭터가 없습니다</Text>
+      <View
+        testID="widget-representative-character"
+        className={`grow justify-center ${tablet ? 'px-5 py-[18px]' : 'p-3'}`}
+      >
+        <Text className="text-11 text-text-muted">
+          {data.awaitsRepresentativeInfo ? MAINTENANCE_CHARACTER_TEXT : '추적 중인 캐릭터가 없습니다'}
+        </Text>
       </View>
     )
   }
 
+  const issue = view.unavailable ? (
+    <UnavailableBadge testID="representative-issue" label="조회 불가" className="self-start" />
+  ) : null
+
   return (
-    <View testID="widget-representative-character" className="grow flex-row items-center gap-4 p-3">
-      <Figure view={view} />
-      <View testID="representative-lines" className="min-w-0 flex-1 gap-1.5">
-        <View className="gap-0.5">
+    <View
+      testID="widget-representative-character"
+      className={`grow flex-row items-center ${tablet ? 'gap-[22px] px-5 py-[18px]' : 'gap-4 p-3'}`}
+    >
+      <Figure view={view} tablet={tablet} />
+      {tablet ? (
+        // 줄 폭이 넓어 EXP 칸을 320 에서 멈춘다. 다 채우면 바가 이름보다 먼저 읽힌다.
+        <View testID="representative-lines" className="min-w-0 max-w-[320px] flex-1 gap-2">
           <NameLine view={view} />
           <CaptionLine view={view} />
+          <ExpBlock view={view} awaitsInfo={data.awaitsRepresentativeInfo} />
+          {issue}
         </View>
-        <ExpBlock view={view} />
-      </View>
-      {/* 글자 열 밖에 서야 닉네임 · 레벨 줄이 알약 폭만큼 비켜 선다. 누를 것은 없다. 이 카드에는
-          열 팝오버가 없다. */}
-      {view.unavailable && (
-        <UnavailableBadge testID="representative-issue" label="조회 불가" className="self-start" />
+      ) : (
+        <View testID="representative-lines" className="min-w-0 flex-1 gap-1.5">
+          <View className="gap-0.5">
+            <NameLine view={view} />
+            <CaptionLine view={view} />
+          </View>
+          <ExpBlock view={view} awaitsInfo={data.awaitsRepresentativeInfo} />
+        </View>
       )}
+      {/* 폰은 글자 열 밖에 서야 닉네임 · 레벨 줄이 알약 폭만큼 비켜 선다. 누를 것은 없다. 이 카드에는
+          열 팝오버가 없다. */}
+      {!tablet && issue}
     </View>
   )
 }

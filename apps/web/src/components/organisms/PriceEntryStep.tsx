@@ -2,6 +2,7 @@
 
 import { mesoUnitOf, rememberMesoUnit } from '@maple-routine/core/features/input-card/meso-unit'
 import type { InputCardRequest } from '@maple-routine/core/features/input-card/store'
+import { useInputCardPress } from '@maple-routine/core/features/input-card/use-card-press'
 import { appImage, solErdaFragmentIcon } from '@maple-routine/core/lib/assets/asset-lookup'
 import { acceptSharePercentText, sharePercentText, sharesFromPercentText } from '@maple-routine/core/lib/boss/party-shares'
 import { defaultMaxPartySize } from '@maple-routine/core/lib/boss/bosses'
@@ -17,6 +18,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { imageSrc } from '../../lib/image-ref'
 import { usePopoverAnchor } from '../../lib/use-popover-anchor'
 import { Button } from '../atoms/Button'
+import { Spinner } from '../atoms/Spinner'
 import { AnchoredPopover } from '../molecules/AnchoredPopover'
 import { FeeRow } from '../molecules/FeeRow'
 import { NumberStepper } from '../molecules/NumberStepper'
@@ -67,6 +69,9 @@ function iconOf(icon: InputCardIcon | undefined): ImageAssetRef | null {
  * 값은 이 단계가 들고, 확인 · 이전이 친 값과 분배 · 수수료를 함께 내보낸다. 다음 건으로 넘어가면 부르는 쪽이 `key` 를 바꿔 새로 세운다.
  * 웹은 숫자판을 그리지 않는다. 키보드가 늘 있어서다.
  *
+ * 버튼의 처리기가 약속을 돌려주면 서버 답을 기다리는 저장이다. 끝날 때까지 누른 버튼이 스피너를 그리고 버튼 셋이 잠긴다. 창을 닫을지와
+ * 실패 문구는 부르는 쪽이 정한다.
+ *
  * @example <PriceEntryStep key={seq} request={dropPriceCardRequest({ … })} />
  */
 export function PriceEntryStep({ request }: { readonly request: InputCardRequest }) {
@@ -82,6 +87,8 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
   const [saleFee, setSaleFee] = useState<FeeSeed>(request.fees?.sale ?? { auto: false, percent: null })
   const [splitFee, setSplitFee] = useState<FeeSeed>(request.fees?.split ?? { auto: false, percent: null })
   const { ref: feeRef, rect: feeRect, toggle: toggleFees, close: closeFees } = usePopoverAnchor<HTMLButtonElement>()
+  const { waiting, press } = useInputCardPress()
+  const locked = waiting !== null
   const field = useRef<HTMLInputElement>(null)
   /** 다시 그린 뒤 커서를 둘 자리. 콤마가 끼면 브라우저가 커서를 끝으로 보내서 숫자 개수로 되짚는다 */
   const caretDigits = useRef<number | null>(null)
@@ -140,11 +147,16 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
   }
 
   /** 확인과 이전이 같은 것을 준다. 분배를 안 받는 부탁은 값 하나로 부른다 */
-  function give(to: ((next: string, share?: ShareValue, fees?: FeesValue) => void) | undefined): void {
+  function give(to: ((next: string, share?: ShareValue, fees?: FeesValue) => void | Promise<void>) | undefined): void | Promise<void> {
     if (to === undefined) return
-    if (feesValue !== undefined) to(draftMeso, share, feesValue)
-    else if (request.share === undefined) to(draftMeso)
-    else to(draftMeso, share)
+    if (feesValue !== undefined) return to(draftMeso, share, feesValue)
+    if (request.share === undefined) return to(draftMeso)
+    return to(draftMeso, share)
+  }
+
+  /** 누른 버튼의 처리기를 부른다. 약속을 돌려주면 끝날 때까지 그 버튼이 스피너를 그린다 */
+  function pressed(kind: 'confirm' | 'prev' | 'exclude', handler: () => void | Promise<void>): void {
+    press(kind, handler, () => undefined)
   }
 
   function feeRow(label: string, fee: FeeSeed, setFee: (next: FeeSeed) => void, disabled: boolean) {
@@ -176,7 +188,8 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
         </div>
       </div>
 
-      <div className="flex flex-col gap-2.5">
+      {/* 낮은 화면에서는 이 상자만 스크롤된다. 스크롤 막대는 창의 오른쪽 여백 22 에 선다 */}
+      <div className="-mx-[22px] flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-[22px]">
         <div className="flex flex-col gap-1.5 rounded-[14px] bg-field p-4">
           {request.unitKey === undefined ? null : (
             <div className="flex justify-end">
@@ -197,7 +210,7 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
               value={shown}
               onChange={(event) => change(event.target.value, event.target.selectionStart ?? event.target.value.length)}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') give(request.onConfirm)
+                if (event.key === 'Enter') pressed('confirm', () => give(request.onConfirm))
               }}
               className="min-w-0 flex-1 bg-transparent text-right text-lg font-bold text-text tabular-nums outline-none placeholder:text-text-subtle"
             />
@@ -210,7 +223,7 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
                   key={chip.label}
                   type="button"
                   onClick={() => add(chip.value, chip.set)}
-                  className="h-7 rounded-full bg-panel px-2 text-xs font-bold text-text-muted tabular-nums hover:text-text"
+                  className="h-7 rounded-full bg-panel px-2 text-xs font-semibold text-text-muted tabular-nums hover:text-text"
                 >
                   {chip.label}
                 </button>
@@ -220,7 +233,7 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
         </div>
 
         {request.share === undefined ? null : (
-          <div className="flex flex-col gap-3.5 rounded-[14px] bg-field p-4">
+          <div className="flex flex-col gap-3.5 rounded-[14px] bg-field p-4 phone:px-3">
             <div className="flex items-center gap-2">
               <span className="flex-1 text-xs font-bold text-text">분배 방식</span>
               {/* 어느 쪽 수도 안 옮긴다. 둘이 제 값을 들고 있어 돌아오면 그대로다 */}
@@ -245,11 +258,11 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
                 <span className="text-xs text-text-muted">%</span>
               </label>
             ) : (
-              <div className="flex h-[34px] items-center gap-2">
+              <div className="flex h-[34px] items-center gap-2 whitespace-nowrap phone:gap-1.5">
                 <span className="text-xs text-text-muted">파티 인원</span>
                 {/* 상한은 보스 · 난이도마다 다르다. 스테퍼는 그 수를 못 말해 배지가 옆에서 말한다 */}
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent-ink tabular-nums">{`최대 ${maxPartySize}명`}</span>
-                <span className="flex-1" />
+                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-ink tabular-nums">{`최대 ${maxPartySize}명`}</span>
+                <span className="flex-1 phone:-mr-1.5" />
                 <NumberStepper label={`${request.share.label} 파티원 수`} value={partySize} max={maxPartySize} onChange={setPartySize} />
               </div>
             )}
@@ -260,7 +273,7 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
                   {`판매 ${feeSummaryOf(saleFee, autoFee)} · 분배 ${feeSummaryOf(splitFee, autoFee)}`}
                 </span>
                 {/* 두 줄을 늘 펼쳐 두면 단계가 길어지고, 수수료는 한 번 정하면 잘 바꾸지 않는다. 한 줄로 접고 `변경` 이 편다 */}
-                <button ref={feeRef} type="button" aria-label="수수료 변경" onClick={toggleFees} className="font-bold text-accent-ink hover:brightness-90">
+                <button ref={feeRef} type="button" aria-label="수수료 변경" onClick={toggleFees} className="font-semibold text-accent-ink hover:brightness-90">
                   변경
                 </button>
               </div>
@@ -281,24 +294,48 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
         )}
       </div>
 
-      <span aria-hidden="true" className="min-h-0 flex-1" />
       {/* 왼쪽부터 기록 안함 · 이전 · 확인이고 확인이 가장 넓다. 앞뒤로 오가는 동안 손이 가는 자리가 안 흔들린다 */}
       <div className="flex gap-1.5">
         {request.exclude === undefined ? null : (
-          <button type="button" onClick={request.exclude.onPress} className="h-[43px] shrink-0 rounded-full bg-field px-[19px] text-xs font-bold text-text-muted hover:text-text">
-            {request.exclude.label}
+          <button
+            type="button"
+            disabled={locked}
+            aria-busy={waiting === 'exclude'}
+            onClick={() => pressed('exclude', request.exclude?.onPress ?? (() => undefined))}
+            className={`relative h-[43px] shrink-0 rounded-full bg-field px-[19px] text-xs font-semibold text-text-muted hover:text-text ${locked && waiting !== 'exclude' ? 'opacity-50' : ''}`}
+          >
+            {/* 글자를 지우면 버튼 폭이 바뀐다. 숨기기만 하고 자리를 둔다 */}
+            <span className={waiting === 'exclude' ? 'invisible' : undefined}>{request.exclude.label}</span>
+            {waiting === 'exclude' ? (
+              <span className="absolute inset-0 flex items-center justify-center">
+                <Spinner size={16} inButton />
+              </span>
+            ) : null}
           </button>
         )}
         {request.prev === undefined ? null : (
           <button
             type="button"
-            onClick={() => give(request.prev?.onPress)}
-            className="h-[43px] flex-1 rounded-full bg-field px-3 text-xs font-bold text-text-muted tabular-nums hover:text-text"
+            disabled={locked}
+            aria-busy={waiting === 'prev'}
+            onClick={() => pressed('prev', () => give(request.prev?.onPress))}
+            className={`relative h-[43px] flex-1 rounded-full bg-field px-3 text-xs font-semibold text-text-muted tabular-nums hover:text-text ${locked && waiting !== 'prev' ? 'opacity-50' : ''}`}
           >
-            {request.prev.label}
+            <span className={waiting === 'prev' ? 'invisible' : undefined}>{request.prev.label}</span>
+            {waiting === 'prev' ? (
+              <span className="absolute inset-0 flex items-center justify-center">
+                <Spinner size={16} inButton />
+              </span>
+            ) : null}
           </button>
         )}
-        <Button variant="primary" onClick={() => give(request.onConfirm)} className="flex-[2] whitespace-nowrap">
+        <Button
+          variant="primary"
+          busy={waiting === 'confirm'}
+          disabled={locked}
+          onClick={() => pressed('confirm', () => give(request.onConfirm))}
+          className="flex-[2] whitespace-nowrap"
+        >
           {draft === '' ? (request.confirmEmptyLabel ?? request.confirmLabel ?? '입력') : (request.confirmLabel ?? '입력')}
         </Button>
       </div>

@@ -9,7 +9,6 @@ import { openCharacterManage } from '../../features/session/character-manage-win
 import { useFrame } from '../../frame/use-frame'
 import { IconBadge } from '../atoms/IconBadge'
 import { Spinner } from '../atoms/Spinner'
-import { ScheduleRows } from '../molecules/ScheduleTile'
 import { Segment } from '../molecules/Segment'
 import { CharacterRail, type CharacterRailEntry } from '../organisms/CharacterRail'
 import { ContentGroups, MapleIdCardHead, type ContentCardHeadView } from '../organisms/ContentScheduleCard'
@@ -70,7 +69,7 @@ function NoCharacters() {
       <button
         type="button"
         onClick={openCharacterManage}
-        className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent"
+        className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-semibold text-on-accent"
       >
         캐릭터 선택하기
       </button>
@@ -102,7 +101,7 @@ function CardBody({ body }: { readonly body: ContentCardBodyView }) {
 
 /**
  * 좁은 폭의 본문. 앱 `ContentScreen` 의 짜임이다. 제목 줄 아래 줄 오른쪽에 `관리` 와 탭을 두고, 그 아래 초상화 레일에서 고른 캐릭터(공유 탭은
- * 메이플 ID) 하나의 묶음을 그림 줄로 쌓는다. 앱은 셋을 제목 줄 한 줄에 두지만 폭 390 에서는 제목이 잘린다.
+ * 메이플 ID) 하나의 묶음을 쌓는다. 앱은 셋을 제목 줄 한 줄에 두지만 폭 390 에서는 제목이 잘린다.
  */
 function PhoneBody({
   faq,
@@ -133,7 +132,7 @@ function PhoneBody({
                 type="button"
                 aria-label="컨텐츠 관리"
                 onClick={() => onManage(shown.key)}
-                className="shrink-0 rounded-full px-2.5 py-1.5 text-xs font-bold text-text-muted hover:bg-hover hover:text-text"
+                className="shrink-0 rounded-full px-2.5 py-1.5 text-xs font-semibold text-text-muted hover:bg-hover hover:text-text"
               >
                 관리
               </button>
@@ -147,11 +146,7 @@ function PhoneBody({
       {state.kind === 'cards' ? (
         <>
           <CharacterRail label={tab === 'shared' ? '메이플 ID' : '캐릭터'} entries={rail.entries} selectedKey={shown?.key ?? null} onSelect={rail.onSelect} />
-          {shown === undefined ? null : (
-            <ScheduleRows>
-              <CardBody body={shown.body} />
-            </ScheduleRows>
-          )}
+          {shown === undefined ? null : <CardBody body={shown.body} />}
         </>
       ) : null}
     </div>
@@ -161,7 +156,7 @@ function PhoneBody({
 /**
  * 컨텐츠 스케줄러 본문. 앱의 `ContentScreen` 과 같은 탭(일일 · 주간 · 공유)과 같은 목록이다. 앱은 레일에서 고른 하나를 보이지만, 웹은
  * 넓은 화면을 살려 모든 캐릭터(공유는 모든 메이플 ID)를 가로 한 줄 판으로 한 번에 위에서 아래로 쌓는다. 좁은 폭은 앱 화면의 짜임이라
- * `rail` 의 레일에서 고른 하나를 그림 줄로 보인다.
+ * `rail` 의 레일에서 고른 하나를 보인다.
  *
  * @example <ContentSchedulerBody faq={faq} caption={formatFetchedAt(fetchedAt)} tab={tab} onSelectTab={setTab} state={state} rail={rail} onManage={open} />
  */

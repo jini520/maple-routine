@@ -46,6 +46,7 @@ import { BOSS_CYCLES, type BossCycle } from '../../types'
 import { toScheduleSyncError } from '../schedule-sync/errors'
 import { refreshSettlement, settlingYesterdayOf } from '../settlement/store'
 import { withSqliteFallback } from './sqlite-guards'
+import type { SaveSession } from '../../storage/save-session'
 
 export interface DefeatDateInput {
   /** 그 기간의 날짜들. **오름차순**(`getPeriodDateKeys`). 오늘 뒤는 안 본다. */
@@ -451,14 +452,16 @@ async function runResolveDefeatDates(ocids: readonly string[], now: Date): Promi
  *
  * @param previousStartDateKey 옛 기록 시작일
  * @param nextStartDateKey 새 기록 시작일
+ * @param session 시작일의 저장이 주는 쓰는 곳. 주면 그 저장의 트랜잭션 안에서 비워 시작일과 함께 남음
  */
 export async function redigDefeatDatesAfterEarlierStart(
   previousStartDateKey: string,
   nextStartDateKey: string,
   now: Date,
+  session?: SaveSession,
 ): Promise<void> {
   const previousFloor = schedulerFloorDateKey(now, previousStartDateKey)
   if (previousFloor !== resetWeekStartOf(previousStartDateKey)) return
   if (schedulerFloorDateKey(now, nextStartDateKey) >= previousFloor) return
-  await withSqliteFallback(clearAutoBossProfitDefeatDatesOn(previousFloor), undefined)
+  await clearAutoBossProfitDefeatDatesOn(previousFloor, session)
 }

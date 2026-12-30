@@ -9,7 +9,7 @@ import type { SaveSlot } from './form-shared'
  * 올리면 매 렌더가 부모 상태를 바꿔 **무한 렌더**가 된다(2026-09-09 실제로 냈다). ref 는 상태가
  * 아니라서 매 렌더 갱신해도 다시 안 돈다.
  *
- * 상태로 올리는 것은 줄이 **그리는 값** 셋뿐이고 전부 원시값이라 바뀔 때만 올라간다.
+ * 상태로 올리는 것은 줄이 **그리는 값** 넷뿐이고 전부 원시값이라 바뀔 때만 올라간다.
  */
 export function useSaveSlot(setSave: (slot: SaveSlot) => void, slot: SaveSlot): void {
   const latest = useRef(slot)
@@ -28,8 +28,9 @@ export function useSaveSlot(setSave: (slot: SaveSlot) => void, slot: SaveSlot): 
       editing: slot.editing,
       canSave: slot.canSave,
       saving: slot.saving,
+      removing: slot.removing,
       onSave: () => latest.current.onSave(),
       onDelete: hasDelete ? () => latest.current.onDelete?.() : undefined,
     })
-  }, [setSave, slot.editing, slot.canSave, slot.saving, hasDelete])
+  }, [setSave, slot.editing, slot.canSave, slot.saving, slot.removing, hasDelete])
 }

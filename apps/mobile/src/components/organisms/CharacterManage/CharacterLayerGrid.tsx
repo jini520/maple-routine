@@ -5,9 +5,10 @@
  * [ ...선택된 행, 구분자(고정), ...후보 행 ]
  * ```
  *
- * **두 목록으로 가르지 말 것.** 형제여야 층을 넘는 것이 같은 격자 안의 재배열이 되고, 그때만
+ * **한 열에서는 두 목록으로 가르지 말 것.** 형제여야 층을 넘는 것이 같은 격자 안의 재배열이 되고, 그때만
  * 카드가 옛 자리에서 새 자리로 미끄러진다. 부모가 다르면 카드가 한쪽에서 언마운트되고 다른
- * 쪽에서 마운트돼 그 움직임이 사라진다.
+ * 쪽에서 마운트돼 그 움직임이 사라진다. 태블릿은 두 목록이 두 열이라 열마다 이 격자를 하나씩 두고,
+ * 왼쪽은 `candidates` 를, 오른쪽은 `views` 를 비운다.
  *
  * **끌 수 있는 것은 위층 행뿐이다.** 구분자와 후보 행에 `mode="fixed-order"` 를 준다. 그 모드는
  * 제스처를 안 붙이고, 남이 그 칸을 밀어내지도 못한다. 그래서 위층 행을 아래로 끌면 놓을 자리가
@@ -51,8 +52,10 @@ export interface CharacterLayerGridProps {
   scrollableRef: AnimatedRef<ScrollView>
   /** 구분자 칸에 그릴 것. 구분선 · 계정 드롭다운 · `캐릭터 추가` 라벨이 여기 든다. */
   separator: React.ReactNode
-  /** 구분자 칸의 지금 위치를 받을 값. 카드 바탕이 이것을 따라간다. */
-  separatorTop: SharedValue<number | null>
+  /** 구분자 칸의 지금 위치를 받을 값. 카드 바탕이 이것을 따라간다. 열마다 카드가 따로면 주지 않는다. */
+  separatorTop?: SharedValue<number | null>
+  /** 격자 밖으로 나온 행을 자르는가. 카드가 격자 높이를 그대로 따를 때 켠다. 끄는 동안에는 자르지 않는다. */
+  clipsRows?: boolean
   /** 격자가 준 순서에서 선택된 것만 뽑아 넘긴다. 셋(순서·추가·해제)이 이 문 하나다. */
   onOrderChange: (selectedOcids: string[]) => void
   /** 누르기로 옮길 때. 끌기와 같은 결과를 낸다. */
@@ -74,6 +77,7 @@ export function CharacterLayerGrid(props: CharacterLayerGridProps): React.JSX.El
       columns={1}
       // 행 사이 여백은 행 감싸개(`RowPadding`)가 맡는다.
       rowGap={0}
+      overflow={props.clipsRows === true ? 'hidden' : 'visible'}
       data={cells}
       keyExtractor={(cell) => cell.key}
       customHandle
@@ -116,7 +120,7 @@ export function CharacterLayerGrid(props: CharacterLayerGridProps): React.JSX.El
           // 고정 항목. 이 모드가 아니면 다른 카드가 이것을 밀어내 두 층의 경계가 사라진다.
           return (
             <Sortable.Handle mode="fixed-order">
-              <SeparatorTracker target={props.separatorTop} />
+              {props.separatorTop !== undefined && <SeparatorTracker target={props.separatorTop} />}
               {props.separator}
             </Sortable.Handle>
           )

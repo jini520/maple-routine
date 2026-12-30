@@ -27,7 +27,7 @@ export function MaspiWidget({ maspi }: { readonly maspi: MaspiResponse | null })
       <Link href="/utility/maspi" aria-label="MASPI 보기" className="flex flex-col gap-[11px] rounded-[24px] px-[19px] pt-[18px] pb-[19px] hover:bg-field">
         <div className="flex items-center gap-1.5">
           <h2 className="text-xs font-bold text-text-muted">MASPI</h2>
-          <span className="rounded-full bg-accent-soft px-[5px] text-xs font-bold text-accent-ink">beta</span>
+          <span className="rounded-full bg-accent-soft px-[5px] text-xs font-semibold text-accent-ink">beta</span>
         </div>
         <div className="flex items-center gap-4">
           <span className="flex shrink-0 flex-col tabular-nums">

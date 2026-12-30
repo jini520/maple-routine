@@ -3,10 +3,10 @@
 import { AlertTriangle, type LucideIcon } from 'lucide-react'
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
+import { useFrame } from '../../frame/use-frame'
 import { IconBadge } from '../atoms/IconBadge'
 import { WorldEmblem } from '../atoms/WorldEmblem'
 import { CharacterFace } from '../molecules/CharacterFace'
-import { useScheduleRows } from '../molecules/ScheduleTile'
 
 /**
  * 묶음 제목 줄. 이름과 그 옆의 수(스케줄러는 `끝낸 수/센 수`, 관리는 `추적 n/m`)이고, 끝에 배지를 둘 수 있다.
@@ -108,12 +108,12 @@ export function CharacterCardHead({
 
 /**
  * 판 오른쪽의 묶음 줄. 묶음을 가로로 놓고, 남은 폭에 들지 않는 묶음은 다음 줄로 내린다. 가로로 넘기면 마우스 휠로 볼 수 없고 오른쪽
- * 묶음이 잘려 보인다.
+ * 묶음이 잘려 보인다. 좁은 폭에서는 위아래로 쌓는다.
  *
  * @example <TileGroups>{groups.map((group) => <TileGroup … />)}</TileGroups>
  */
 export function TileGroups({ children }: { readonly children: ReactNode }) {
-  return <div className="flex flex-wrap gap-x-5 gap-y-3">{children}</div>
+  return <div className="flex flex-wrap gap-x-5 gap-y-3 phone:gap-y-4">{children}</div>
 }
 
 /** 타일 폭과 사이. 한 줄에 드는 타일 수를 셀 때 쓴다 */
@@ -162,8 +162,8 @@ export function columnsOf(count: number, tilesPerRow: number): number {
 const TilesPerRowContext = createContext(boardLayoutOf(null).tilesPerRow)
 
 /**
- * 묶음 하나. 제목 줄 아래 타일을 판의 묶음 자리에 드는 만큼 한 줄로 놓고, 넘치면 줄을 늘린다(`columnsOf`). `ScheduleRows` 안에서는 타일
- * 대신 그림 줄을 위아래로 쌓는다.
+ * 묶음 하나. 제목 줄 아래 타일을 판의 묶음 자리에 드는 만큼 한 줄로 놓고, 넘치면 줄을 늘린다(`columnsOf`). 좁은 폭에서는
+ * 앱 폰처럼 화면 폭을 채워 한 줄에 둘씩 놓는다.
  *
  * @example <TileGroup label="그란디스" count="6/8" tiles={items.map((item) => <ScheduleTile … />)} />
  */
@@ -178,13 +178,12 @@ export function TileGroup({
   readonly trailing?: ReactNode
   readonly tiles: readonly ReactNode[]
 }) {
-  const rows = useScheduleRows()
   const tilesPerRow = useContext(TilesPerRowContext)
-  if (rows) {
+  if (useFrame() === 'phone') {
     return (
-      <section className="flex w-full flex-col gap-1.5">
+      <section className="flex w-full flex-col gap-2">
         <GroupHeader label={label} count={count} trailing={trailing} />
-        <div className="flex flex-col gap-1.5">{tiles}</div>
+        <div className="grid auto-rows-[74px] grid-cols-2 gap-2">{tiles}</div>
       </section>
     )
   }
@@ -198,7 +197,7 @@ export function TileGroup({
   )
 }
 
-/** 판의 폭. 0 이면 아직 그려지지 않은 것이라 재기 전(`null`)으로 둔다 */
+/** 판의 폭. 재기 전에는 `null` 이다. 0 은 페이지가 가려진 동안의 폭이라 세지 않고 전의 폭을 둔다 */
 function useBoardWidth(board: RefObject<HTMLElement | null>): number | null {
   const [width, setWidth] = useState<number | null>(null)
   useLayoutEffect(() => {
@@ -206,7 +205,7 @@ function useBoardWidth(board: RefObject<HTMLElement | null>): number | null {
     if (element === null) return
     const measure = () => {
       const measured = element.getBoundingClientRect().width
-      setWidth(measured > 0 ? measured : null)
+      if (measured > 0) setWidth(measured)
     }
     measure()
     if (typeof ResizeObserver === 'undefined') return
@@ -249,7 +248,7 @@ export function ScheduleCard({
             <button
               type="button"
               onClick={onManage}
-              className="shrink-0 rounded-full px-[11px] py-1.5 text-xs font-bold text-text-muted hover:bg-hover hover:text-text"
+              className="shrink-0 rounded-full px-[11px] py-1.5 text-xs font-semibold text-text-muted hover:bg-hover hover:text-text"
             >
               {manageLabel}
             </button>
@@ -269,7 +268,7 @@ export function ScheduleCard({
           <button
             type="button"
             onClick={onManage}
-            className="-ml-[11px] rounded-full px-[11px] py-1.5 text-xs font-bold text-text-muted hover:bg-hover hover:text-text"
+            className="-ml-[11px] rounded-full px-[11px] py-1.5 text-xs font-semibold text-text-muted hover:bg-hover hover:text-text"
           >
             {manageLabel}
           </button>

@@ -31,7 +31,7 @@ function HuntTile({ icon, value, note, noteHidden }: { readonly icon: ImageAsset
 }
 
 /**
- * 통계 4줄의 사냥 수입 카드. 앱 카드와 같은 차례(합계 → 설명 줄 → 소재 · 조각 줄)다. 기간을 옮겨도 높이가 같다. 0 인 줄은 글자만 숨기고,
+ * 통계의 사냥 수입 카드. 앱 카드와 같은 차례(합계 → 설명 줄 → 소재 · 조각 줄)다. 기간을 옮겨도 높이가 같다. 0 인 줄은 글자만 숨기고,
  * 기록이 없는 기간도 본문을 보이지 않게 그려 높이를 잡은 채 가운데에 문구를 세운다.
  *
  * @example <StatsHuntCard totals={huntTotalsBetween(days, ranges.current, moves)} />

@@ -102,7 +102,7 @@ export function WebTopBar({
                 <button
                   type="button"
                   onClick={onSignInPress}
-                  className="flex h-9 items-center rounded-full bg-accent px-4 text-xs font-bold text-on-accent"
+                  className="flex h-9 items-center rounded-full bg-accent px-4 text-xs font-semibold text-on-accent"
                 >
                   로그인
                 </button>

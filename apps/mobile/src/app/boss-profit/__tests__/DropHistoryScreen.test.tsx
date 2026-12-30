@@ -15,6 +15,7 @@ import { processColor } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import { useDropHistory } from '@maple-routine/core/features/boss-profit/drop-history-query'
+import { useRecordFill } from '@maple-routine/core/features/server-sync/use-record-fill'
 import { bossesInSection } from '@maple-routine/core/lib/boss/bosses'
 import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-profit-period'
 import {
@@ -35,9 +36,11 @@ import { DropHistoryScreen } from '../DropHistoryScreen'
 
 // 쿼리는 훅 하나로 막는다. 이 화면은 읽기만 하고 읽는 규칙은 `drop-history-query.spec` 이 본다.
 jest.mock('@maple-routine/core/features/boss-profit/drop-history-query', () => ({ useDropHistory: jest.fn() }))
+jest.mock('@maple-routine/core/features/server-sync/use-record-fill', () => ({ useRecordFill: jest.fn() }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
 
 const mockedHistory = jest.mocked(useDropHistory)
+const mockedFill = jest.mocked(useRecordFill)
 const mockedNavigation = jest.mocked(useScreenNavigation)
 const reload = jest.fn()
 const goBack = jest.fn()
@@ -136,6 +139,7 @@ async function renderHistory() {
 beforeEach(() => {
   reload.mockReset().mockResolvedValue(undefined)
   goBack.mockReset()
+  mockedFill.mockReturnValue({ state: 'ready', retry: jest.fn() })
   mockedNavigation.mockReturnValue({ goBack } as unknown as ReturnType<typeof useScreenNavigation>)
   mockStore()
 })
@@ -176,6 +180,25 @@ describe('DropHistoryScreen: 셸과 조회', () => {
       fireEvent.press(getByText('다시 시도'))
     })
     expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  // today 가 같은 쿼리로 이번 주의 드롭만 읽어 두었을 수 있다. 그것을 그리면 전 기간의 기록으로 보인다.
+  it('전 기간을 받지 않은 기기는 받기 전에 목록도 가뭄도 그리지 않고, 못 받으면 다시 받는다', async () => {
+    const retry = jest.fn()
+    mockedFill.mockReturnValue({ state: 'loading', retry })
+    mockStore({ groups: [{ cycle: 'weekly', periodKey: '2026-08-06', records: [기록()] }] })
+    const loading = await renderHistory()
+    expect(loading.getByText('불러오고 있어요')).toBeTruthy()
+    expect(loading.queryByText(/루즈 컨트롤/)).toBeNull()
+
+    mockedFill.mockReturnValue({ state: 'failed', retry })
+    const failed = await renderHistory()
+    expect(failed.getByText('네트워크 상태를 확인해주세요')).toBeTruthy()
+    await act(async () => {
+      fireEvent.press(failed.getByText('다시 시도'))
+    })
+    expect(retry).toHaveBeenCalledTimes(1)
+    expect(reload).not.toHaveBeenCalled()
   })
 
   it('기록이 없으면 빈 상태에서 보스 수입 화면으로 보낸다', async () => {

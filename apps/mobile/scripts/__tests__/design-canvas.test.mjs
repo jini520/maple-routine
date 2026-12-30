@@ -13,6 +13,7 @@ import ts from 'typescript'
 import { ThemeScope, themeVariables } from '../../design-system/canvas/ThemeScope'
 import { useThemeAppearance } from '../../design-system/theme'
 import themes from '../../src/data/job-themes.json'
+import { inlineImageFiles } from '../../../../scripts/design-inline-images.mjs'
 import { buildAppTokens } from '../app-tokens'
 import { CANVAS_DIR, SCREENS_DIR, appScreenFiles, readPages, screenFiles } from '../design-record.mjs'
 import { CANVAS_LIMITS, SCREENS_NAMESPACE, buildCanvasFiles, buildScreensBundle, buildScreensStyles, canvasAppImages, loadCanvas, mergeIndex } from '../design-canvas.mjs'
@@ -187,8 +188,10 @@ describe('화면 판', () => {
       const app = join(ROOT, 'src', 'app', file)
       if (!existsSync(app)) return [`${file}: 앱 화면 파일이 없다`]
       const exported = loaded.screenExports[file] ?? []
+      // 앱 화면에서 떼어 낸 그리는 부분(`XxxView`)은 화면 판 그 자체다. 화면 판은 저장소를 읽지 않고 받은 값을 그리기만 한다
+      const isDrawn = (name) => exported.includes(name) || (/View$/.test(name) && ['Screen', ''].some((end) => exported.includes(name.replace(/View$/, end))))
       return exportedComponents(app)
-        .filter((name) => !exported.includes(name))
+        .filter((name) => !isDrawn(name))
         .map((name) => `${file}: ${name}`)
     })
 
@@ -589,6 +592,19 @@ describe('캔버스 화면', () => {
     expect([...readPages(ROOT).pages['App/Modal'].draws].sort()).toEqual(drawn.sort())
   }, 60_000)
 
+  // 앱은 태블릿의 세로와 가로에서 배치를 다르게 놓는다. 한쪽만 그리면 다른 쪽이 바뀌어도 그림에서 보이지 않는다
+  it('App/태블릿 은 줄마다 세로와 가로 장면을 그리고, 줄의 수가 페이지 표의 draws 와 같다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const rows = loaded.pages
+      .find((page) => page.name === 'App/태블릿')
+      .rows.flat()
+      .flatMap((board) => board.rows)
+    const devices = rows.map((row) => [row.title, [...new Set(row.scenes.map((scene) => scene.device))].sort()])
+
+    expect(devices).toEqual(rows.map((row) => [row.title, ['tablet-land', 'tablet-port']]))
+    expect(rows).toHaveLength(readPages(ROOT).pages['App/태블릿'].draws.length)
+  }, 60_000)
+
   // Figma 의 창 목록은 열 머리가 테마 이름이고 칸마다 그 열의 테마로 그린다
   it('App/Modal 의 캔버스 화면은 열 머리가 앱 테마 전부이고, 칸을 그 열의 테마로 그린다', async () => {
     const loaded = await loadCanvas(ROOT)
@@ -753,6 +769,31 @@ describe('화면 묶음', () => {
     } finally {
       warnings.mockRestore()
     }
+  }, 60_000)
+
+  // 그림을 모두 파일로 올리면 캔버스의 파일 한도(512개)를 넘는다. 묶음에 넣은 그림은 파일로 올리지 않으므로, 화면이 그 그림을 쓰지 않으면
+  // 캔버스에서만 그림이 깨진다
+  it('묶음에 넣은 그림은 화면이 파일 대신 그 그림을 그리고, 넣지 않은 그림은 파일을 가리킨다', async () => {
+    const loaded = await loadCanvas(ROOT)
+    const board = loaded.pages.flatMap((page) => page.rows.flat()).find((entry) => entry.id === 'content-scheduler-parts')
+    const drawn = loaded.layout(board).cells.map((cell) => loaded.renderCell(cell)).join('')
+    const [inlined, ...others] = [...inlineImageFiles(join(ROOT, '..', '..'))].filter((file) => drawn.includes(file))
+    expect(others.length).toBeGreaterThan(0)
+
+    const { text } = await buildScreensBundle(ROOT, { [inlined]: 'data:image/webp;base64,VElMRQ==' })
+    const document = {
+      currentScript: { src: 'blob:https://canvas.test/0f8c2d6e' },
+      baseURI: 'https://canvas.test/appifact/content-scheduler-parts.dc.html',
+      scripts: [{ src: 'https://canvas.test/_f/1796800753-1000/artifact-type/dc-runtime.js' }],
+    }
+    const context = vm.createContext({ React, ReactDOM, document, URL, console, setTimeout, clearTimeout })
+    context.window = context
+    vm.runInContext(text, context)
+    const html = renderToStaticMarkup(createElement(context[SCREENS_NAMESPACE].CanvasBoard, { board: 'content-scheduler-parts' }))
+
+    expect(html).toContain('data:image/webp;base64,VElMRQ==')
+    expect(html).not.toContain(inlined)
+    expect(others.filter((file) => !html.includes(`/app/game-images/${file}`))).toEqual([])
   }, 60_000)
 
   // 캔버스는 화면 묶음을 제가 싣는 React 18 로 그린다. React 18 은 함수 부품에 단 ref 를 props 로 넘기지 않아서, props 로 받은 ref 는

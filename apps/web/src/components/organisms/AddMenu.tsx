@@ -29,14 +29,17 @@ export function AddMenu<K extends string>({
   triggerLabel,
   items,
   onSelect,
+  opened,
 }: {
   readonly label: string
   /** ＋ 옆에 서는 글자. 없으면 ＋ 만 선다 */
   readonly triggerLabel?: string
   readonly items: readonly AddMenuItem<K>[]
   readonly onSelect: (key: K) => void
+  /** 메뉴를 연 채로 그리는가. 튜토리얼의 데모 화면이 준다 */
+  readonly opened?: boolean
 }) {
-  const { ref: anchor, rect, toggle, close } = usePopoverAnchor<HTMLButtonElement>()
+  const { ref: anchor, rect, toggle, close } = usePopoverAnchor<HTMLButtonElement>(opened)
   return (
     <>
       <button
@@ -47,7 +50,7 @@ export function AddMenu<K extends string>({
         aria-expanded={rect !== null}
         onClick={toggle}
         className={`flex shrink-0 items-center justify-center rounded-full bg-accent text-on-accent hover:brightness-105 ${
-          triggerLabel === undefined ? 'h-[33px] w-10' : 'h-[30px] gap-[5px] pr-[13px] pl-[11px] text-sm font-bold whitespace-nowrap'
+          triggerLabel === undefined ? 'h-[33px] w-10' : 'h-[30px] gap-[5px] pr-[13px] pl-[11px] text-sm font-semibold whitespace-nowrap'
         }`}
       >
         <Plus size={triggerLabel === undefined ? 20 : 16} strokeWidth={2} aria-hidden="true" />

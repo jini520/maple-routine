@@ -20,11 +20,15 @@ import { inventoryItemIconOf, inventoryItemNameOf } from '@maple-routine/core/fe
 import type { InventoryView } from '@maple-routine/core/features/inventory/load'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
 
+import { CELL_MENU_GAP, cellMenuAnchorOf } from '../../../src/app/inventory/cell-menu-anchor'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import type { PopoverAnchorRect } from '../../../src/hooks/useAnchoredPopover'
 import { imageUri } from '../../image'
 import { Pressable, View } from '../../native'
+import { Spinner } from '../../parts/atoms/Spinner'
 import { Text } from '../../parts/atoms/Text'
+import { ErrorState } from '../../parts/molecules/ErrorState'
+import { LoadingState } from '../../parts/molecules/LoadingState'
 import { AnchoredPopover } from '../../parts/molecules/Popover'
 import { FaqButton } from '../../parts/organisms/FaqSheet'
 import { NoticeModal } from '../../parts/organisms/NoticeModal'
@@ -36,10 +40,14 @@ import { InventoryTabs } from './InventoryTabs'
 
 /** 인벤토리 장면 하나의 값. 앱이 기기 DB 에서 읽는 것을 장면이 준다 */
 export interface InventoryScene {
+  /** 기록을 받는 중이거나 받지 못한 장면. 칸 대신 그 상태를 보이고 ＋ 가 없다 */
+  readonly records?: 'loading' | 'failed'
   readonly data: InventoryView
   readonly tab: InventoryTab
   /** 메뉴를 연 칸의 자리. 고른 탭에 서는 칸 가운데 몇째인지다 */
   readonly menuIndex?: number
+  /** 메뉴의 `기록 안함` 이 서버 답을 기다리는 채로 그릴지 */
+  readonly menuWaiting?: boolean
 }
 
 /** 삭제 확인 그림의 한 변(px) */
@@ -87,9 +95,15 @@ function useCellAnchor(index: number | undefined): { root: React.RefObject<HTMLD
 
 /**
  * 칸을 가리키는 메뉴. 칸에 따라 `판매` · `수정` · `삭제` 나 `기록 안함` 글자가 선다
- * @example <CellMenu cell={cell} anchor={anchor} />
+ * @example <InventoryCellMenu cell={cell} anchor={cellMenuAnchorOf(anchor)} />
  */
-export function CellMenu(props: { cell: InventoryCell; anchor: PopoverAnchorRect | null; edgeGap?: number }): React.JSX.Element {
+export function InventoryCellMenu(props: {
+  cell: InventoryCell
+  anchor: PopoverAnchorRect | null
+  edgeGap?: number
+  /** `기록 안함` 이 서버 답을 기다리는 중. 그 줄에 스피너가 서고 모든 줄이 눌리지 않는다 */
+  waiting?: boolean
+}): React.JSX.Element {
   return (
     <AnchoredPopover
       testID="inventory-cell-menu"
@@ -99,13 +113,30 @@ export function CellMenu(props: { cell: InventoryCell; anchor: PopoverAnchorRect
       onClose={noop}
       width={120}
       edgeGap={props.edgeGap}
+      gap={CELL_MENU_GAP}
       className="p-1.5"
     >
-      {inventoryMenuOf(props.cell).map((label) => (
-        <Pressable key={label} role="menuitem" aria-label={label} onPress={noop} className="h-10 justify-center rounded-[10px] px-3 active:bg-bg">
-          <Text className={`text-xs font-semibold ${label === '삭제' ? 'text-error-ink' : 'text-text'}`}>{label}</Text>
-        </Pressable>
-      ))}
+      {inventoryMenuOf(props.cell).map((label) => {
+        const busy = props.waiting === true && label === '기록 안함'
+        return (
+          <Pressable
+            key={label}
+            role="menuitem"
+            aria-label={label}
+            aria-busy={busy}
+            disabled={props.waiting === true}
+            onPress={noop}
+            className="h-10 justify-center rounded-[10px] px-3 active:bg-bg"
+          >
+            <Text className={`text-xs font-semibold ${label === '삭제' ? 'text-error-ink' : 'text-text'} ${busy ? 'opacity-0' : ''}`}>{label}</Text>
+            {busy && (
+              <View testID="inventory-cell-menu-busy" className="absolute inset-0 items-center justify-center">
+                <Spinner size={16} className="text-text" inButton />
+              </View>
+            )}
+          </Pressable>
+        )
+      })}
     </AnchoredPopover>
   )
 }
@@ -134,18 +165,20 @@ function DeletingItem(props: { cell: InventoryItemCell; owner: string }): React.
 }
 
 /**
- * 메뉴의 `삭제` 를 누르면 뜨는 확인 창
+ * 메뉴의 `삭제` 를 누르면 뜨는 확인 창. `removing` 이면 `삭제` 가 서버 답을 기다리는 장면이다
  * @example <InventoryDeleteModal cell={cell} owner="주계정 · 스카니아" />
  */
-export function InventoryDeleteModal(props: { cell: InventoryItemCell; owner: string }): React.JSX.Element {
+export function InventoryDeleteModal(props: { cell: InventoryItemCell; owner: string; removing?: boolean }): React.JSX.Element {
+  const removing = props.removing === true
   return (
     <NoticeModal
       testId="inventory-delete"
       tone="error"
       title={INVENTORY_DELETE_TITLE}
       content={<DeletingItem cell={props.cell} owner={props.owner} />}
-      action={{ label: '취소', onPress: noop }}
-      secondaryAction={{ label: '삭제', danger: true, onPress: noop }}
+      action={{ label: '취소', onPress: noop, disabled: removing }}
+      secondaryAction={{ label: '삭제', danger: true, busy: removing, disabled: removing, onPress: noop }}
+      closeDisabled={removing}
       onClose={noop}
     />
   )
@@ -176,13 +209,23 @@ export function InventoryScreen(props: { readonly scene: InventoryScene }): Reac
       >
         <View className="px-4 pb-4">
           <InventoryTabs testID="inventory-tabs" options={INVENTORY_TABS} selected={scene.tab} onSelect={noop} labelOf={inventoryTabLabelOf} />
-          <InventoryGrid cells={cells} faces={scene.data.faces} onPressCell={noop} />
+          {scene.records === undefined ? (
+            <InventoryGrid cells={cells} faces={scene.data.faces} onPressCell={noop} />
+          ) : (
+            <View className="rounded-b-[14px] bg-surface py-6">
+              {scene.records === 'loading' ? (
+                <LoadingState size="page" message="불러오고 있어요" />
+              ) : (
+                <ErrorState title="인벤토리를 불러오지 못했습니다" description="네트워크 상태를 확인해주세요" action={{ label: '다시 시도', onClick: noop }} />
+              )}
+            </View>
+          )}
         </View>
       </ScreenScroll>
 
-      {menuCell !== null && <CellMenu cell={menuCell} anchor={anchor} />}
+      {menuCell !== null && <InventoryCellMenu cell={menuCell} anchor={anchor === null ? null : cellMenuAnchorOf(anchor)} waiting={scene.menuWaiting} />}
 
-      <InventoryAddFab onPress={noop} />
+      {scene.records === undefined && <InventoryAddFab onPress={noop} />}
     </div>
   )
 }

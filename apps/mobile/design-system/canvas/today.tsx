@@ -9,7 +9,15 @@ import { DEFAULT_FIGURE_MOTION } from '@maple-routine/core/features/figure-motio
 import type { MvpAsk } from '@maple-routine/core/features/mvp-grade/ask'
 import type { MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-store'
 import type { ChecklistQuest } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
-import { buildTodayViewModel, type CrystalMapleIdView, type NextPartyView, type ScheduleRowView, type TodayViewModel } from '@maple-routine/core/features/today/view-model'
+import {
+  buildTodayViewModel,
+  type CrystalMapleIdView,
+  type NextPartyView,
+  type ScheduleRowView,
+  type SharedContentGroupView,
+  type TodayViewModel,
+  type UndecidedPartyView,
+} from '@maple-routine/core/features/today/view-model'
 import { bossNameOf } from '@maple-routine/core/lib/boss/bosses'
 import { dropItemNameOf } from '@maple-routine/core/lib/drop/drop-items'
 import type { FaqSheetKey } from '@maple-routine/core/lib/faq/faqs'
@@ -48,7 +56,7 @@ import { WeeklyIncomeWidget } from '../screens/today/widgets/WeeklyIncomeWidget'
 import { UpdatePromptModal } from '../screens/UpdatePromptModal'
 import { WorldLeapNoticeModal } from '../screens/WorldLeapNoticeModal'
 import { ScrollAt, TabScreen, type ScrollPosition } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 
 /** 화면의 지금. 목요일 18:30 이라 일일 초기화까지 5시간 30분, 주간 초기화까지 6일 5시간이 남는다 */
 export const TODAY_NOW = Date.parse('2026-11-26T18:30:00+09:00')
@@ -87,11 +95,13 @@ export const EMPTY_TODAY: TodayViewModel = buildTodayViewModel({
   dropGroups: [],
   statsDays: {},
   partyAppointments: [],
+  parties: [],
   quickLinks: QUICK_LINKS,
   figureMotions: {},
   maspi: MASPI,
   mapleIds: null,
   selectedSharedMapleId: null,
+  nexonMaintenance: false,
 })
 
 /** 남은 일일 퀘스트. 레벨이 높은 지역부터 남았다 */
@@ -224,6 +234,36 @@ function summed(key: 'income' | 'expense') {
 const INCOME_MESO = WEEKLY_CHARACTERS.reduce((sum, character) => sum + character.incomeMeso, 0)
 const EXPENSE_MESO = WEEKLY_CHARACTERS.reduce((sum, character) => sum + character.expenseMeso, 0)
 
+/** 주계정의 공유 컨텐츠. 몬스터파크 일일만 마쳤다 */
+const MAIN_SHARED: SharedContentGroupView[] = [
+  {
+    category: 'monster_park',
+    label: contentCategoryNameOf('monster_park'),
+    items: [
+      { contentKey: 'monster_park', shortName: contentShortNameOf('monster_park', 'monster_park'), count: null, isComplete: true, isWeeklyLimitClosed: false },
+      { contentKey: 'monster_park_extreme', shortName: contentShortNameOf('monster_park_extreme', 'monster_park_extreme'), count: null, isComplete: false, isWeeklyLimitClosed: false },
+    ],
+    weeklyLimit: null,
+  },
+  {
+    category: 'epic_dungeon',
+    label: contentCategoryNameOf('epic_dungeon'),
+    items: ['epic_dungeon_high_mountain', 'epic_dungeon_angler_company', 'epic_dungeon_nightmare_paradise', 'epic_dungeon_aurum_regis'].map((contentKey) => ({
+      contentKey,
+      shortName: contentShortNameOf(contentKey, contentKey),
+      count: { now: 0, max: 5 },
+      isComplete: false,
+      isWeeklyLimitClosed: false,
+    })),
+    weeklyLimit: { now: 0, max: 3 },
+  },
+]
+
+/** 부계정의 공유 컨텐츠. 몬스터파크 둘 다 마쳤다 */
+const SECOND_SHARED: SharedContentGroupView[] = MAIN_SHARED.map((group) =>
+  group.category === 'monster_park' ? { ...group, items: group.items.map((item) => ({ ...item, isComplete: true })) } : group,
+)
+
 /** Figma today 화면의 뷰 모델 */
 export const TODAY: TodayViewModel = {
   ...EMPTY_TODAY,
@@ -238,28 +278,10 @@ export const TODAY: TodayViewModel = {
     unavailable: false,
     motion: DEFAULT_FIGURE_MOTION,
   },
-  sharedContents: [
-    {
-      category: 'monster_park',
-      label: contentCategoryNameOf('monster_park'),
-      items: [
-        { contentKey: 'monster_park', shortName: contentShortNameOf('monster_park', 'monster_park'), count: null, isComplete: true, isWeeklyLimitClosed: false },
-        { contentKey: 'monster_park_extreme', shortName: contentShortNameOf('monster_park_extreme', 'monster_park_extreme'), count: null, isComplete: false, isWeeklyLimitClosed: false },
-      ],
-      weeklyLimit: null,
-    },
-    {
-      category: 'epic_dungeon',
-      label: contentCategoryNameOf('epic_dungeon'),
-      items: ['epic_dungeon_high_mountain', 'epic_dungeon_angler_company', 'epic_dungeon_nightmare_paradise', 'epic_dungeon_aurum_regis'].map((contentKey) => ({
-        contentKey,
-        shortName: contentShortNameOf(contentKey, contentKey),
-        count: { now: 0, max: 5 },
-        isComplete: false,
-        isWeeklyLimitClosed: false,
-      })),
-      weeklyLimit: { now: 0, max: 3 },
-    },
+  sharedContents: MAIN_SHARED,
+  sharedContentsByMapleId: [
+    { accountId: DEMO_MAPLE_ID, name: '주계정', groups: MAIN_SHARED },
+    { accountId: DEMO_SECOND_MAPLE_ID, name: '부계정', groups: SECOND_SHARED },
   ],
   sharedMapleIds: [
     { accountId: DEMO_MAPLE_ID, name: '주계정' },
@@ -305,11 +327,48 @@ export const TODAY_WITH_ISSUES: TodayViewModel = {
   ),
 }
 
+/** 넥슨이 점검 중이라 대표 캐릭터의 EXP 와 길드를 받지 못한 뷰 모델. 나머지는 기기에 적어 둔 값이다 */
+const TODAY_IN_MAINTENANCE: TodayViewModel = {
+  ...TODAY,
+  representative: TODAY.representative && { ...TODAY.representative, expRate: undefined, guildName: undefined },
+  awaitsRepresentativeInfo: true,
+}
+
+/** 점검 중에 처음 쓰는 기기의 뷰 모델. 캐릭터 목록이 주는 이름 · 레벨 · 직업 · 월드만 안다 */
+const TODAY_NEW_DEVICE_IN_MAINTENANCE: TodayViewModel = {
+  ...TODAY_IN_MAINTENANCE,
+  representative: TODAY_IN_MAINTENANCE.representative && { ...TODAY_IN_MAINTENANCE.representative, imageUrl: null },
+}
+
 /** 다음 파티 스케줄이 없는 뷰 모델 */
 export const TODAY_WITHOUT_PARTY: TodayViewModel = { ...TODAY, nextParty: [] }
 
 /** 오늘 남은 회차가 둘인 뷰 모델 */
 export const TODAY_TWO_PARTIES: TodayViewModel = { ...TODAY, nextParty: TODAY_PARTIES }
+
+/** 이번 주 시간을 정하지 않은 파티 둘. 파티 스케줄 캔버스의 시간 미정인 파티와 같다 */
+const UNDECIDED_PARTIES: UndecidedPartyView[] = [
+  {
+    party: { id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf01', bosses: [{ bossKey: 'chosen_seren', difficulty: 'extreme', ocid: TAYO.ocid }], leadMinutes: 10 },
+    characterNames: TAYO.name,
+    weekStart: '2026-11-26',
+  },
+  {
+    party: {
+      id: '7a1d2c3e-5f60-4b71-8c82-9d93ae04bf02',
+      bosses: [
+        { bossKey: 'kaling', difficulty: 'extreme', ocid: CHEONGMYO.ocid },
+        { bossKey: 'bellona', difficulty: 'hard', ocid: CHEONGMYO.ocid },
+      ],
+      leadMinutes: 30,
+    },
+    characterNames: CHEONGMYO.name,
+    weekStart: '2026-11-26',
+  },
+]
+
+/** 다음 회차 아래에 이번 주 시간 미정인 파티가 둘 있는 뷰 모델 */
+export const TODAY_UNDECIDED: TodayViewModel = { ...TODAY, undecidedParties: UNDECIDED_PARTIES }
 
 const noop = (): void => undefined
 
@@ -341,6 +400,9 @@ function todayScene(name: string, data: TodayViewModel, position: ScrollPosition
 function modalScene(name: string, overlay: ReactNode): Scene {
   return todayScene(name, TODAY, 'top', overlay)
 }
+
+/** `App/튜토리얼` 이 단계를 얹는 장면 */
+export const TUTORIAL_SCENES = { today: todayScene('today', TODAY, 'top') } as const
 
 /** 위젯 하나를 격자의 칸처럼 카드에 담은 부품 칸 */
 function widget(name: string, width: number, height: number, render: () => ReactNode): PartItem {
@@ -441,6 +503,8 @@ const PARTS_ITEMS: readonly PartItem[] = [
   { name: 'CharacterManageButton · 대표 없음 · 다크', width: 48, height: 48, theme: DARK, render: () => <CharacterManageButton portrait={null} /> },
   widget('RepresentativeCharacterWidget · 기본', 358, 100, () => <RepresentativeCharacterWidget data={TODAY} />),
   widget('RepresentativeCharacterWidget · 빈', 358, 40, () => <RepresentativeCharacterWidget data={EMPTY_TODAY} />),
+  widget('RepresentativeCharacterWidget · 넥슨 점검 중 · EXP 를 모름', 358, 100, () => <RepresentativeCharacterWidget data={TODAY_IN_MAINTENANCE} />),
+  widget('RepresentativeCharacterWidget · 넥슨 점검 중 · 새 기기라 얼굴도 모름', 358, 100, () => <RepresentativeCharacterWidget data={TODAY_NEW_DEVICE_IN_MAINTENANCE} />),
   widget('QuickLinksWidget', 358, 117, () => <QuickLinksWidget data={TODAY} />),
   widget('MaspiWidget', 358, 44, () => <MaspiWidget data={TODAY} />),
   widget('ResetCountdownWidget', 358, 84, () => <ResetCountdownWidget data={TODAY} />),
@@ -449,6 +513,8 @@ const PARTS_ITEMS: readonly PartItem[] = [
   widget('NextPartyScheduleWidget · 기본', 358, 184, () => <NextPartyScheduleWidget data={TODAY} />),
   widget('NextPartyScheduleWidget · 빈', 358, 101, () => <NextPartyScheduleWidget data={TODAY_WITHOUT_PARTY} />),
   widget('NextPartyScheduleWidget · 오늘', 358, 361, () => <NextPartyScheduleWidget data={TODAY_TWO_PARTIES} />),
+  widget('NextPartyScheduleWidget · 시간 미정', 358, 360, () => <NextPartyScheduleWidget data={TODAY_UNDECIDED} />),
+  widget('NextPartyScheduleWidget · 빈 · 시간 미정', 358, 277, () => <NextPartyScheduleWidget data={{ ...TODAY_UNDECIDED, nextParty: [] }} />),
   widget('SharedContentsWidget · 기본', 358, 178, () => <SharedContentsWidget data={TODAY} />),
   widget('SharedContentsWidget · 빈', 358, 40, () => <SharedContentsWidget data={{ ...EMPTY_TODAY, sharedContents: [] }} />),
   widget('RemainingScheduleWidget · 기본', 358, 350, () => <RemainingScheduleWidget data={TODAY} />),
@@ -518,6 +584,14 @@ const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
 const MIDDLE_SCROLL = 474
 /** 남은 스케줄의 실패한 줄이 보이는 자리 */
 const ISSUE_SCROLL = 1026
+
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...todayScene('세로 맨 위', TODAY, 'top'), device: 'tablet-port' },
+  { ...todayScene('세로 맨 아래', TODAY, 'bottom'), device: 'tablet-port' },
+  { ...todayScene('가로 맨 위', TODAY, 'top'), device: 'tablet-land' },
+  { ...todayScene('가로 맨 아래', TODAY, 'bottom'), device: 'tablet-land' },
+]
 
 export const page: CanvasPage = {
   name: 'App/today',

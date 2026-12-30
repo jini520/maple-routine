@@ -1,3 +1,4 @@
+import { useInDemo } from '../../../lib/demo-stage'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import {
   FADE_MASK_LOCATIONS,
@@ -25,6 +26,7 @@ import { resolveScreenBottomInset } from './bottom-inset'
 import { useCallback, useRef } from 'react'
 import { useBarBottomEdge } from '../../../hooks/useBarBottomEdge'
 import { usePullRefresh } from '../../../hooks/usePullRefresh'
+import { TutorialScroller } from '../../../lib/tutorial-anchor-registry'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useScrollToTopTarget } from '../../../hooks/useScrollToTop'
 import { useScrollIndicatorStyle } from '../../../theme/context'
@@ -138,6 +140,9 @@ export interface ScreenScrollProps {
 const FADE_IN_COLORS = fadeMaskColors('in')
 const FADE_OUT_COLORS = fadeMaskColors('out')
 
+/** 데모 화면에서 위쪽이 드러나는 구간. 그 위에는 `튜토리얼 종료하기` 가 서 있어 굴러 올라온 내용이 비치면 안 된다 */
+const DEMO_FADE_PX = 8
+
 export function ScreenScroll({
   children,
   header,
@@ -195,6 +200,7 @@ export function ScreenScroll({
     portBottomPx: bottom.portBottomPx,
     edgeGapPx: layout.edgeGapPx,
   })
+  const topFadePx = useInDemo() ? Math.min(DEMO_FADE_PX, fade.topPx) : fade.topPx
   const indicatorOffsetPx = resolvePullIndicatorOffset({
     fadeTopPx: fade.topPx,
     platform: Platform.OS,
@@ -207,6 +213,9 @@ export function ScreenScroll({
     marginBottom: bottom.portBottomPx,
     ...(layout.railWidthPx === 0 ? null : { marginRight: layout.railWidthPx }),
   }
+
+  // 태블릿은 화면마다 주는 16 밖을 더 비워 본문을 한 폭에 세운다. 바형 폰의 콘텐츠 상자는 바꾸지 않는다.
+  const bodyInset = layout.bodyInsetPx === 0 ? null : { paddingLeft: layout.bodyInsetPx, paddingRight: layout.bodyInsetPx }
 
   const scroller = (
     <ScrollView
@@ -251,14 +260,16 @@ export function ScreenScroll({
       // NativeWind 는 이 클래스를 자식 뷰가 아니라 `contentContainerStyle` 프롭으로 컴파일해
       // 아래 명시 스타일과 합친다. 렌더 트리를 훑어도 안 보이니 값을 의심할 땐 그 프롭을 볼 것.
       contentContainerClassName="gap-2"
-      contentContainerStyle={{ paddingBottom: bottom.contentBottomPx }}
+      contentContainerStyle={{ paddingBottom: bottom.contentBottomPx, ...bodyInset }}
     >
       {/* 헤더가 스크롤 뷰 안에 있다. 첫 자식이라 목록과 함께 흘러 올라간다.
 
           안전영역은 여전히 헤더가 먹는다(자기 `paddingTop`). 스크롤 0 에서 노치를 비우고
           굴리면 그 패딩째 올라간다. */}
-      {header}
-      {children}
+      <TutorialScroller value={scrollerRef}>
+        {header}
+        {children}
+      </TutorialScroller>
     </ScrollView>
   )
 
@@ -284,7 +295,7 @@ export function ScreenScroll({
               // 사라진다(그림이 조용히 정반대가 된다).
               start={{ x: 0.5, y: 0 }}
               end={{ x: 0.5, y: 1 }}
-              style={{ height: fade.topPx }}
+              style={{ height: topFadePx, marginTop: fade.topPx - topFadePx }}
             />
           )}
           <View className="flex-1" style={{ backgroundColor: FADE_MASK_OPAQUE }} />

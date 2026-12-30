@@ -2,6 +2,7 @@
 // 여기서는 웹이 정한 것을 본다. 로그인 전 더보기의 톱니, 읽기 전의 캐릭터 수 배지, 창의 `적용` · `저장` 이 바뀐 것이 없을 때 꺼지는지,
 // 테마 칸의 그림 색, 데이터 삭제 창의 처음 상태, 캐릭터 관리 창의 두 열, MVP 등급 묻는 창의 처음 화면, MVP 등급 창의 읽기 상태와
 // 이력 타임라인, 기록 시작일의 행과 두 창이다.
+import type { DataStartChoiceRange } from '@maple-routine/core/features/cashbook/range'
 import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
 import type { MvpAsk } from '@maple-routine/core/features/mvp-grade/ask'
 import type { MvpAskAccount } from '@maple-routine/core/features/mvp-grade/flow-store'
@@ -119,7 +120,15 @@ describe('기록 시작일', () => {
   it('설정 창은 늦추면 숨긴다고 알리고, 고른 날이 지금 시작일이면 적용이 꺼진다', () => {
     const range = { min: '2025-02-27', max: '2026-09-17' }
     const markup = html(
-      <DataStartSettingsModal current="2026-09-03" selected="2026-09-03" range={range} onSelect={noop} onApply={async () => {}} onClose={noop} />,
+      <DataStartSettingsModal
+        current="2026-09-03"
+        selected="2026-09-03"
+        range={range}
+        onAskRange={async () => true}
+        onSelect={noop}
+        onApply={async () => {}}
+        onClose={noop}
+      />,
     )
 
     expect(markup).toContain('날짜를 늦추면 그 앞에 불러온 기록을 숨겨요. 지우지 않아서 다시 앞당기면 보여요.')
@@ -128,12 +137,27 @@ describe('기록 시작일', () => {
   })
 
   it('업데이트 뒤 창은 온보딩과 같은 제목 · 설명에 확인 하나다', () => {
-    const markup = html(<DataStartAskModal selected="2025-02-27" range={{ min: '2025-02-27', max: '2026-09-17' }} onSelect={noop} busy={false} onConfirm={noop} />)
+    const ask = (range: DataStartChoiceRange | null, failed: boolean) =>
+      html(
+        <DataStartAskModal
+          selected="2025-02-27"
+          range={range}
+          failed={failed}
+          onAskRange={async () => true}
+          onSelect={noop}
+          busy={false}
+          onConfirm={noop}
+        />,
+      )
+    const markup = ask({ min: '2025-02-27', max: '2026-09-17' }, false)
 
     expect(markup).toContain('기록을 시작할 날짜를 골라 주세요')
     expect(markup).toContain('보스 처치 기록은 최근 2주 치만 불러올 수 있어요.')
     expect(markup).toContain('>확인<')
     expect(markup).not.toContain('취소')
+    // 고를 수 있는 날을 읽는 동안에는 꺼지고, 받지 못했으면 기본값으로 넘어갈 수 있다.
+    expect(buttonTagWith(ask(null, false), '확인')).toContain('disabled=""')
+    expect(buttonTagWith(ask(null, true), '확인')).not.toContain('disabled=""')
   })
 })
 

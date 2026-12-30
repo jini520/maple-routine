@@ -2,6 +2,7 @@
 // 날짜 선택 셋이다. 그 셋은 데이터 없이도 진짜로 동작해야 한다(앞선 껍데기 둘과 갈리는 지점).
 import type { ReactNode } from 'react'
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 // 화면은 `storage/` 를 직접 안 부른다(CLAUDE.md 규칙). 그 층을 목으로 갈아 끼운다.
 jest.mock('@maple-routine/core/features/cashbook/records', () => {
@@ -61,6 +62,8 @@ const mockWindow = {
   reload: jest.fn(),
 }
 const mockRequestDateRange = jest.fn()
+const mockRequestRecords = jest.fn()
+let mockFailedRecords: string | null = null
 
 jest.mock('@maple-routine/core/features/ledger/useLedgerData', () => ({
   useLedgerData: () => ({
@@ -68,6 +71,8 @@ jest.mock('@maple-routine/core/features/ledger/useLedgerData', () => ({
     collecting: mockWindow.collecting,
     reload: mockWindow.reload,
     requestDateRange: mockRequestDateRange,
+    requestRecords: mockRequestRecords,
+    failedRecords: mockFailedRecords,
   }),
 }))
 
@@ -132,6 +137,7 @@ import { useToastStore } from '@maple-routine/core/features/toast/store'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { CoreShortageError, FragmentShortageError } from '@maple-routine/core/storage/fragment-ledger'
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
+import { useRecordScopeStore } from '@maple-routine/core/features/server-sync/scope'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useSettlementBanner } from '@maple-routine/core/features/settlement/query'
 import { clearCountUpMemory } from '../../../hooks/useCountUp'
@@ -1370,6 +1376,49 @@ describe('그날 목록', () => {
   })
 })
 
+describe('태블릿의 그날 목록', () => {
+  afterEach(() => jest.restoreAllMocks())
+
+  /** 열마다 합계 글자와 그 아래 줄의 testID */
+  function 두열(view: Rendered) {
+    return (['income', 'spend'] as const).map((side) => {
+      const column = within(view.getByTestId(`cashbook-day-${side}`))
+      return {
+        total: [column.queryByText('수입') !== null && '수입', column.queryByText('지출') !== null && '지출'].filter(Boolean),
+        rows: column.queryAllByTestId(/^cashbook-row-(inc|spd)-\d$/).map((row) => row.props.testID),
+      }
+    })
+  }
+
+  it.each([
+    ['세로', 820, 1180],
+    ['가로', 1180, 820],
+  ])('%s: 수입과 지출이 저마다 합계를 머리로 한 열이다', async (_name, width, height) => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+    그날줄을(고른날, [
+      { kind: 'spend', record: 그날지출, characterName: '' },
+      { kind: 'income', record: 그날수입, characterName: '' },
+    ])
+
+    expect(두열(await 그리기())).toEqual([
+      { total: ['수입'], rows: ['cashbook-row-inc-1'] },
+      { total: ['지출'], rows: ['cashbook-row-spd-1'] },
+    ])
+  })
+
+  it('한쪽이 빈 날도 그 열의 합계는 남고, 둘 다 빈 날은 열 없이 빈 안내다', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 820, height: 1180, scale: 2, fontScale: 1 })
+    그날줄을(고른날, [{ kind: 'spend', record: 그날지출, characterName: '' }])
+    const view = await 그리기()
+
+    expect(두열(view)[0]).toEqual({ total: ['수입'], rows: [] })
+
+    await 누르기(view, 'calendar-day-2026-08-22')
+    expect(view.queryByTestId('cashbook-day-income')).toBeNull()
+    expect(view.getByTestId('cashbook-empty')).toBeTruthy()
+  })
+})
+
 describe('줄을 누르면 고칠 수 있다', () => {
   beforeEach(() => {
     칸금액을({
@@ -2402,6 +2451,46 @@ describe('강화 줄', () => {
 
 // 회차가 도는 동안 읽으면 그 시점의 DB 가 아직 자라는 중이라, 한 셀의 값이 종류가 도착할
 // 때마다 커진다(큐브 → 스타포스 → 잠재). 다 합산될 때까지 안 그린다(사용자 지정).
+// 새로 로그인한 기기는 보는 달의 기록을 서버에서 받은 뒤에 그린다. 받지 않은 달을 기기의 기록으로 그리면 기록이 없는 달로 보인다.
+describe('받지 않은 달', () => {
+  const 이번주만 = { from: '2026-08-27', weeks: [], whole: ['cashbook' as const] }
+
+  beforeEach(() => {
+    칸금액을({ '2026-08-23': { incomeMeso: 7_600_000_000, expenseMeso: 1_200_000_000 } })
+    useRecordScopeStore.setState({ scope: 이번주만 })
+    mockRequestRecords.mockClear()
+  })
+  afterEach(async () => {
+    await act(async () => useRecordScopeStore.setState({ scope: null }))
+    mockFailedRecords = null
+  })
+
+  it('받는 동안 금액도 빈 상태도 그리지 않고, 그 달의 주를 받아 달라고 한다', async () => {
+    const view = await 그리기()
+
+    expect(view.getByTestId('calendar-income-2026-08-23')).not.toHaveTextContent('억')
+    expect(view.queryByTestId('cashbook-empty')).toBeNull()
+    expect(mockRequestRecords).toHaveBeenLastCalledWith({ weeks: expect.arrayContaining(['2026-08-20']), whole: [] })
+  })
+
+  it('받지 못하면 합계 · 달력 · ＋ 대신 실패를 말하고, 다시 시도하면 다시 받는다', async () => {
+    await 그리기()
+    mockFailedRecords = JSON.stringify(mockRequestRecords.mock.lastCall?.[0])
+    mockRequestRecords.mockClear()
+
+    const view = await 그리기()
+
+    expect(view.getByText('이 기간을 불러오지 못했습니다')).toBeTruthy()
+    expect(view.queryByTestId('calendar-income-2026-08-23')).toBeNull()
+    expect(view.queryByLabelText('기록 추가')).toBeNull()
+
+    await act(async () => {
+      fireEvent.press(view.getByText('다시 시도'))
+    })
+    expect(mockRequestRecords).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('확정 전에는 안 그린다', () => {
   beforeEach(() => {
     칸금액을({

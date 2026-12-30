@@ -39,6 +39,7 @@ import type { SelectionPage } from '@maple-routine/core/features/character-selec
 import { useCharacterSelection } from '@maple-routine/core/features/character-selection/use-selection'
 import { getCurrentPage } from '../../navigation/current-page'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
+import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 
 import { Badge, Button, CheckBox, Text } from '../../components/atoms'
@@ -47,6 +48,7 @@ import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { CharacterRail, type CharacterRailEntry } from '../../components/organisms/CharacterRail/CharacterRail'
 import { CharacterUnavailableNotice } from '../../components/organisms/CharacterUnavailable/CharacterUnavailableNotice'
+import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
 import { GroupHeader } from '../../components/molecules/GroupHeader/GroupHeader'
 import { LoadingState } from '../../components/molecules/LoadingState/LoadingState'
 import { Segment } from '../../components/molecules/Segment/Segment'
@@ -54,12 +56,14 @@ import { NoticeModal } from '../../components/organisms/NoticeModal/NoticeModal'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
+import { useScreenLayout } from '../../lib/screen-layout'
 import { useOpenTab } from '../../hooks/useOpenTab'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { useUnsavedChangesGuard, type DraftSaveOutcome } from '../../hooks/useUnsavedChangesGuard'
 import { SettingsActionBar } from '../settings/SettingsActionBar'
 import { contentArtOf } from '@maple-routine/core/features/content-scheduler/content-art'
 import { ContentCardFrame } from './ContentCardFrame'
+import { manageCardColumns } from './scheduler-board-layout'
 
 // 컨텐츠 관리 페이지(수동 추적 항목 편집). 템플릿 전체를 일일 · 주간 · 공유 탭 체크리스트로 항상
 // 보여주고 추적 중인 항목만 체크박스를 켠다. 추가·삭제가 행 탭(토글) 하나로 통일되고,
@@ -118,6 +122,7 @@ export function ContentManageScreen(): React.JSX.Element {
   const mapleIdNames = useMapleIdNamesStore((state) => state.names)
   // 고정 바가 덮는 높이. 그만큼 목록 아래를 비워야 마지막 행이 바 뒤에 숨지 않는다.
   const [actionBarHeightPx, setActionBarHeightPx] = useState(0)
+  const cardColumns = manageCardColumns(useScreenLayout())
   // 컨텐츠 표는 켜는 동안 서버 응답으로 덮일 수 있다. 칸을 구독해 덮이면 목록을 다시 그린다.
   useGameTable('contents')
 
@@ -195,29 +200,26 @@ export function ContentManageScreen(): React.JSX.Element {
     }))
   }
 
+  /** 캐릭터 탭과 공유 탭에서 바꾼 것을 한 번에 저장하는 함수. 실패하면 초안이 그대로 남는다. */
   async function saveDraft(): Promise<DraftSaveOutcome> {
-    const failed: DraftSaveOutcome = {
-      saved: false,
-      report: () => useToastStore.getState().showError('추적 목록을 저장하지 못했습니다'),
-    }
-    if (selected !== null && isCharacterDirty) {
-      const ocid = selected.ocid
-      try {
-        await saveManualContentDraft(ocid, changes)
-      } catch {
-        return failed
+    const ocid = selected !== null && isCharacterDirty ? selected.ocid : null
+    const mapleId = shownMapleId !== null && isSharedDirty ? shownMapleId : null
+    const shared = mapleId === null ? undefined : { ocids: sharedOcids, draft: sharedChanges }
+    try {
+      if (ocid !== null) await saveManualContentDraft(ocid, changes, shared)
+      else if (shared !== undefined) await saveManualSharedDraft(shared.ocids, shared.draft)
+    } catch (error) {
+      // 다른 기기 때문에 거절된 저장은 저장이 거절 문구를 띄웠다. 같은 초안을 다시 눌러도 같은 답이라 아래에서 초안을 버린다.
+      if (!isSaveRejected(error)) {
+        return { saved: false, report: () => useToastStore.getState().showError('추적 목록을 저장하지 못했습니다') }
       }
+    }
+    if (ocid !== null) {
       setDraft((current) =>
         current.ocid === ocid ? { ocid, tracked: withoutSavedContentManageDraft(current.tracked, changes) } : current,
       )
     }
-    if (shownMapleId !== null && isSharedDirty) {
-      const mapleId = shownMapleId
-      try {
-        await saveManualSharedDraft(sharedOcids, sharedChanges)
-      } catch {
-        return failed
-      }
+    if (mapleId !== null) {
       setSharedDraft((current) => {
         if (current.mapleId !== mapleId) return current
         const rest = Object.fromEntries(
@@ -356,49 +358,51 @@ export function ContentManageScreen(): React.JSX.Element {
                   <View key={group.category} className="gap-2">
                     {/* 수는 저장된 값이 아니라 초안을 따른다. `저장` 전에 무엇을 켰는지 보인다. */}
                     <GroupHeader label={group.label} count={`추적 ${trackedCount}/${group.items.length}`} />
-                    {group.items.map(({ entry, displayName }) => {
-                      const isTracked = trackedKeys.has(entry.key)
-                      const isLocked = isGuildBlocked(entry)
-                      const tag = contentCountTag(entry)
-                      // 사유는 오른쪽 뱃지가 아니라 흐려진 행 위에 얹는 한 줄로 알린다.
-                      // 보스 관리 화면과 같은 규칙(사용자 피드백).
-                      return (
-                        <View key={entry.key}>
-                          {/* 켜진 것은 체크박스 하나로 읽힌다. 행 바탕까지 바꾸면 그림 카드의 색이 테마 면에 덮인다. */}
-                          <Pressable
-                            role="checkbox"
-                            aria-checked={isTracked}
-                            disabled={isLocked}
-                            onPress={() => handleToggle(entry.key)}
-                            // NativeWind 가 `brightness-*` 를 안 내보내 축소만 남는다. 스케줄러 카드와 같은 눌림이다.
-                            className="rounded-[14px] active:scale-[.985]"
-                          >
-                            <ContentCardFrame
-                              name={displayName}
-                              art={contentArtOf(entry.key)}
-                              trailing={
-                                <>
-                                  {tag !== null && <Badge variant="muted">{tag}</Badge>}
-                                  {/* 그림 카드는 라이트에서도 바탕이 어두워 꺼진 상자를 카드 글자색으로 채운다. */}
-                                  <CheckBox checked={isTracked} onMedia />
-                                </>
-                              }
-                            />
-                          </Pressable>
-
-                          {/* 보스 관리 화면과 같은 규칙. 흐림은 콘텐츠 opacity 가 아니라 그 위를
-                              덮는 스크림이다. `backdrop-blur` 는 RN 에 없어 빠진다. */}
-                          {isLocked && (
-                            <View
-                              pointerEvents="none"
-                              className="absolute inset-0 items-center justify-center rounded-[14px] bg-scrim px-4"
+                    <ColumnGrid testID="content-manage-columns" columns={cardColumns}>
+                      {group.items.map(({ entry, displayName }) => {
+                        const isTracked = trackedKeys.has(entry.key)
+                        const isLocked = isGuildBlocked(entry)
+                        const tag = contentCountTag(entry)
+                        // 사유는 오른쪽 뱃지가 아니라 흐려진 행 위에 얹는 한 줄로 알린다.
+                        // 보스 관리 화면과 같은 규칙(사용자 피드백).
+                        return (
+                          <View key={entry.key}>
+                            {/* 켜진 것은 체크박스 하나로 읽힌다. 행 바탕까지 바꾸면 그림 카드의 색이 테마 면에 덮인다. */}
+                            <Pressable
+                              role="checkbox"
+                              aria-checked={isTracked}
+                              disabled={isLocked}
+                              onPress={() => handleToggle(entry.key)}
+                              // NativeWind 가 `brightness-*` 를 안 내보내 축소만 남는다. 스케줄러 카드와 같은 눌림이다.
+                              className="rounded-[14px] active:scale-[.985]"
                             >
-                              <Text className="text-sm font-semibold text-text">길드 가입 시 진행 가능</Text>
-                            </View>
-                          )}
-                        </View>
-                      )
-                    })}
+                              <ContentCardFrame
+                                name={displayName}
+                                art={contentArtOf(entry.key)}
+                                trailing={
+                                  <>
+                                    {tag !== null && <Badge variant="muted">{tag}</Badge>}
+                                    {/* 그림 카드는 라이트에서도 바탕이 어두워 꺼진 상자를 카드 글자색으로 채운다. */}
+                                    <CheckBox checked={isTracked} onMedia />
+                                  </>
+                                }
+                              />
+                            </Pressable>
+
+                            {/* 보스 관리 화면과 같은 규칙. 흐림은 콘텐츠 opacity 가 아니라 그 위를
+                                덮는 스크림이다. `backdrop-blur` 는 RN 에 없어 빠진다. */}
+                            {isLocked && (
+                              <View
+                                pointerEvents="none"
+                                className="absolute inset-0 items-center justify-center rounded-[14px] bg-scrim px-4"
+                              >
+                                <Text className="text-sm font-semibold text-text">길드 가입 시 진행 가능</Text>
+                              </View>
+                            )}
+                          </View>
+                        )
+                      })}
+                    </ColumnGrid>
                   </View>
                 )
               })}

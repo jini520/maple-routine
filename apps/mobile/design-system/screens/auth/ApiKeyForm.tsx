@@ -59,7 +59,7 @@ export function ApiKeyForm(props: ApiKeyFormProps): React.JSX.Element {
       </View>
 
       <Button
-        variant="tint"
+        variant="soft"
         onPress={() => props.onSubmit(apiKey.trim())}
         disabled={isSubmitDisabled}
         busy={props.isSubmitting}

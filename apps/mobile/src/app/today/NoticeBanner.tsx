@@ -4,7 +4,7 @@
  * **세울 공지가 없으면 아무것도 안 그린다.** 빈 상자를 두면 격자가 이유 없이 아래로 밀린다.
  *
  * **좌우 여백을 자기가 준다.** 격자 래퍼가 `px-4` 를 쥐고 있어서 이 배너는 그 밖에 놓이는데,
- * 안쪽 여백이 같은 16 이라야 배지 왼쪽 선이 아래 타일들의 왼쪽 선과 맞는다.
+ * 안쪽 여백이 같은 16 이라야 배지 왼쪽 선이 아래 타일들의 왼쪽 선과 맞는다. 태블릿은 본문이 더 안쪽이라 그만큼 더 준다.
  *
  * **머리 탭은 펼치기이지 이동이 아니다.** 곧장 상세로 보내면 `다시 보지 않기` 를 고를 자리가
  * 사라진다.
@@ -26,6 +26,7 @@ import {
 import { useNoticeBanner } from '@maple-routine/core/features/notice/notice-query'
 import { formatNoticeDate } from '@maple-routine/core/features/notice/format'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
+import { fullWidthStripStyle, useScreenLayout } from '../../lib/screen-layout'
 
 /** 32px 버튼을 권장 타깃 44px 로 되돌린다. 좌우는 안 넓힌다 - 나란히 선 둘이 겹친다. */
 const BUTTON_HIT_SLOP = { top: 6, bottom: 6 } as const
@@ -33,6 +34,7 @@ const BUTTON_HIT_SLOP = { top: 6, bottom: 6 } as const
 export function NoticeBanner(): React.JSX.Element | null {
   const { notice, dismiss } = useNoticeBanner()
   const navigation = useScreenNavigation()
+  const layout = useScreenLayout()
 
   /**
    * 펼친 공지의 id. 불리언이 아닌 것이 요건이다. 불리언으로 두면 펼쳐 둔 채로 새 공지가 도착했을
@@ -46,7 +48,7 @@ export function NoticeBanner(): React.JSX.Element | null {
   const Chevron = expanded ? ChevronUpIcon : ChevronDownIcon
 
   return (
-    <View testID="today-notice-banner" className="bg-surface p-4">
+    <View testID="today-notice-banner" className="bg-surface p-4" style={fullWidthStripStyle(layout)}>
       <Pressable
         role="button"
         aria-label={notice.title}

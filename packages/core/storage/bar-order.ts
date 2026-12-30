@@ -5,16 +5,19 @@
  */
 import type { BarOrder } from '../navigation/bar-groups'
 import { STORAGE_KEYS } from './keys'
-import { preferences } from './ports'
+import { preferences, type PreferencesPort } from './ports'
+import { prefsOf, type SaveSession } from './save-session'
 import { enqueueChangedPreferenceRecords, enqueueChangedSetting, preferenceRecordIdOf } from './server-sync-queue'
 
 /**
  * 저장된 값을 바가 드는 칸 이름으로. 없거나 JSON 이 깨졌으면 `null`. 모양 검사는 스토어가 한다.
  *
  * 기기 변환을 기다리지 않고 옛 이름(`{ groups, subs }`)도 읽는다. 셸이 변환보다 먼저 읽어 바를 그린다.
+ *
+ * @param prefs 읽을 Preferences. 손으로 적는 저장은 모아 둔 값을 읽게 자기 것을 줌
  */
-export async function getBarOrder(): Promise<unknown> {
-  const raw = await preferences.get(STORAGE_KEYS.barOrder)
+export async function getBarOrder(prefs: PreferencesPort = preferences): Promise<unknown> {
+  const raw = await prefs.get(STORAGE_KEYS.barOrder)
   if (raw === null) return null
   try {
     const value: unknown = JSON.parse(raw)
@@ -39,9 +42,10 @@ export async function subPageOrderSyncRecordIds(): Promise<string[]> {
 }
 
 /** 서버는 그룹 목록 칸과 하위 페이지 차례의 그룹마다 고친다. 그래서 그 칸과 그룹마다 견주어 바뀐 것을 대기 표에 넣는다. */
-export async function setBarOrder(order: BarOrder): Promise<void> {
-  const before = (await getBarOrder()) as { groups?: unknown; subs?: unknown } | null
-  await preferences.set(STORAGE_KEYS.barOrder, JSON.stringify({ groupKeys: order.groups, subPageKeys: order.subs }))
-  await enqueueChangedSetting('barGroupKeys', before?.groups, order.groups)
-  await enqueueChangedPreferenceRecords('bottomBarSubPageOrders', subPageRecordsOf(before?.subs), subPageRecordsOf(order.subs))
+export async function setBarOrder(order: BarOrder, session?: SaveSession): Promise<void> {
+  const prefs = prefsOf(session)
+  const before = (await getBarOrder(prefs)) as { groups?: unknown; subs?: unknown } | null
+  await prefs.set(STORAGE_KEYS.barOrder, JSON.stringify({ groupKeys: order.groups, subPageKeys: order.subs }))
+  await enqueueChangedSetting('barGroupKeys', before?.groups, order.groups, session)
+  await enqueueChangedPreferenceRecords('bottomBarSubPageOrders', subPageRecordsOf(before?.subs), subPageRecordsOf(order.subs), session)
 }

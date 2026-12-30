@@ -65,6 +65,8 @@ import * as nativePorts from '@maple-routine/core/native/ports'
 import * as storagePorts from '@maple-routine/core/storage/ports'
 
 import { installPorts, loadGameData } from '../boot'
+import { manualSaveSync, setManualSaveSync } from '@maple-routine/core/features/manual-save/sync-slot'
+import { serverSyncForManualSave } from '@maple-routine/core/features/server-sync/manual-save-sync'
 import { startGameData } from '@maple-routine/core/features/game-data/sync'
 import { rnBrowserPort } from '../native/adapters/rn-browser'
 import { rnUuidPort } from '../native/adapters/rn-uuid'
@@ -194,6 +196,21 @@ describe('installPorts()', () => {
 
 // 포트가 아니라 **부팅 곁가지**다. 게임 데이터 표를 기기 사본과 서버 응답으로 덮는 흐름을 띄우기만 하고
 // 결과를 안 기다린다. 기다리면 첫 화면이 네트워크를 기다린다.
+// 포트는 아니지만 방향을 뒤집는 것은 같다. 저장 실행기가 동기화를 직접 가져오면 import 가 한 바퀴 돈다.
+describe('손으로 적는 저장의 동기화', () => {
+  afterEach(() => setManualSaveSync(null))
+
+  it('주입 전에는 던지고, 주입 후에는 동기화의 함수 셋을 준다', () => {
+    // 앞 테스트의 `installPorts` 가 꽂은 것을 걷는다.
+    setManualSaveSync(null)
+    expect(() => manualSaveSync()).toThrow()
+
+    installPorts()
+
+    expect(manualSaveSync()).toBe(serverSyncForManualSave)
+  })
+})
+
 describe('loadGameData()', () => {
   it('게임 데이터 표 덮기를 띄우고 기다리지 않는다', () => {
     expect(loadGameData()).toBeUndefined()

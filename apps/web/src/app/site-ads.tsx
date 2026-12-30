@@ -16,7 +16,7 @@ import {
   type AdSize,
   type MarginAdWidth,
 } from '../features/ads/ad-placement'
-import { FRAME_RESPONSIVE, frameOf, type FrameKind } from '../frame/frame-boot'
+import { frameOf, type FrameKind } from '../frame/frame-boot'
 
 /**
  * Google 광고 스크립트. 광고를 띄우는 페이지에만 싣는다. 구운 HTML 에 들어가 내보낸 파일 검사가 페이지마다 본다.
@@ -59,12 +59,11 @@ export function SiteAdEnd() {
 
 /**
  * 틀의 폭 구간에 맞춘 크기의 광고 하나. 크기는 처음 창 폭을 알 때 정하고, 창이 바뀌어 자리가 광고보다 작아지면 지운다(`adSizeAfter`).
- * 폭 구간이 꺼져 있으면 구운 HTML 에서도 넓은 틀의 크기다.
  */
 function SizedAd({ client, slot, pick }: { readonly client: string; readonly slot: string; readonly pick: (frame: FrameKind, layoutWidth: number) => AdSize | null }) {
   const layoutWidth = useLayoutWidth()
   const [size, setSize] = useState<AdSize | null | undefined>(undefined)
-  const next = adSizeAfter(size, layoutWidth === 0 && FRAME_RESPONSIVE ? undefined : pick(frameOf(layoutWidth, FRAME_RESPONSIVE), layoutWidth))
+  const next = adSizeAfter(size, layoutWidth === 0 ? undefined : pick(frameOf(layoutWidth), layoutWidth))
   if (next !== size) setSize(next)
   if (next === null || next === undefined) return null
   return <AdUnit client={client} slot={slot} width={next.width} height={next.height} test={AD_CONFIG.test} />

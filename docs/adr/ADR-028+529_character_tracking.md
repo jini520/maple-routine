@@ -117,6 +117,15 @@ Preferences 키 `trackedCharacters`(ocid 배열) 하나로 합쳤다. 화면에�
 - 401 · 429 는 모든 캐릭터에 똑같이 걸리는 실패다. 이때는 더 내보내지 않고 reject 한다. 화면은 조회 중이면
   스피너, 실패면 다시 시도 안내, 조회가 끝났는데 아무도 없으면 빈 상태를 보여 준다. 실패와 빈 상태를 같은
   화면으로 그리지 않는다.
+- **새로 부른 `character/basic` 이 하나도 성공하지 못했고 조회 불가(`OPENAPI00003`)가 아닌 실패가 있으면, 그 실패로 reject 한다**
+  (#1596). 넥슨이 점검 중이거나 `character/basic` 만 답하지 않을 때다. 전에는 이 실패를 캐릭터마다 삼켜서, 아무도 확인하지 못했는데
+  `표시할 캐릭터가 없어요` 나 `이 메이플 ID 의 캐릭터는 모두 조회할 수 없어요` 가 떴고 다시 시도할 수도 없었다.
+  - 5분 안에 받아 둔 값을 그대로 쓴 캐릭터는 새로 부른 것이 아니라 세지 않는다. 세면 방금 받은 한 명 때문에 나머지 전원의 실패가
+    가려진다(Claude 가 정함 2026-12-30).
+  - 401 · 429 와 달리 받아 둔 후보는 내보낸 채로 둔다. 화면이 그 위에 스탈 배너를 얹는다([[ADR-022]] 결정 3).
+  - 일부만 실패하면 알리지 않는다. 확인한 후보는 보이고, 실패한 캐릭터는 받아 둔 값이 있으면 그 값으로 선다.
+- 추적 중인 캐릭터는 조회에 실패했고 받아 둔 값도 없으면 `character/list` 의 이름 · 레벨 · 월드 · 직업으로 넣는다. 넣지 않으면 캐릭터
+  관리의 위 목록에 이름 없는 카드가 선다(#1596).
 - 캐릭터가 한 명도 없는 메이플 ID 는 `normalizeCharacterList` 에서 걸러 낸다. 그런 계정을 받은 화면이
   대표 캐릭터를 뽑다가 오류를 내 앱이 첫 화면에서 멈춘 적이 있다. 그래서 고를 수 없는 계정은 처음부터
   들어오지 않게 했다.
@@ -308,10 +317,10 @@ ocid 의 마지막으로 알던 월드가 월드 표에서 챌린저스(`isChall
 | `storage/__tests__/character-selection.spec.ts` | 결정 1: `null` 과 `[]` 를 구분하는지, 깨진 JSON 을 `null` 로 읽는지, 네 옛 키를 한 번만 합쳐 옮기고 지우는지, 동시에 읽어도 합집합을 잃지 않는지 본다. 결정 10: 교체가 순서를 지키고 대표 · 마지막 선택을 함께 옮기는지, 빼기가 남은 순서를 건드리지 않는지 본다 |
 | `features/schedule-sync/__tests__/character-eligibility.spec.ts` | 결정 3: `access_flag: true` 면 바로 통과하는지, 과거 날짜를 한꺼번에 조회하는지 본다. 결정 3: 조회가 실패한 날짜가 있으면 판정을 보류하고, 집계 전은 실패로 치지 않는지 본다. 결정 4: 같은 날짜를 두 번 조회하지 않는지, 실패 종류별로 원장에 남기는 것이 맞는지, 캐시된 `access_flag` 가 원장을 덮지 못하는지 본다 |
 | `storage/__tests__/schedule-probe-ledger.spec.ts` | 결정 4: 남긴 관측 기록을 다시 읽으면 확정으로 판정되는지, 캐릭터 단위 조회 불가, 14일 범위 밖 날짜 정리, 조회 불가 표식을 지우는 것을 본다 |
-| `features/schedule-sync/__tests__/schedule-sync.spec.ts` 의 `getCharacterPickerRoster` 묶음 | 결정 5: 캐시가 있으면 `character/list` 전에 먼저 보여 주는지, 한 명도 확인하지 못했으면 빈 목록을 내보내지 않는지, 자격이 없어도 추적 중이면 남기는지, 판정을 보류한 캐릭터를 넣는지 본다. 결정 7: 후보와 스케줄 상태의 이름이 `character/list` 의 것인지 본다. 결정 8: 목록 밖 추적 ocid 를 따로 묻고, 이미 조회 불가면 다시 안 부르는지 본다 |
+| `features/schedule-sync/__tests__/schedule-sync.spec.ts` 의 `getCharacterPickerRoster` 묶음 | 결정 5: 캐시가 있으면 `character/list` 전에 먼저 보여 주는지, 한 명도 확인하지 못했으면 빈 목록을 내보내지 않는지, 자격이 없어도 추적 중이면 남기는지, 판정을 보류한 캐릭터를 넣는지, 새로 부른 조회가 하나도 성공하지 못하면 그 실패로 끝나고 하나라도 성공했거나 모두 조회 불가면 끝나지 않는지, 5분 안의 값은 성공으로 세지 않는지, 조회에 실패한 추적 캐릭터가 목록의 값으로 남는지 본다. 결정 7: 후보와 스케줄 상태의 이름이 `character/list` 의 것인지 본다. 결정 8: 목록 밖 추적 ocid 를 따로 묻고, 이미 조회 불가면 다시 안 부르는지 본다 |
 | `features/schedule-sync/__tests__/character-basic-fetch.spec.ts` | 결정 7: `character/basic` 이 옛 이름을 줘도 목록의 이름을 돌려주고 쿼리 캐시와 `character_profiles` 에 쓰는지 본다 |
 | `nexon/character/__tests__/normalize.spec.ts` | 결정 5: 캐릭터가 없는 메이플 ID 를 걸러 내는지 본다 |
-| `features/character-profile/__tests__/resolve.spec.ts` · `storage/__tests__/character-profiles.spec.ts` | 결정 7: 표를 먼저 읽고 없는 것만 캐시에서 찾아 표에 써 넣는지, 둘 다 없으면 결과에서 빠지는지, 표 조회가 실패하면 캐시로 넘어가는지, `IN` 한 번으로 읽는지 본다 |
+| `features/character-profile/__tests__/resolve.spec.ts` · `storage/__tests__/character-profiles.spec.ts` | 결정 7: 표를 먼저 읽고 없는 것만 캐시에서 찾아 표에 써 넣는지, 둘 다 없으면 결과에서 빠지는지, 표 조회가 실패하면 캐시로 넘어가는지, `IN` 한 번으로 읽는지, 얼굴 없는 값은 결과에만 담고 표에 쓰지 않는지 본다 |
 | `features/schedule-sync/__tests__/stranded-characters.spec.ts` | 결정 9: 답하지 않은 추적 ocid 를 남기고, 원장의 조회 불가를 첫 그리기에 반영하면서 내용을 비우고, 답한 캐릭터의 표식을 지우는지 본다 |
 | `features/character-manage/__tests__/world-leap.spec.ts` | 결정 10: 옛 월드가 챌린저스일 때만 묻는지, 세 결과(`confirmed` · `alreadyTracked` · `unknown`)를 조건대로 내는지 본다 |
 | `features/character-manage/__tests__/world-leap-store.spec.ts` · `app/__tests__/WorldLeapNoticeModal.test.tsx` | 결정 10: 닫기 X 로 닫은 것을 이번 실행 동안만 기억하는지, 버튼마다 목록을 바꾸고 바뀐 목록을 화면에 반영하는지, 실패하면 모달을 닫지 않는지, 두 ocid 의 연결을 남기는지 본다 |
@@ -334,3 +343,5 @@ ocid 의 마지막으로 알던 월드가 월드 표에서 챌린저스(`isChall
   0개를 막지 못하던 받기를 고친다(#1712). 정책과 숨기는 방식, 알리지 않는 것, 시안은 사용자가 정했다. 1.1.0+6 핫픽스로 낸다
 - (2026-12-22) 결정 5 · 7 에 이름은 `character/list` 의 것을 쓰는 것을 더했다. 닉네임을 다른 캐릭터로 옮긴 뒤에도 `character/basic` 이 옛
   이름을 줘서 캐릭터 관리에 같은 이름이 두 명 섰다(#1720). 1.1.0+6 핫픽스로 낸다
+- (2026-12-30) 결정 5 에 새로 부른 `character/basic` 이 하나도 성공하지 못하면 실패로 끝내는 것과, 추적 중인 캐릭터를 목록의 값으로 남기는 것을
+  더했다(#1596)

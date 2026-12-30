@@ -2,6 +2,8 @@
 
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
+import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 import { formatRosterError, formatStaleRosterError } from '@maple-routine/core/features/schedule-sync/format'
 import { AlertTriangle, GripVertical, Plus, Star, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -43,20 +45,17 @@ function StaleBanner({ message, action }: { readonly message: string; readonly a
   )
 }
 
-/** 후보 줄을 그릴 수 없는 때에 그 자리에 서는 것. 받아 둔 후보가 있으면 실패해도 지우지 않는다 */
+/** 후보 줄을 그릴 수 없는 때에 그 자리에 서는 것. 보이는 후보가 있으면 실패해도 지우지 않는다 */
 function CandidateNotice({ manage }: { readonly manage: CharacterManageController }) {
-  if (manage.selectableCount > 0) {
-    if (manage.rosterError !== null) {
-      const stale = formatStaleRosterError(manage.rosterError, 'characterSetup')
-      if (stale === null) return null
-      return (
-        <StaleBanner
-          message={stale.message}
-          action={stale.action === undefined ? undefined : { label: stale.action.label, onClick: manage.retryRoster }}
-        />
-      )
-    }
-    return manage.candidates.length > 0 ? null : <Notice>표시할 캐릭터가 없어요</Notice>
+  if (manage.candidates.length > 0) {
+    const stale = manage.rosterError === null ? null : formatStaleRosterError(manage.rosterError, 'characterSetup')
+    if (stale === null) return null
+    return (
+      <StaleBanner
+        message={stale.message}
+        action={stale.action === undefined ? undefined : { label: stale.action.label, onClick: manage.retryRoster }}
+      />
+    )
   }
   if (manage.isRosterLoading) return <Waiting label="캐릭터 목록을 불러오고 있어요" />
   if (manage.rosterError !== null) {
@@ -69,6 +68,8 @@ function CandidateNotice({ manage }: { readonly manage: CharacterManageControlle
       />
     )
   }
+  // 받아 둔 후보를 모두 골랐다. 조회가 끝나기 전이나 실패한 때 이 말을 하면 새로 만든 캐릭터가 없는 것으로 읽힌다.
+  if (manage.selectableCount > 0) return <Notice>표시할 캐릭터가 없어요</Notice>
   return <Notice>이 메이플 ID 의 캐릭터는 모두 조회할 수 없어요</Notice>
 }
 
@@ -97,7 +98,7 @@ function NoAccounts({ manage, onBackToSignIn }: { readonly manage: CharacterMana
           {login ? '이 넥슨 ID 에 연결된 메이플 ID 를 찾지 못했어요' : '이 API 키에 연결된 메이플 ID 를 찾지 못했어요'}
         </p>
       </div>
-      <button type="button" onClick={action.onClick} className="rounded-full bg-accent px-4 py-2 text-xs font-bold text-on-accent">
+      <button type="button" onClick={action.onClick} className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-on-accent">
         {action.label}
       </button>
     </div>
@@ -107,6 +108,7 @@ function NoAccounts({ manage, onBackToSignIn }: { readonly manage: CharacterMana
 /** 선택된 캐릭터 칸. 손잡이를 끌거나 손잡이에서 위 · 아래 화살표로 순서를 바꾼다. 칸 전체가 구른다 */
 function SelectedCard({ manage }: { readonly manage: CharacterManageController }) {
   const [dragging, setDragging] = useState<number | null>(null)
+  const maintenance = useNexonMaintenanceStore((state) => state.active)
   const views = manage.selectedViews
   return (
     <section
@@ -117,6 +119,10 @@ function SelectedCard({ manage }: { readonly manage: CharacterManageController }
         <h3 className="text-sm font-bold text-text">선택된 캐릭터</h3>
         <span className="text-xs font-bold text-accent-ink">{manage.selectedOcids.length}개</span>
       </div>
+      {/* 조회 불가 캐릭터는 점검이 끝나도 얼굴이 채워지지 않아 세지 않는다. */}
+      {maintenance && views.some((view) => view.imageUrl === null && !view.unavailable) ? (
+        <p className="px-2.5 text-xs text-text-muted">{MAINTENANCE_CHARACTER_TEXT}</p>
+      ) : null}
       <ul className="flex flex-col gap-1.5">
         {views.map((view, index) => {
           const isRepresentative = manage.representativeOcid === view.ocid

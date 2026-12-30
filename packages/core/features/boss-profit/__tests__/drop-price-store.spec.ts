@@ -82,6 +82,14 @@ jest.mock('../../maple-id/inactive', () => {
 })
 const { loadHiddenMapleIds: loadHiddenMapleIdsMock } = jest.requireMock('../../maple-id/inactive') as Record<string, jest.Mock>
 
+var mockReceive: Record<string, unknown>
+jest.mock('../receive-period', () => {
+  // `jest.resetModules` 가 레지스트리를 비워도 **같은 목**을 돌려준다.
+  mockReceive = mockReceive ?? { receivePeriodRecords: jest.fn() }
+  return mockReceive
+})
+const { receivePeriodRecords: receiveMock } = jest.requireMock('../receive-period') as Record<string, jest.Mock>
+
 const PERIOD = '2026-08-06'
 const MONTH = '2026-08'
 /** 그 주에 실제로 든 날. 주차 경계를 테스트가 베끼지 않게 표에서 뽑는다. */
@@ -133,6 +141,7 @@ beforeEach(async () => {
   getWeeklyPeriodKeysWithRecordsMock.mockReset().mockResolvedValue([])
   getTrackedCharacterOcidsMock.mockReset().mockResolvedValue(['ocid-1'])
   getRecordedCharacterOcidsMock.mockReset().mockResolvedValue([])
+  receiveMock.mockReset().mockResolvedValue(true)
   loadHiddenMapleIdsMock.mockReset().mockResolvedValue({ mapleIds: new Set(), ocids: new Map() })
   getBossPartySettingsMock.mockReset().mockResolvedValue([])
   getBossPartyPeriodOverridesMock.mockReset().mockResolvedValue([])
@@ -212,6 +221,27 @@ describe('load', () => {
     await useDropPriceStore.getState().load(PERIOD)
 
     expect(useDropPriceStore.getState().status).toBe('failed')
+  })
+
+  // 창을 채울 때 옆 기간이 빈 목록으로 들어 있다. 받기를 먼저 보지 않으면 기록이 없는 주로 그린다.
+  it('서버에서 받지 않은 주는 창에 들어 있어도 먼저 받고, 받지 못하면 failed 다', async () => {
+    const { useDropPriceStore } = require('../drop-price-store') as typeof import('../drop-price-store')
+    const { useRecordScopeStore } = require('../../server-sync/scope') as typeof import('../../server-sync/scope')
+    useRecordScopeStore.setState({ scope: { from: '2026-08-13', weeks: [], whole: [] } })
+    await useDropPriceStore.getState().load('2026-08-13')
+    expect(receiveMock).not.toHaveBeenCalled()
+    receiveMock.mockImplementationOnce(async (_periodKey: string, onStart: () => void) => {
+      onStart()
+      return false
+    })
+
+    await useDropPriceStore.getState().load(PERIOD)
+    expect(receiveMock).toHaveBeenLastCalledWith(PERIOD, expect.any(Function))
+    expect(useDropPriceStore.getState()).toMatchObject({ status: 'failed', periodKey: PERIOD, groups: [] })
+
+    await useDropPriceStore.getState().load(PERIOD)
+    expect(useDropPriceStore.getState().status).toBe('ready')
+    expect(useDropPriceStore.getState().groups).toHaveLength(1)
   })
 })
 

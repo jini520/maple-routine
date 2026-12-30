@@ -29,7 +29,7 @@ function NoteCard({ note }: { readonly note: ReleaseNote }) {
                     <p>{item.text}</p>
                     {/* 표식은 버전이 아니라 항목에 붙는다. 한 버전에 OTA 로 가는 항목과 스토어가 필요한 항목이 섞이기 때문이다 */}
                     {item.requiresStoreUpdate === true ? (
-                      <span className="rounded-full bg-third-tint px-2 py-[3px] text-xs font-bold text-third-ink">스토어 업데이트 필요</span>
+                      <span className="rounded-full bg-third-tint px-2 py-[3px] text-xs font-semibold text-third-ink">스토어 업데이트 필요</span>
                     ) : null}
                   </div>
                 </li>

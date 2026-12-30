@@ -35,6 +35,13 @@
 통째로 저장하는 함수가 많아, 견주지 않으면 지운 항목을 알 수 없다. 넣는 함수는 `storage/server-sync-queue.ts` 의
 `enqueueChangedPreferenceRecords` 이고, 항목을 가리키는 값은 `foundation/server-sync.md` 의 `대기 표에 넣기` 에 있다.
 
+사용자가 눌러서 하는 저장은 이 키들을 서버가 받은 뒤에 쓴다([[ADR-579]] 결정 4). Preferences 는 SQLite 트랜잭션 밖이라 먼저 쓰면
+되돌릴 수 없기 때문이다. 저장 함수는 저장이 넘긴 세션의 Preferences(`storage/save-session.ts` 의 `prefsOf`)에 쓴다. 그 쓰기는 모아
+두었다가 서버가 받으면 기기의 Preferences 에 쓰고, 받지 않으면 버린다. 그동안의 읽기는 모아 둔 값을 먼저 읽는다. 바뀐 항목은 대기
+표에 넣지 않고 세션에 적어 두어(`notePreferenceRecords`) 저장이 서버로 보낸다. 이 키들을 읽고 고쳐 쓰는 저장과 받기는 한 줄로 선다
+(`writePreferenceRecords`). 목록이 키 하나에 통째로 들어서, 저장이 답을 기다리는 사이에 받기가 같은 키를 고치면 저장이 기다리기 전에
+읽은 목록으로 덮기 때문이다.
+
 | 키 | 서버 표 | 항목 |
 |---|---|---|
 | `parties` | `parties` | 매주 시간을 정하는 파티 하나 |
@@ -93,8 +100,9 @@
 | `scheduleAlertEnabled` | `'on'` · `'off'` | `schedule-alert-settings.ts` | 남긴다 | 미완료 스케줄 알림 스위치. 없으면 켜짐 |
 | `parties` | JSON 파티 배열. 칸은 서버 `parties` 와 같다(`id` · `alarmMinutesBefore` · `memo` · `bosses`). 보스 판은 `{ bossDifficultyId, ocid }` 다 | `parties.ts` | 남긴다 | 요일과 시각을 주마다 정하는 파티([[ADR-051]] 결정 17). 정한 주의 약속이 `partyId` 로 가리킨다 |
 | `partyAppointments` | JSON 약속 배열. 칸은 서버 `party_appointments` 와 같고(`time` · `alarmMinutesBefore` · `schedule.date` · `fromWeekCode` · `untilWeekCode`), 주는 주차 값, 보스 판은 `{ bossDifficultyId, ocid }` 다 | `party-appointments.ts` | 남긴다 | 사용자가 적은 파티 약속([[ADR-051]] 결정 12). `id` 는 uuid 이고, 옛 `시각 + 난수` id 는 읽을 때 uuid 로 바꿔 다시 저장한다([[ADR-098]] 결정 4) |
-| `serverAccounts` | JSON `{ reported: { [넥슨 계정 id]: 메이플 ID 해시[] }, registered: '로그인 계정 id:키 해시'[] }`. 깨진 값은 빈 값으로 읽는다 | `server-accounts.ts` | 남긴다 | 서버가 메인 계정에 마지막으로 돌려준 메이플 ID 와, 서버에 등록한 부계정 키. 이미 아는 것은 다시 보내지 않는다. 부계정을 지우면 서버가 해제를 받은 뒤 그 키의 값을 뺀다([[ADR-101]] 결정 14 · 25) |
+| `serverAccounts` | JSON `{ reported: { identity: 신원, mapleIds: 메이플 ID 해시[] } \| null, registered: '로그인 계정 id:키 해시'[] }`. `identity` 는 로그인이면 세션의 SHA-256, 키면 메이플 ID 해시다. 깨진 값과, `reported` 를 넥슨 계정 id 마다 적던 1.1.0+11 까지의 값은 빈 값으로 읽는다 | `server-accounts.ts` | 남긴다 | 메이플 ID 를 알린 신원과 그때 서버가 돌려준 메이플 ID, 서버에 등록한 부계정 키. 같은 신원으로 이미 알린 것과 등록한 키는 다시 보내지 않는다. 부계정을 지우면 서버가 해제를 받은 뒤 그 키의 값을 뺀다([[ADR-101]] 결정 14 · 25) |
 | `serverSyncCursors` | JSON `{ nexonAccount: { id, changeSeq } \| null, mapleIds: { [메이플 ID 해시]: changeSeq } }`. 깨진 값은 빈 번호로 읽는다 | `server-sync-cursors.ts` | 남긴다 | 동기화의 받기가 주인마다 마지막으로 받은 변경 번호. 받은 줄을 다 넣은 뒤 응답의 번호로 갈아 끼운다. 메이플 ID 열쇠는 앞 받기의 메이플 ID 목록이라, 다른 기기가 부계정을 해제했는지 견주는 데도 쓴다. 지워지면 처음부터 다시 받고, 같은 줄을 다시 넣어도 한 번 넣은 것과 같다([[ADR-099]] 결정 9 · 67) |
+| `serverSyncScope` | JSON `{ from: 'YYYY-MM-DD', weeks: string[], whole: ('cashbook' \| 'drops')[] }`. 깨진 값은 칸이 없는 것으로 읽는다 | `server-sync-scope.ts` | 남긴다 | 이 기기가 서버에서 받은 기록의 범위. 없으면 전부 받은 기기다. 기록이 하나도 없는 기기가 로그인할 때 적고, 페이지를 열어 더 받을 때마다 고친다([[ADR-099]] 결정 75) |
 | `serverSyncSignIn` | JSON `{ previousMapleIds: 메이플 ID 해시[] }`. 깨진 값은 표시가 없는 것으로 읽는다 | `server-sync-cursors.ts` | 남긴다 | 로그인 화면의 로그인과 메인 키 바꾸기가 저장한 뒤 적는다. 있으면 다음 받기의 첫 응답이 그 목록에 없는 메이플 ID 의 기록을 비우고, 앞 계정의 메이플 ID 와 하나도 겹치지 않으면 사람의 기록도 비운 뒤 지운다([[ADR-099]] 결정 14 · 67) |
 | `serverSyncSkippedMapleIds` | JSON `{ [메이플 ID 해시]: 'unknown' \| 'discarded' }`. 깨진 값은 빈 목록으로 읽는다 | `server-sync-skipped.ts` | 남긴다 | 받기가 줄을 넣지 않고 건너뛰는 메이플 ID. `unknown` 은 이 기기가 모르는 메이플 ID(새 기기의 키 없는 부계정)이고 알게 되면 번호를 0 으로 적고 뺀다. `discarded` 는 1.1.0+5 까지 `기록 삭제` 로 이 기기에서 지운 메이플 ID 이고(지금은 새로 적지 않는다) 그 계정에 쓸 수 있는 키가 생기면 번호를 0 으로 적고 뺀다. 그 메이플 ID 를 비우면 함께 뺀다([[ADR-099]] 결정 68) |
 | `serverSyncUnmatchedCleared` | `'1'` | `server-sync-skipped.ts` | 남긴다 | 메이플 ID 를 모르고 `#` 로 넣은 옛 기록을 한 번 비우고 메이플 ID 번호를 0 으로 적었다는 표시. 있으면 다시 비우지 않는다([[ADR-099]] 결정 68) |
@@ -113,6 +121,7 @@
 | `dismissedNotices` | JSON 공지 id 배열(최근 50) | `notice-banner.ts` | 남긴다 | today 배너에서 닫은 공지. 닫았다는 사실은 기기에만 있다 |
 | `dismissedSettlement` | ISO 시각 | `settlement-banner.ts` | 남긴다 | 닫은 결산 안내의 시작 시각. 다음 결산은 시각이 달라 다시 보인다 |
 | `dismissedManualCompletion` | 주간 기간 키(목요일 `YYYY-MM-DD`) | `manual-completion-banner.ts` | 남긴다 | 닫은 직접 완료 안내의 주 |
+| `seenGuides` | JSON 배열. 튜토리얼의 페이지 이름(`boss-manage` 등) | `seen-guides.ts` | 남긴다 | 페이지에 들어갔을 때 다시 띄우지 않을 튜토리얼([[ADR-564]] 결정 9). 지워지면 이미 본 튜토리얼이 다시 뜬다 |
 | `statsCumulativeStartDate` | KST `YYYY-MM-DD` | `stats-cumulative-start.ts` | 남긴다 | 통계 누적 순수익의 시작 날짜 |
 | `dataStartDate` | KST `YYYY-MM-DD` | `data-start-date.ts` | 남긴다 | 기록 시작일. 날짜 꼴이 아니면 없는 값으로 읽고, 없으면 아무것도 숨기지 않는다([[ADR-523]] 결정 1) |
 | `isMvpWeeklyCheckOff` | `'true'`(끄면 키를 지운다) | `mvp-grade-prefs.ts` | 남긴다 | 등급 주간 확인을 끈 체크박스 |

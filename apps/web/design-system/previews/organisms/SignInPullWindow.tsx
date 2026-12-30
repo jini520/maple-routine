@@ -5,7 +5,7 @@ const noop = () => undefined
 
 export const cards = {
   SignInPullWindow: {
-    height: 520,
-    render: () => <SignInPullWindow state={{ phase: 'login', method: 'nexon', received: {}, total: null }} onRetry={noop} onClose={noop} />,
+    height: 270,
+    render: () => <SignInPullWindow state={{ phase: 'pulling', method: 'nexon' }} onRetry={noop} onClose={noop} />,
   },
 } satisfies Cards

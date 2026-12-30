@@ -1,11 +1,18 @@
 /**
  * 기기 간 기록 동기화의 서버 경로. 올리기(`POST /v1/sync/push`) · 처음 올리기(`POST /v1/sync/import`) · 받기(`POST /v1/sync/pull`) ·
- * 데이터 삭제(`POST /v1/sync/clear`)를 부른다.
+ * 데이터 삭제(`POST /v1/sync/clear`) · 기록의 요약(`GET /v1/sync/summary`)을 부른다.
  *
  * 올리기의 응답은 기록마다의 결과를 올린 차례대로 싣는다. 요청 전체를 거절하는 것은 신원(401 · 403)과 본문의 겉모양(400 · 413)과 서버
  * 오류뿐이다.
  */
+import type { RecordGroup } from '../lib/record-scope'
 import { jsonCall, writeCall, type SendResult } from './write'
+
+/**
+ * 올리기 · 처음 올리기 · 받기 · 요약을 기다리는 밀리초. 다른 쓰기(10초)보다 길다. 앱이 끊어도 서버는 끝까지 처리하고 자리도 쥐어서,
+ * 짧게 끊으면 서버가 느린 때 다음 회차가 같은 일을 다시 시킨다. 앱 박스 nginx 의 `/v1/sync/`(25초)보다 짧아야 한다
+ */
+const SYNC_TIMEOUT_MS = 20_000
 
 /** 올리는 기록 한 건. `table` 은 서버 표 이름을 낙타 표기로 쓴 것이고 `row` 는 그 표의 칸이다. */
 export interface SyncPushRecord {
@@ -47,7 +54,7 @@ export async function pushSyncRecords(
     method: 'POST',
     headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({ records }),
-  })
+  }, SYNC_TIMEOUT_MS)
   if (response.outcome === 'no-response') return response
   const raw = (response.body as { results?: unknown } | null)?.results
   if (!response.ok || !Array.isArray(raw) || raw.length !== records.length) {
@@ -95,7 +102,7 @@ export async function importSyncRows(
     method: 'POST',
     headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({ table, rows }),
-  })
+  }, SYNC_TIMEOUT_MS)
   if (response.outcome === 'no-response') return response
   if (response.status === 503) return { outcome: 'busy', retryAfterSeconds: retryAfterSecondsOf(response.headers.get('retry-after')) }
   const raw = (response.body as { results?: unknown } | null)?.results
@@ -153,22 +160,66 @@ function pullResponseOf(raw: unknown): SyncPullResponse | null {
 }
 
 /**
+ * 받을 기록의 범위. 서버가 범위 밖의 줄을 빼고 번호는 끝까지 올린다.
+ *
+ * `base` 는 나누지 않는 표(설정 · 추적 캐릭터 · 파티 · MVP 등급 이력 등)를 싣는지, `from` 은 이 목요일부터의 주를 모두 싣는 것, `weeks` 는
+ * 그 앞에서 더 실을 주의 목요일들, `whole` 은 전부 실을 묶음이다.
+ */
+export interface SyncPullScope {
+  base: boolean
+  from: string | null
+  weeks: readonly string[]
+  whole: readonly RecordGroup[]
+}
+
+/**
  * 번호 뒤에 바뀐 줄을 받는다. 한 번에 500줄까지이고 더 있으면 `hasMore` 가 켜진다. `count` 를 주면 응답에 표마다 남은 줄 수가 온다.
- * 서버가 주인마다 표를 한 번 더 읽어 세므로 진행을 보이는 받기만 묻는다.
+ * 서버가 주인마다 표를 한 번 더 읽어 세므로 진행을 보이는 받기만 묻는다. `scope` 를 주지 않으면 전부 받는다.
  */
 export async function pullSyncRecords(
   headers: Record<string, string>,
   cursors: SyncPullCursors,
-  options?: { count?: boolean },
+  options: { count?: boolean; scope?: SyncPullScope } = {},
 ): Promise<SyncPullOutcome> {
   const response = await jsonCall('/sync/pull', {
     method: 'POST',
     headers: { ...headers, 'content-type': 'application/json' },
-    body: JSON.stringify(options?.count === true ? { cursors, count: true } : { cursors }),
-  })
+    body: JSON.stringify({ cursors, count: options.count === true ? true : undefined, scope: options.scope }),
+  }, SYNC_TIMEOUT_MS)
   if (response.outcome === 'no-response') return response
   const parsed = response.ok ? pullResponseOf(response.body) : null
   return parsed === null ? { outcome: 'refused', status: response.status } : { outcome: 'answered', response: parsed }
+}
+
+/**
+ * `바뀐 것이 있나` 의 답. `missing` 은 이 경로가 없는 서버(404)이고, `refused` 는 응답이 왔지만 읽을 수 있는 답이 아닌 것이다.
+ */
+export type SyncChangedOutcome =
+  | { outcome: 'answered'; changed: boolean; nextSeconds: number }
+  | { outcome: 'missing' }
+  | { outcome: 'refused'; status: number }
+  | { outcome: 'no-response' }
+
+/** 받기의 20초보다 짧다. 10초마다 묻는 요청이라 답이 늦으면 버리고 다음 차례에 다시 묻는다 */
+const CHANGED_TIMEOUT_MS = 5_000
+
+/**
+ * 받은 번호 뒤에 서버에 바뀐 기록이 있는지 묻는다. 서버가 기록 표를 읽지 않고 답하고, 다시 물을 때까지 쉴 초를 함께 준다. 신원
+ * 헤더를 싣지 않는다. 서버가 신원을 찾지 않고 보낸 주인 id 로 답한다.
+ */
+export async function askSyncChanged(cursors: SyncPullCursors): Promise<SyncChangedOutcome> {
+  const response = await jsonCall('/sync/changed', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ cursors }),
+  }, CHANGED_TIMEOUT_MS)
+  if (response.outcome === 'no-response') return response
+  if (response.status === 404) return { outcome: 'missing' }
+  const body = response.body
+  if (!response.ok || !isRecord(body) || typeof body.changed !== 'boolean' || !isSeq(body.nextSeconds) || body.nextSeconds < 1) {
+    return { outcome: 'refused', status: response.status }
+  }
+  return { outcome: 'answered', changed: body.changed, nextSeconds: body.nextSeconds }
 }
 
 /** 데이터 삭제가 서버에서 지우는 기록 묶음. 서버 `sync.dto.ts` 의 `CLEAR_GROUPS` 와 같다. */
@@ -181,4 +232,32 @@ export function clearSyncRecords(headers: Record<string, string>, groups: readon
     headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({ groups }),
   })
+}
+
+/** 이 신원이 쓸 수 있는 메이플 ID 의 기록 요약. 일부만 받은 기기가 받지 않은 기록을 물을 때 쓴다. */
+export interface SyncSummary {
+  /** 메이플 ID 해시마다 처치 기록이 있는 기간의 코드와, 월간 보스를 잡은 날 */
+  periods: Record<string, { codes: string[]; monthlyClearedDates: string[] }>
+  /** 데이터 삭제 묶음마다의 건수. `cashbookEntries` 는 가계부 기록과 인벤토리 줄을 더한 값이다 */
+  counts: { bossClears: number; bossDrops: number; cashbookEntries: number; enhancementDays: number }
+  /** 가장 이른 가계부 기록의 날과, 손으로 적은 보스 기록(드롭 · 직접 완료)의 날. 없으면 `null` */
+  earliestHandEntries: { cashbookDate: string | null; bossDate: string | null }
+}
+
+const isStrings = (value: unknown): value is string[] => Array.isArray(value) && value.every((one) => typeof one === 'string')
+const isDateOrNull = (value: unknown): value is string | null => value === null || typeof value === 'string'
+
+function summaryOf(raw: unknown): SyncSummary | null {
+  if (!isRecord(raw) || !isRecord(raw.periods) || !isRecord(raw.counts) || !isRecord(raw.earliestHandEntries)) return null
+  const { periods, counts, earliestHandEntries } = raw
+  if (!Object.values(periods).every((one) => isRecord(one) && isStrings(one.codes) && isStrings(one.monthlyClearedDates))) return null
+  if (![counts.bossClears, counts.bossDrops, counts.cashbookEntries, counts.enhancementDays].every(isSeq)) return null
+  if (!isDateOrNull(earliestHandEntries.cashbookDate) || !isDateOrNull(earliestHandEntries.bossDate)) return null
+  return raw as unknown as SyncSummary
+}
+
+/** 기록의 요약을 묻는다. 응답이 없거나 거절됐거나 읽을 수 없는 본문이면 `null` 이다. */
+export async function fetchSyncSummary(headers: Record<string, string>): Promise<SyncSummary | null> {
+  const response = await jsonCall('/sync/summary', { method: 'GET', headers }, SYNC_TIMEOUT_MS)
+  return response.outcome === 'answered' && response.ok ? summaryOf(response.body) : null
 }

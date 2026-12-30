@@ -86,7 +86,7 @@ export interface NexonSignInOptions {
 }
 
 /**
- * 로그인 시작. 서버가 짝을 만들어 넥슨 주소(`authorizeUrl`)와 마무리에 낼 `redeemKey` 를 준다. 실패하면 `null`.
+ * 로그인 시작. 서버가 짝을 만들어 넥슨으로 가는 주소(`authorizeUrl`)와 마무리에 낼 `redeemKey` 를 준다. 실패하면 `null`.
  *
  * @example const started = await startNexonSignIn()
  */

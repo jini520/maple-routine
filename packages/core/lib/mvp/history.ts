@@ -24,6 +24,12 @@ export function mvpGradeAt(history: readonly MvpGradeEntry[], dateKey: string): 
   return found?.grade ?? null
 }
 
+/** 두 이력의 등급이 갈리는 첫 날. 갈리지 않으면 `null` */
+export function firstChangedDate(before: readonly MvpGradeEntry[], after: readonly MvpGradeEntry[]): string | null {
+  const dates = [...before, ...after].map((entry) => entry.startDate).sort()
+  return dates.find((date) => mvpGradeAt(before, date) !== mvpGradeAt(after, date)) ?? null
+}
+
 /** 그 날부터 새 등급을 적은 이력. 같은 날의 줄은 덮는다. */
 export function setGradeFrom(history: readonly MvpGradeEntry[], startDate: string, grade: MvpGradeKey): MvpGradeEntry[] {
   const rest = history.filter((entry) => entry.startDate !== startDate)

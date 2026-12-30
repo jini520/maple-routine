@@ -8,7 +8,7 @@ import type { SpendRecord } from '@maple-routine/core/storage/spend'
 
 import { AmountFigure } from '../molecules/AmountFigure'
 import { LevelRangeGrid } from '../molecules/LevelRangeGrid'
-import { FieldCard, SaveFooter, SelectRow, characterSelectOptions, type CashbookCharacter } from './CashbookFields'
+import { CharacterSelectRow, FieldCard, SaveFooter, SelectRow, characterSelectOptions, type CashbookCharacter } from './CashbookFields'
 
 /**
  * 지출 심볼 강화 폼. 앱 시트의 `SymbolForm` 이고, 캐릭터 · 심볼 · 레벨 차례다. 값과 저장할 기록은 앱과 같은 core `useSymbolSpendForm` 이
@@ -34,16 +34,15 @@ export function SymbolForm(props: {
     characters: props.characters,
     loadRememberedLevels: props.loadRememberedLevels,
   })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
   const { found } = form
 
   return (
     <>
       <div className="min-h-0 flex-1 overflow-y-auto px-[22px]">
         <FieldCard>
-          <SelectRow
-            label="캐릭터"
-            placeholder="캐릭터 선택"
+          <CharacterSelectRow
+            optionCount={props.characters.length}
             options={characterSelectOptions(props.characters)}
             selected={form.ocid}
             onSelect={form.selectCharacter}
@@ -77,6 +76,7 @@ export function SymbolForm(props: {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => {
           if (form.draft !== null) void submit(form.draft)
         }}

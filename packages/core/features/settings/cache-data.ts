@@ -1,11 +1,13 @@
 import type { CacheDataCounts, CacheDataSelection } from '../../storage/cache-data'
 import { clearCacheData, getCacheDataCounts } from '../../storage/cache-data'
 import { consumePendingNotice, setPendingNotice } from '../../storage/pending-notice'
+import { getServerSyncScope } from '../../storage/server-sync-scope'
 import { closeBossProfitDb } from '../../storage/sqlite/db'
 import { closeNativeModals } from '../../native/modal-gate'
 import { showSplashScreen } from '../../native/splash-screen'
 import { queryClient } from '../query/client'
 import { shouldPersistQuery, stopQueryPersist } from '../query/persist'
+import { fetchRecordSummary } from '../server-sync/record-summary'
 import { useToastStore } from '../toast/store'
 
 // 데이터 삭제의 오케스트레이션. 화면에서 이리로 옮겼다.
@@ -19,9 +21,27 @@ const CLEAR_TIMEOUT_MS = 10_000
 
 export type { CacheDataCounts }
 
+/**
+ * 일부만 받은 기기의 기록 건수를 서버의 것으로 바꾼다. 데이터 삭제는 서버의 기록까지 지운다. 아직 올리지 못한 기록이 있으면 기기의 것이
+ * 더 많다.
+ */
+async function withServerCounts(counts: CacheDataCounts): Promise<CacheDataCounts> {
+  if ((await getServerSyncScope()) === null) return counts
+  const summary = await fetchRecordSummary()
+  if (summary === null) throw new Error('서버의 기록 건수를 받지 못했다')
+  const larger = (key: keyof typeof summary.counts) => Math.max(counts[key], summary.counts[key])
+  return {
+    ...counts,
+    bossClears: larger('bossClears'),
+    bossDrops: larger('bossDrops'),
+    cashbookEntries: larger('cashbookEntries'),
+    enhancementDays: larger('enhancementDays'),
+  }
+}
+
 /** 그룹마다 지울 기록의 건수. 실패는 호출부가 자리표시로 처리하도록 그대로 던진다. */
 export async function loadCacheDataCounts(): Promise<CacheDataCounts> {
-  const counts = await getCacheDataCounts()
+  const counts = await withServerCounts(await getCacheDataCounts())
   // 저장된 쿼리는 표의 한 행에 JSON 으로 들어 있어 표로 셀 수 없다. 복원된 메모리 캐시가 같은 것을 든다.
   const storedQueries = queryClient.getQueryCache().getAll().filter(shouldPersistQuery).length
   return { ...counts, cacheEntries: counts.cacheEntries + storedQueries }

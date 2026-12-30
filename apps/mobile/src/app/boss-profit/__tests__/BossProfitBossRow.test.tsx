@@ -12,18 +12,18 @@ import type { RecordedDrop } from '@maple-routine/core/types/drops'
 
 import { BossProfitBossRow } from '../BossProfitBossRow'
 import { PERIOD, 보스행, 주간보스, 컨텍스트값, renderProfit, 주간보스이름 } from './harness'
+import { flushAnimationFrame } from '../../../components/__tests__/render-atom'
 import { partyPlanKey } from '@maple-routine/core/features/boss-profit/party-plans'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 
-// 직접 완료를 연 보스는 쿼리 캐시에서 온다. 이 테스트는 프로바이더 없이 그리므로 값만 돌려준다.
-jest.mock('@maple-routine/core/features/manual-completion/query', () => ({ useManualCompletionBosses: jest.fn(() => null) }))
-
 // 드롭 시트는 바텀시트 라이브러리를 세워야 그려진다. 이 파일은 줄이 시트에 넘기는 저장만 보므로 `추가 완료` 하나만 든 가짜로 둔다.
+// 진짜 시트처럼 저장이 던진 것은 받는다. 던지면 시트를 열어 둘 뿐이다.
 jest.mock('../BossDropSheet', () => {
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native')
   return {
-    BossDropSheet: (props: { onSave: (drops: RecordedDrop[]) => void }) => (
-      <Pressable role="button" onPress={() => props.onSave([])}>
+    BossDropSheet: (props: { onSave: (drops: RecordedDrop[]) => void | Promise<void> }) => (
+      <Pressable role="button" onPress={() => void Promise.resolve(props.onSave([])).catch(() => undefined)}>
         <Text>추가 완료</Text>
       </Pressable>
     ),
@@ -66,9 +66,9 @@ describe('BossProfitBossRow: 금액을 모르는 행', () => {
     expect(queryByText(/메소/)).toBeNull()
   })
 
-  // 가격을 모르는 완료 행에서만 변경을 걷는다. 그 자리는 기록을 다시 세는 곳이라 가격이 없으면
+  // 가격을 모르는 완료 행에서만 파티 버튼을 걷는다. 그 버튼은 기록을 다시 세는 곳이라 가격이 없으면
   // 셀 수가 없다.
-  it('가격 미확정 완료 행은 파티 줄에서 변경을 걷는다', async () => {
+  it('가격 미확정 완료 행은 파티 요약을 누를 수 없다', async () => {
     const { queryByLabelText } = await renderProfit(
       <BossProfitBossRow row={보스행({ priceMeso: null, payoutMeso: null })} drops={[]} />,
     )
@@ -126,10 +126,14 @@ describe('BossProfitBossRow: 미완료 행의 파티', () => {
     expect(getByText('66.667%')).toBeTruthy()
   })
 
-  it('변경이 열려 있다', async () => {
-    const { getByLabelText } = await renderProfit(<BossProfitBossRow row={미완료행} drops={[]} />)
+  // 보스 관리와 같은 모양이다. `변경` 글자 대신 연필이 배지와 한 버튼으로 선다.
+  it('파티 요약이 `변경` 글자 없이 연필과 배지 한 버튼으로 열려 있다', async () => {
+    const { getByLabelText, queryByText } = await renderProfit(<BossProfitBossRow row={미완료행} drops={[]} />)
 
-    expect(getByLabelText(`지내우시 ${주간보스이름} 하드 파티 인원과 비율 변경`)).toBeTruthy()
+    const button = getByLabelText(`지내우시 ${주간보스이름} 하드 파티 인원과 비율 변경`)
+    expect(within(button).getByTestId('party-share-pencil', { includeHiddenElements: true })).toBeTruthy()
+    expect(within(button).getByTestId('party-share-badge')).toBeTruthy()
+    expect(queryByText('변경')).toBeNull()
   })
 })
 
@@ -237,7 +241,7 @@ describe('BossProfitBossRow: 드롭 지시자', () => {
 })
 
 describe('BossProfitBossRow: 드롭 저장 실패', () => {
-  // 시트는 `추가 완료` 를 누르는 순간 닫힌다. 저장이 실패한 것을 아무도 말하지 않으면 기록된 줄 알고 떠난다.
+  // 시트는 서버가 받지 않으면 열려 있다. 왜 안 닫히는지 아무도 말하지 않으면 다시 누르기만 한다.
   it('드롭 기록을 저장하지 못하면 오류 토스트를 띄운다', async () => {
     useToastStore.setState({ toasts: [], queue: [] })
     const context = 컨텍스트값({ setBossDrops: jest.fn().mockRejectedValue(new Error('저장 실패')) })
@@ -339,7 +343,7 @@ describe('BossProfitBossRow: 파티원 수', () => {
   })
 
   // 행에는 스테퍼가 없다. 수 하나만 올리고 내릴 수 있어 비율이 들어갈 자리가 없다.
-  it('변경을 누르면 모달이 열리고 그 안의 + 가 이 기록만 다시 센다', async () => {
+  it('파티 요약을 누르면 모달이 열리고 그 안의 + 가 이 기록만 다시 센다', async () => {
     const setRowParty = jest.fn().mockResolvedValue(undefined)
     const row = 보스행()
     const { getByLabelText, getByText } = await renderProfit(
@@ -380,12 +384,55 @@ describe('BossProfitBossRow: 파티원 수', () => {
     expect(queryByText('결정석')).toBeNull()
     expect(queryByText('아이템')).toBeNull()
   })
+
+  describe('서버 답을 기다리는 적용', () => {
+    async function 적용을누른모달(setRowParty: jest.Mock) {
+      const view = await renderProfit(<BossProfitBossRow row={보스행()} drops={[]} />, 컨텍스트값({ setRowParty }))
+      await act(async () => {
+        fireEvent.press(view.getByLabelText(`지내우시 ${주간보스이름} 하드 파티 인원과 비율 변경`))
+      })
+      await act(async () => {
+        fireEvent.press(view.getByText('적용'))
+      })
+      return view
+    }
+
+    // 먼저 닫으면 실패했을 때 고친 인원이 사라지고, 실패 문구가 무엇에 대한 것인지 알 수 없다.
+    it('창은 서버가 받은 뒤에 닫힌다', async () => {
+      let release: () => void = () => undefined
+      const view = await 적용을누른모달(jest.fn(() => new Promise<void>((resolve) => (release = resolve))))
+
+      expect(view.getByTestId('party-size-modal-apply').props.accessibilityState).toMatchObject({ busy: true })
+
+      await act(async () => release())
+
+      expect(view.queryByTestId('party-size-modal')).toBeNull()
+    })
+
+    it('서버가 받지 않으면 창을 연 채로 두고 알린다', async () => {
+      const view = await 적용을누른모달(jest.fn().mockRejectedValue(new ManualSaveError('failed')))
+      // 창 안에 선 토스트가 다음 프레임에 들어선다. 그 갱신까지 마친다.
+      await flushAnimationFrame()
+
+      expect(view.getByTestId('party-size-modal')).toBeTruthy()
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toContain('파티원 수를 저장하지 못했습니다')
+    })
+
+    // 다시 눌러도 같은 답이다. 문구는 저장이 이미 띄웠다.
+    it('다른 기기 때문에 거절되면 문구 없이 닫는다', async () => {
+      useToastStore.setState({ toasts: [], queue: [] })
+      const view = await 적용을누른모달(jest.fn().mockRejectedValue(new ManualSaveError('rejected', 'record_deleted')))
+
+      expect(view.queryByTestId('party-size-modal')).toBeNull()
+      expect(useToastStore.getState().toasts).toEqual([])
+    })
+  })
 })
 
 
 describe('BossProfitBossRow: 미완료 행도 기존 동작 그대로', () => {
   // 생김새만 바뀌고 동작은 그대로다(사용자 지정). 미완료 행도 드롭을 적고 인원을 고칠 수 있다.
-  it('`＋ 드롭 추가` 와 인원 `변경` 이 함께 선다', async () => {
+  it('`＋ 드롭 추가` 와 누를 수 있는 파티 요약이 함께 선다', async () => {
     const row = 보스행({ isComplete: false, payoutMeso: null })
     const { getByText, getByLabelText } = await renderProfit(<BossProfitBossRow row={row} drops={[]} />)
 

@@ -1,10 +1,13 @@
-import { focusManager } from '@tanstack/react-query'
+import { focusManager, QueryObserver } from '@tanstack/react-query'
+import { waitFor } from '@testing-library/react-native'
 
 import { queryClient } from '../../query/client'
 import { queryKeys } from '../../query/keys'
+import { setScreenKind } from '../../screen-kind/kind'
 import {
   onQueryCacheRestored,
   prefetchSchedules,
+  refetchRoundSkippedOnReturn,
   refreshSchedules,
   refreshSchedulesInBackground,
   scheduleRoundOptions,
@@ -42,6 +45,9 @@ const { clearCachedCharacterBasic: clearBasicMock } = jest.requireMock('../../..
   jest.Mock
 >
 
+jest.mock('../../../storage/character-profiles', () => ({ getCharacterProfiles: jest.fn(async () => new Map()) }))
+const { getCharacterProfiles: profilesMock } = jest.requireMock('../../../storage/character-profiles') as Record<string, jest.Mock>
+
 jest.mock('../../../storage/legacy-cleanup', () => ({
   runLegacyCleanupOnce: jest.fn(),
   readLegacyMesoRates: jest.fn(),
@@ -59,7 +65,9 @@ jest.mock('../../boss-profit/defeat-dates', () => ({ resolveDefeatDates: jest.fn
 const { resolveDefeatDates: defeatDatesMock } = jest.requireMock('../../boss-profit/defeat-dates') as Record<string, jest.Mock>
 
 jest.mock('../../settlement/store', () => ({ readSettlementBeforeRound: jest.fn(async () => undefined) }))
+jest.mock('../../manual-completion/query', () => ({ refreshManualCompletion: jest.fn(async () => undefined) }))
 const { readSettlementBeforeRound: settlementFirstMock } = jest.requireMock('../../settlement/store') as Record<string, jest.Mock>
+const { refreshManualCompletion: manualCompletionMock } = jest.requireMock('../../manual-completion/query') as Record<string, jest.Mock>
 
 const NOW = new Date('2026-10-30T05:00:00.000Z')
 
@@ -120,6 +128,18 @@ describe('scheduleRound', () => {
 
     await refreshSchedules()
     expect(syncSchedulesMock).toHaveBeenCalledTimes(2)
+  })
+
+  // 직접 완료를 연 보스는 받은 지 5분 안이면 화면에 들어서도 다시 받지 않는다. 당김까지 안 받으면 사용자가 새로 고칠 방법이 없다.
+  it('당김은 직접 완료를 연 보스도 다시 받고, 자동 진입과 OS 가 깨운 배경 실행은 받지 않는다', async () => {
+    syncSchedulesMock.mockResolvedValue([synced('a'), synced('b')])
+
+    await prefetchSchedules()
+    await refreshSchedulesInBackground()
+    const automatic = manualCompletionMock.mock.calls.length
+    await refreshSchedules()
+
+    expect([automatic, manualCompletionMock.mock.calls.length]).toEqual([0, 1])
   })
 
   // 0시 ~ 2시 당김은 결산 답을 먼저 받아야 회차가 처음부터 어제를 뺀다. 답을 기다리는 동안 회차가 먼저 나가면 안 된다.
@@ -465,6 +485,33 @@ describe('onQueryCacheRestored', () => {
     expect(queryClient.getQueryState(queryKeys.scheduleRound())?.isInvalidated).toBe(true)
   })
 
+  // 캐시를 버린 업데이트 뒤에 넥슨이 점검 중이면 이름과 얼굴을 다시 받을 곳이 없다.
+  it('비어 있는 추적 캐릭터의 기본 정보를 기기 표로 채운다. 옛 캐시를 옮길 것이 없어도 채운다', async () => {
+    cleanupMock.mockImplementation(async () => undefined)
+    profilesMock.mockResolvedValueOnce(
+      new Map([['a', { ocid: 'a', name: '강은호', imageUrl: 'https://look/a', world: null, worldKey: null, level: 285, jobClass: null, updatedAt: '' }]]),
+    )
+
+    await onQueryCacheRestored()
+
+    await waitFor(() =>
+      expect(queryClient.getQueryData(queryKeys.characterBasic('a'))).toMatchObject({ profile: { name: '강은호', level: 285 } }),
+    )
+    expect(profilesMock).toHaveBeenCalledWith(['a', 'b'])
+    expect(queryClient.getQueryData(queryKeys.characterBasic('b'))).toBeUndefined()
+  })
+
+  // 기기 표는 기기 변환이 끝나야 읽힌다. 기다리면 그동안 화면의 쿼리가 하나도 시작하지 못한다.
+  it('기기 표를 아직 읽지 못해도 복원을 끝낸다', async () => {
+    profilesMock.mockReturnValueOnce(new Promise(() => undefined))
+    syncSchedulesMock.mockResolvedValue([synced('a'), synced('b')])
+    await prefetchSchedules()
+
+    await onQueryCacheRestored()
+
+    expect(queryClient.getQueryState(queryKeys.scheduleRound())?.isInvalidated).toBe(true)
+  })
+
   it('앱을 켜면 신선해도 한 번 받는다', async () => {
     syncSchedulesMock.mockResolvedValue([synced('a'), synced('b')])
     await prefetchSchedules()
@@ -478,8 +525,66 @@ describe('onQueryCacheRestored', () => {
 })
 
 describe('scheduleRoundOptions', () => {
-  it('넥슨 쿼리라 저장하고 초기화 시각에 무효화되며 복귀마다 받는다', () => {
+  it('넥슨 쿼리라 저장하고 초기화 시각에 무효화된다', () => {
     expect(scheduleRoundOptions.meta).toEqual({ persist: true, source: 'nexon' })
-    expect(scheduleRoundOptions.refetchOnWindowFocus).toBe('always')
+  })
+
+  // 탭 화면은 가려져도 회차를 보고 있다. 화면을 가리지 않으면 공지나 시세를 보다 돌아와도 넥슨 조회와 기록 받기가 돈다.
+  it('앱으로 돌아오면 신선해도 받되, 기록과 상관없는 화면에서는 받지 않고 그 회차는 다른 화면으로 옮겨 갈 때 받는다', async () => {
+    syncSchedulesMock.mockResolvedValue([synced('a'), synced('b')])
+    const settle = async (): Promise<void> => {
+      for (let i = 0; i < 5; i += 1) await jest.advanceTimersByTimeAsync(0)
+    }
+    const comeBack = async (): Promise<void> => {
+      focusManager.setFocused(false)
+      focusManager.setFocused(true)
+      await settle()
+    }
+    queryClient.mount()
+    const stop = new QueryObserver(queryClient, scheduleRoundOptions).subscribe(() => undefined)
+    await settle()
+
+    setScreenKind('other')
+    await comeBack()
+    const onOther = syncSchedulesMock.mock.calls.length
+    setScreenKind('record')
+    await refetchRoundSkippedOnReturn()
+    const moved = syncSchedulesMock.mock.calls.length
+    await comeBack()
+    stop()
+    queryClient.unmount()
+    setScreenKind(null)
+
+    expect([onOther, moved, syncSchedulesMock.mock.calls.length]).toEqual([1, 2, 3])
+  })
+
+  // 옮겨 간 화면의 포커스가 만료된 회차를 먼저 받기 시작했을 수 있다. 회차는 끊어도 넥슨 조회가 멈추지 않아, 끊고 다시 받으면 두 번 돈다.
+  it('도는 회차가 있으면 건너뛴 회차를 받을 때 그 회차를 끊지 않고 함께 쓴다', async () => {
+    syncSchedulesMock.mockResolvedValue([synced('a'), synced('b')])
+    const settle = async (): Promise<void> => {
+      for (let i = 0; i < 5; i += 1) await jest.advanceTimersByTimeAsync(0)
+    }
+    queryClient.mount()
+    const stop = new QueryObserver(queryClient, scheduleRoundOptions).subscribe(() => undefined)
+    await settle()
+    let finish: (results: CharacterScheduleSync[]) => void = () => undefined
+    syncSchedulesMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve
+        }),
+    )
+    const running = queryClient.fetchQuery({ ...scheduleRoundOptions, staleTime: 0 }).catch(() => undefined)
+    await settle()
+
+    const skipped = refetchRoundSkippedOnReturn()
+    await settle()
+    finish([synced('a'), synced('b')])
+    await settle()
+    await Promise.all([running, skipped])
+    stop()
+    queryClient.unmount()
+
+    expect(syncSchedulesMock).toHaveBeenCalledTimes(2)
   })
 })

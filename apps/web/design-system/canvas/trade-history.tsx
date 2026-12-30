@@ -1,6 +1,6 @@
 /**
  * 화면 캔버스의 `Web/거래 내역` 페이지. 줄은 가계부와 같은 데모 장부의 기록에 Figma 거래 내역의 지난 날 거래를 더해 낸다. 앱 캔버스의 거래
- * 내역과 같은 기록이다
+ * 내역과 같은 기록이다. 좁음 · 중간 폭의 페이지는 끝에 두고, 필터 자리가 다른 중간 폭 600 도 함께 그린다
  */
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
@@ -8,6 +8,7 @@ import type { TradeHistoryData } from '@maple-routine/core/features/trade-histor
 import { defaultTradePeriod, filterTradeRows, tradeOwnerOptionsOf, tradeRowsOf, tradeSectionsOf, type TradeFilter, type TradeRow } from '@maple-routine/core/features/trade-history/rows'
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
 
+import { FailedNotice } from '../../src/components/molecules/NoticeRow'
 import type { SelectRowOption } from '../../src/components/organisms/CashbookFields'
 import { TradeDetailModal } from '../../src/components/organisms/TradeDetailModal'
 import { TradeFilterCard } from '../../src/components/organisms/TradeFilterCard'
@@ -15,7 +16,7 @@ import { TradeHistoryBody } from '../../src/components/templates/TradeHistoryBod
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { DEMO_CHARACTERS, DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID, JINGYEOK_CANNON, KANG_EUNHO, SENA } from '../demo'
 import { noop, WebPage, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { FAITH_SOLD, incomeOf, LIFE_SOLD, MANUAL_RECORDS, soldDropOf, spendOf, TODAY } from './ledger'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -113,15 +114,17 @@ function tradeRow(key: string): TradeRow {
   return row
 }
 
-/** 거래 내역 한 장. `data` 가 `null` 이면 불러오는 중이고, `opened` 는 상세 창을 연 줄이다 */
+/** 거래 내역 한 장. `data` 가 `null` 이면 불러오는 중이고, `opened` 는 상세 창을 연 줄이다. `failed` 면 목록 대신 실패를 보인다 */
 function TradesPage({
   theme,
   data,
   opened,
+  failed = false,
 }: {
   readonly theme: WebTheme
   readonly data: TradeHistoryData | null
   readonly opened?: TradeRow
+  readonly failed?: boolean
 }): React.JSX.Element {
   const faq = useFaqSheet('trade-history')
   return (
@@ -131,8 +134,9 @@ function TradesPage({
         caption={formatFetchedAt(FETCHED_AT)}
         side={FILTER.side}
         onSelectSide={noop}
-        filters={
+        filters={(place) => (
           <TradeFilterCard
+            place={place}
             from={FILTER.from}
             to={FILTER.to}
             todayDateKey={TODAY}
@@ -145,9 +149,10 @@ function TradesPage({
             query={FILTER.query}
             onChangeQuery={noop}
           />
-        }
+        )}
         sections={data === null ? null : tradeSectionsOf(filterTradeRows(data.rows, FILTER), TODAY)}
         onOpenRow={noop}
+        failed={failed ? <FailedNotice title="거래 내역을 불러오지 못했습니다" onRetry={noop} /> : undefined}
       />
       {opened === undefined ? null : <Detail row={opened} />}
     </WebPage>
@@ -170,8 +175,8 @@ const MODALS: readonly Scene[] = [
 ]
 
 /** 페이지 한 장. 높이는 브라우저에 그린 페이지의 높이다 */
-function pageScene(name: string, height: number, data: TradeHistoryData | null): Scene {
-  return { name, width: PAGE_WIDTH, height, render: (theme) => <TradesPage theme={theme} data={data} /> }
+function pageScene(name: string, height: number, data: TradeHistoryData | null, failed?: boolean): Scene {
+  return { name, width: PAGE_WIDTH, height, render: (theme) => <TradesPage theme={theme} data={data} failed={failed} /> }
 }
 
 /** 상세 창이 뜬 장면. 페이지를 화면 한 장으로 자르고 그 위에 창을 띄운다 */
@@ -190,7 +195,15 @@ export const page: CanvasPage = {
     [board('web-trades-detail-drop', '거래 내역 · 상세 · 보스 드롭 판매', [detailScene('리스트레인트 링 Lv.4', RING_KEY)])],
     [board('web-trades-detail-buy', '거래 내역 · 상세 · 아이템 구매', [detailScene('아케인셰이드 아처글러브', GLOVES_KEY)])],
     [board('web-trades-loading', '거래 내역 · 불러오는 중', [pageScene('불러오는 중', 810, null)])],
+    [board('web-trades-failed', '거래 내역 · 불러오기 실패', [pageScene('불러오지 못했을 때', 810, null, true)])],
     [board('web-trades-empty', '거래 내역 · 기록 없음', [pageScene('기록 없음', 810, { ...TRADE_DATA, rows: [], owners: [] })])],
+    [
+      board('web-trades-narrow', '거래 내역 · 좁음 · 중간 폭', [
+        narrowScene('phone', '좁은 폭 390', (theme) => <TradesPage theme={theme} data={TRADE_DATA} />, { height: 1730 }),
+        narrowScene('mid', '중간 폭 820 · 필터가 왼쪽', (theme) => <TradesPage theme={theme} data={TRADE_DATA} />, { height: 1484 }),
+        narrowScene('mid', '중간 폭 600 · 필터가 위', (theme) => <TradesPage theme={theme} data={TRADE_DATA} />, { width: 600, height: 1702 }),
+      ]),
+    ],
   ],
   modals: MODALS,
 }

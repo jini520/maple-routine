@@ -24,7 +24,7 @@ import {
   markBossProfitRecordAuto,
   resetBossProfitRecordsRevisionForTests,
   setBossProfitDefeatedOn,
-  setOverCrystalLimit,
+  rejudgeCrystalLimit,
   subscribeBossProfitRecordsRevision,
   updateProfitSplitFees,
   upsertBossProfitRecord,
@@ -35,6 +35,8 @@ import { setBossPartySetting } from '../boss-party-settings'
 import { __resetStoragePortsForTest, setSqlitePort } from '../ports'
 import { closeBossProfitDb } from '../sqlite/db'
 import { createRealSqlite, type RealSqlite } from '../sqlite/__tests__/node-sqlite-port'
+import { setServerSyncScope } from '../server-sync-scope'
+import { installFakePreferences } from './fake-preferences'
 
 let real: RealSqlite
 
@@ -298,7 +300,7 @@ describe('분배 방식 `제외`', () => {
       { dropRecordId: null, category: 'fixed', itemKey: 'black_boss_ring_box', itemName: '', quantity: 1 },
     ], AT, NO_WORLD)
     const [limited] = await getCrystalLimitRecords('all')
-    await setOverCrystalLimit([{ id: limited.id, over: true }])
+    await rejudgeCrystalLimit('all', () => new Set([limited.id]))
 
     await deleteBossProfitRecord(key)
 
@@ -313,7 +315,7 @@ describe('주간 결정석 판매 한도를 넘긴 처치', () => {
     await setBossProfitDefeatedOn(key, '2026-10-04')
     const [limited] = await getCrystalLimitRecords('all')
 
-    await setOverCrystalLimit([{ id: limited.id, over: true }])
+    await rejudgeCrystalLimit('all', () => new Set([limited.id]))
 
     expect((await getBossProfitRecords(['ocid-1'], ['2026-10-01']))[0]).toMatchObject({ payoutMeso: 0, overCrystalLimit: true })
     expect((await getDatedBossProfitRecords(['ocid-1'], '2026-10-01', '2026-10-31'))[0]).toMatchObject({ payoutMeso: 0, overCrystalLimit: true })
@@ -337,19 +339,19 @@ describe('주간 결정석 판매 한도를 넘긴 처치', () => {
     const [limited] = await getCrystalLimitRecords('all')
     const before = getBossProfitRecordsRevision()
 
-    await setOverCrystalLimit([])
+    await rejudgeCrystalLimit('all', () => new Set())
     expect(getBossProfitRecordsRevision()).toBe(before)
 
-    await setOverCrystalLimit([{ id: limited.id, over: true }])
+    await rejudgeCrystalLimit('all', () => new Set([limited.id]))
     expect(getBossProfitRecordsRevision()).toBe(before + 1)
   })
 
   it('한도 안으로 돌아오면 원래 내 몫을 다시 읽는다', async () => {
     await upsertBossProfitRecord(record())
     const [limited] = await getCrystalLimitRecords('all')
-    await setOverCrystalLimit([{ id: limited.id, over: true }])
+    await rejudgeCrystalLimit('all', () => new Set([limited.id]))
 
-    await setOverCrystalLimit([{ id: limited.id, over: false }])
+    await rejudgeCrystalLimit('all', () => new Set())
 
     expect((await getBossProfitRecords(['ocid-1'], ['2026-10-01']))[0]).toMatchObject({ payoutMeso: 500_000, overCrystalLimit: false })
   })
@@ -405,6 +407,15 @@ describe('시작 주 목요일을 주는 조회', () => {
     expect(await findAdjacentPeriodKeyWithRecords(['ocid-1'], 'monthly', '2026-11', 'prev', START_WEEK)).toBeNull()
     expect(await getMonthlyDefeatDates(['ocid-1'], START_WEEK)).toEqual(['2026-11-19'])
     expect(await getWeeklyPeriodKeysWithRecords(['ocid-1'], '2026-11', START_WEEK)).toEqual(['2026-11-19'])
+  })
+
+  // 받지 않은 주에 기록이 있는지 모른다. 빼면 날짜를 모르는 월간 보스가 받은 주로 당겨져 그 주의 합계에 들어간다.
+  it('기록이 있는 주에는 서버에서 받지 않은 주도 든다. 시작 주 목요일 앞은 그래도 뺀다', async () => {
+    installFakePreferences()
+    await setServerSyncScope({ from: '2026-11-26', weeks: [], whole: [] })
+
+    expect(await getWeeklyPeriodKeysWithRecords(['ocid-1'], '2026-10', '2026-10-22')).toEqual(['2026-10-22', '2026-10-29'])
+    expect(await getWeeklyPeriodKeysWithRecords(['ocid-1'], '2026-12')).toEqual([])
   })
 
   it('시작 주 목요일을 주지 않으면 숨긴 기록도 제 날짜로 모두 읽는다', async () => {

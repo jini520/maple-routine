@@ -1,8 +1,8 @@
 /**
  * Figma `Web/진입` 페이지의 캔버스 화면과 그 화면이 쓰는 데모 값. 페이지 섹션마다 캔버스 화면 하나이고, 장면은 Figma 처럼 1440×1006 으로
- * 자른 비로그인 홈 위에 배선이 세우는 창을 띄운다. 창의 제목 · 설명 · 단추 글은 배선(`onboarding-host.tsx`)이 넘기는 그대로다. Figma 의
- * `진입 · 부품` 섹션에서 페이지 섹션에 없는 인증 알림 창만 옮긴다. 진입 창 변형과 두 창의 변형은 페이지 섹션에, 작은 부품 · 표식은 웹
- * 디자인 시스템에 있다. 값은 Figma 화면에 그려 둔 그대로다
+ * 자른 비로그인 홈 위에 배선이 세우는 창을 띄운다. 좁은 폭에서 화면을 덮는 페이지와 중간 폭의 창도 화면 한 장으로 자른다. 창의 제목 · 설명 ·
+ * 단추 글은 배선(`onboarding-host.tsx`)이 넘기는 그대로다. Figma 의 `진입 · 부품` 섹션에서 페이지 섹션에 없는 인증 알림 창만 옮긴다. 진입 창
+ * 변형과 두 창의 변형은 페이지 섹션에, 작은 부품 · 표식은 웹 디자인 시스템에 있다. 값은 Figma 화면에 그려 둔 그대로다
  */
 import { deletionDateText } from '@maple-routine/core/features/auth/account-deletion'
 import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-login-enabled'
@@ -31,6 +31,7 @@ import { MvpConfirmCard, MvpPickCard, MvpWeeklyOffRow } from '../../src/componen
 import { OnboardingWaitWindow, OnboardingWindow } from '../../src/components/organisms/OnboardingWindow'
 import { PhoneFirstSyncWindow } from '../../src/components/organisms/PhoneFirstSyncWindow'
 import { ServerMaintenanceLock } from '../../src/components/organisms/ServerMaintenanceLock'
+import { WaitingRoomLock } from '../../src/components/organisms/WaitingRoomLock'
 import { SignInPullWindow } from '../../src/components/organisms/SignInPullWindow'
 import { NexonFinishingWindow, SignInWindow, type SignInStep } from '../../src/components/organisms/SignInWindow'
 import type { ToastItem } from '@maple-routine/core/features/toast/store'
@@ -40,29 +41,29 @@ import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE, DEMO_CHARACTERS, DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID, KANG_EUNHO, demoMvpAccount, type DemoCharacter } from '../demo'
 import { DEMO_NOTICE_FEED } from '../notices'
 import { noop, WebPage, windowScene } from './frame'
-import { PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 
 /** 장면의 오늘. 페이지 틀의 지금(`SCENE_NOW`)과 같은 날이다 */
 const TODAY = '2026-11-26'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
 
+/** 비로그인 홈 위에 `layer` 를 띄운 그림 */
+function homeWith(layer: () => ReactNode, pathname = '/'): Scene['render'] {
+  return (theme) => (
+    <WebPage pathname={pathname} theme={theme} signedIn={false}>
+      <LandingBody feed={DEMO_NOTICE_FEED} onOpenDetail={noop} onOpenList={noop} onSignInPress={noop} />
+      {layer()}
+    </WebPage>
+  )
+}
+
 /**
  * 비로그인 홈 위에 창 하나를 띄운 장면
  * @param pathname 상단 바가 그리는 주소. 넥슨에서 돌아온 주소는 `/auth/nexon` 이다
  */
-function overHome(name: string, layer: () => ReactNode, pathname = '/'): Scene {
-  return {
-    name,
-    width: PAGE_WIDTH,
-    height: VIEWPORT_HEIGHT,
-    render: (theme) => (
-      <WebPage pathname={pathname} theme={theme} signedIn={false}>
-        <LandingBody feed={DEMO_NOTICE_FEED} onOpenDetail={noop} onOpenList={noop} onSignInPress={noop} />
-        {layer()}
-      </WebPage>
-    ),
-  }
+function overHome(name: string, layer: () => ReactNode, pathname?: string): Scene {
+  return { name, width: PAGE_WIDTH, height: VIEWPORT_HEIGHT, render: homeWith(layer, pathname) }
 }
 
 function board(id: string, title: string, items: readonly Scene[], themes: readonly WebTheme[] = BOTH): Board {
@@ -243,19 +244,16 @@ function DataStartScene(): React.JSX.Element {
       onOpenFaq={null}
       action={{ label: '시작하기', onClick: noop }}
     >
-      <DataStartDateRow dateKey={DATA_START} range={DATA_START_RANGE} onChange={noop} />
+      <DataStartDateRow dateKey={DATA_START} range={DATA_START_RANGE} onAskRange={async () => true} onChange={noop} />
     </OnboardingWindow>
   )
 }
 
-/** 로그인 뒤 기록 받기의 건수. 설정 · 캐릭터 · 스케줄과 보스 수익을 다 받고 가계부 · 인벤토리를 받는 중이다 */
-const PULL_TOTAL = { accountSettings: 86, bossProfitEntries: 612, cashbookEntries: 386, enhancementTotals: 228 }
-const PULL_RECEIVED = { accountSettings: 86, bossProfitEntries: 612, cashbookEntries: 214 }
-
+/** 로그인 뒤 기록 받기의 장면마다 이름과 상태 */
 const PULL_STATES: readonly (readonly [string, SignInPullState])[] = [
-  ['로그인 확인 중', { phase: 'login', method: 'nexon', received: {}, total: null }],
-  ['받는 중', { phase: 'pulling', method: 'nexon', received: PULL_RECEIVED, total: PULL_TOTAL }],
-  ['받지 못함', { phase: 'failed', method: 'nexon', received: PULL_RECEIVED, total: PULL_TOTAL }],
+  ['로그인 확인 중', { phase: 'login', method: 'nexon' }],
+  ['받는 중', { phase: 'pulling', method: 'nexon' }],
+  ['받지 못함', { phase: 'failed', method: 'nexon' }],
 ]
 
 /** 점검이 끝나는 시각 */
@@ -271,7 +269,9 @@ function notice(name: string, height: number, render: () => ReactNode): Scene {
 
 const CHECKLIST_WAIT = (): ReactNode => <OnboardingWaitWindow label="체크리스트를 준비하고 있어요" />
 const MAINTENANCE = (): ReactNode => <ServerMaintenanceLock until={MAINTENANCE_UNTIL} />
+const WAITING_ROOM = (): ReactNode => <WaitingRoomLock ahead={12} etaSeconds={20} />
 const GAME_DATA_FAILED = (): ReactNode => <GameDataFailedLock onRetry={noop} />
+const STORAGE_BLOCKED = (): ReactNode => <GameDataFailedLock storageBlocked onRetry={noop} />
 const PHONE_FIRST = (notYet: boolean) => (): ReactNode => <PhoneFirstSyncWindow notYet={notYet} checking={false} onRecheck={noop} onStartWithoutPhone={noop} />
 
 /** API 키를 확인하면 뜨는 토스트 */
@@ -313,7 +313,9 @@ const MODALS: readonly Scene[] = [
   windowScene('EntryModal · 웹 · MVP 등급 확인', 480, 668, () => <MvpConfirmScene asksDataStartDate />),
   windowScene('EntryModal · 웹 · 기록 시작일', 480, 328, () => <DataStartScene />),
   windowScene('EntryModal · 웹 · 서버 점검', 400, 219, MAINTENANCE),
+  windowScene('EntryModal · 웹 · 서버 대기실', 400, 271, WAITING_ROOM),
   windowScene('EntryModal · 웹 · 게임 데이터 받지 못함', 400, 250, GAME_DATA_FAILED),
+  windowScene('EntryModal · 웹 · 저장소 막힘', 400, 267, STORAGE_BLOCKED),
   windowScene('EntryModal · 웹 · 넥슨 로그인 마무리', 480, 504, () => <NexonFinishingWindow />),
   ...AUTH_NOTICES.map(([, name, height, render]) => windowScene(name, 400, height, render)),
   toastScene('Toast · 웹 · 성공', KEY_CHECKED),
@@ -360,8 +362,14 @@ export const page: CanvasPage = {
       ]),
     ],
     [
+      board('web-entry-waiting-room', '진입 · 서버 대기실', [
+        overHome('서버 대기실 · 서버가 바빠 차례를 기다리는 동안 어느 페이지든', WAITING_ROOM),
+      ]),
+    ],
+    [
       board('web-entry-game-data-failed', '진입 · 게임 데이터 받지 못함', [
         overHome('게임 데이터 받지 못함 · 게임 데이터를 받지 못하면 어느 페이지든', GAME_DATA_FAILED),
+        overHome('저장소 막힘 · 브라우저가 저장소를 막아 게임 데이터를 두지 못하면 어느 페이지든', STORAGE_BLOCKED),
       ]),
     ],
     [
@@ -399,6 +407,22 @@ export const page: CanvasPage = {
         AUTH_NOTICES.map(([name, , height, render]) => notice(name, height, render)),
         ['light'],
       ),
+    ],
+    [
+      board('web-entry-phone', '진입 · 좁은 폭', [
+        narrowScene('phone', '로그인 · 화면을 덮는 페이지', homeWith(() => <SignInScene step="login" />)),
+        narrowScene('phone', 'API 키 경고 · 로그인 페이지 위의 창', homeWith(() => <SignInScene step="warning" />)),
+        narrowScene('phone', 'API 키 입력', homeWith(() => <SignInScene step="key" />)),
+        narrowScene('phone', '캐릭터 설정 · 두 칸을 위아래 한 열로', homeWith(() => <CharacterSetupScene />)),
+        narrowScene('phone', '체크리스트 준비 중', homeWith(CHECKLIST_WAIT)),
+        narrowScene('phone', 'MVP 등급 고르기', homeWith(() => <MvpPickScene />)),
+        narrowScene('phone', 'MVP 등급 확인', homeWith(() => <MvpConfirmScene asksDataStartDate />)),
+        narrowScene('phone', '기록 시작일', homeWith(() => <DataStartScene />)),
+      ]),
+      board('web-entry-mid', '진입 · 중간 폭', [
+        narrowScene('mid', '로그인', homeWith(() => <SignInScene step="login" />)),
+        narrowScene('mid', '캐릭터 설정 · 두 칸 그대로', homeWith(() => <CharacterSetupScene />)),
+      ]),
     ],
   ],
   modals: MODALS,

@@ -11,6 +11,7 @@
 // **테마 이름을 손으로 나열하지 않는다**. 목록도 카테고리 순서도
 // 레지스트리에서 온다. 그래야 테마가 늘어도 이 파일이 함께 커지지 않는다.
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 import { THEME_NAMES, getThemeDefinition, groupThemesByCategory } from '../../../lib/theme/theme-registry'
 import type { ThemeName } from '../../../types/theme'
@@ -140,6 +141,26 @@ describe('ThemeSelector: 2열 배치', () => {
     for (const name of [byLength[0], byLength[byLength.length - 1]]) {
       const cell = (getByLabelText(name) as AtomElement).parent
       expect(flattenStyle(cell?.props.style).width).toBe('50%')
+    }
+  })
+})
+
+describe('ThemeSelector: 태블릿의 열 수', () => {
+  const 창 = (width: number, height: number): void => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+  }
+  afterEach(() => jest.restoreAllMocks())
+
+  it.each([
+    ['세로는 둘씩', 820, 1180, 2],
+    ['가로는 셋씩', 1180, 820, 3],
+  ])('%s 선다', async (_name, width, height, columns) => {
+    창(width, height)
+    const view = await renderAtom(<ThemeSelector theme={THEME_NAMES[0]} mode={null} onSelect={() => {}} />)
+
+    for (const name of THEME_NAMES) {
+      const cell = (view.getByLabelText(name) as AtomElement).parent
+      expect(parseFloat(String(flattenStyle(cell?.props.style).width))).toBeCloseTo(100 / columns, 2)
     }
   })
 })

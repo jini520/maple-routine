@@ -261,7 +261,6 @@ export function FigureMotionSheet(
             <RepresentativeFigure
               name={props.name}
               imageUrl={props.imageUrl}
-              unavailable={false}
               motion={complete ? draft : props.motion}
               active={false}
               ready={false}

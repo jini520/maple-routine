@@ -29,6 +29,8 @@ export const queryKeys = {
   inventory: (todayDateKey: string) => ['inventory', todayDateKey] as const,
   /** 오늘 강화 내역을 마지막으로 받은 시각. 수집기가 `setQueryData` 로 넣는다. */
   enhancementToday: () => ['enhancement-today'] as const,
+  /** 서버에 있는 기록의 요약. 일부만 받은 기기만 묻는다. */
+  recordSummary: () => ['record-summary'] as const,
   /** 넥슨 계정 하나의 캐릭터 목록. 둘째 칸은 그 계정 id 로 만든다. */
   characterList: (credentialKey: string) => ['character-list', credentialKey] as const,
   /** 캐릭터 목록 전부를 가리키는 앞 칸. */

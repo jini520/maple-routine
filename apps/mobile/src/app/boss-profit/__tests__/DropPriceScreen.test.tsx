@@ -9,6 +9,7 @@
 //    읽히는지, 그 기록이 합계를 한 푼도 안 움직이는지.
 import type { ReactNode } from 'react'
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 // 시트 껍데기는 `BossDropSheet.test.tsx` 와 같은 이유로 세워 둔다.
 jest.mock('@gorhom/bottom-sheet', () => {
@@ -36,6 +37,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
 import { bossesInSection } from '@maple-routine/core/lib/boss/bosses'
 import { useDropPriceStore, type DropPriceEntry } from '@maple-routine/core/features/boss-profit/drop-price-store'
 import { useBossProfitStore } from '@maple-routine/core/features/boss-profit/store'
+import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
 
@@ -569,6 +571,91 @@ describe('DropPriceScreen: 순차 입력', () => {
     expect(getByText('0개 입력 완료')).toBeTruthy()
     expect(getByText('이전(1/2)')).toBeTruthy()
   })
+
+  // 저장은 서버 답을 기다린다. 카드가 먼저 닫히면 그동안 카드와 키보드가 사라졌다 다시 뜨고, 실패했을 때 친 값이 사라진다.
+  describe('서버 답을 기다리는 저장', () => {
+    const 두건 = () =>
+      mockStores({
+        price: {
+          groups: 그룹([
+            항목(),
+            항목({ id: 'second', dropIndex: 1, drop: 드롭({ itemKey: 'guardian_angel_ring', itemName: '가디언 엔젤 링' }) }),
+          ]),
+        },
+      })
+
+    async function 첫건에값을친카드() {
+      두건()
+      const view = await renderOverlay(<DropPriceScreen />)
+      await act(async () => {
+        fireEvent.press(view.getByText('미입력 2건 이어서 입력'))
+      })
+      await act(async () => {
+        fireEvent.changeText(view.getByTestId('input-card-value'), '100000000')
+      })
+      return view
+    }
+
+    it('답이 올 때까지 그 건의 카드를 연 채 누른 버튼에 스피너를 그리고, 받은 뒤에 다음 건으로 간다', async () => {
+      let release: () => void = () => undefined
+      savePrice.mockReturnValue(new Promise<void>((resolve) => (release = resolve)))
+      const view = await 첫건에값을친카드()
+
+      await act(async () => {
+        fireEvent.press(view.getByTestId('input-card-confirm'))
+      })
+
+      expect(view.getByTestId('input-card-confirm-busy')).toBeTruthy()
+      expect(view.getByTestId('input-card-label').props.children[0]).toBe('루즈 컨트롤 머신 마크')
+
+      await act(async () => release())
+
+      expect(view.getByTestId('input-card-label').props.children[0]).toBe('가디언 엔젤 링')
+      expect(view.queryByTestId('input-card-confirm-busy')).toBeNull()
+    })
+
+    it('서버가 받지 않으면 그 건의 카드가 친 값을 든 채 남는다', async () => {
+      savePrice.mockRejectedValue(new ManualSaveError('failed'))
+      const view = await 첫건에값을친카드()
+
+      await act(async () => {
+        fireEvent.press(view.getByTestId('input-card-confirm'))
+      })
+
+      expect(view.getByTestId('input-card-label').props.children[0]).toBe('루즈 컨트롤 머신 마크')
+      expect(view.getByTestId('input-card-value').props.value).toBe('100,000,000')
+      expect(mockShowError).toHaveBeenCalledWith('가격을 저장하지 못했습니다')
+    })
+
+    // 다시 눌러도 같은 답이다. 문구는 저장이 이미 띄웠다.
+    it('다른 기기 때문에 거절되면 문구 없이 카드를 닫는다', async () => {
+      savePrice.mockRejectedValue(new ManualSaveError('rejected', 'record_deleted'))
+      const view = await 첫건에값을친카드()
+
+      await act(async () => {
+        fireEvent.press(view.getByTestId('input-card-confirm'))
+      })
+
+      expect(view.queryByTestId('input-card')).toBeNull()
+      expect(mockShowError).not.toHaveBeenCalled()
+    })
+
+    it('`기록 안함` 도 답이 올 때까지 그 버튼에 스피너를 그리고, 받은 뒤에 다음 건으로 간다', async () => {
+      let release: () => void = () => undefined
+      excludePrice.mockReturnValue(new Promise<void>((resolve) => (release = resolve)))
+      const view = await 첫건에값을친카드()
+
+      await act(async () => {
+        fireEvent.press(view.getByTestId('input-card-exclude'))
+      })
+
+      expect(view.getByTestId('input-card-exclude-busy')).toBeTruthy()
+
+      await act(async () => release())
+
+      expect(view.getByTestId('input-card-label').props.children[0]).toBe('가디언 엔젤 링')
+    })
+  })
 })
 
 // 화면은 그대로여도 **보는 기간이 바뀐다**. 손끝이 답하는 것은 화면 전환이 아니라 누름이 먹혔다이다.
@@ -618,5 +705,27 @@ describe('기간 이동의 촉각', () => {
     })
 
     expect(tap).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('태블릿', () => {
+  it.each([
+    ['세로', 820, 1180],
+    ['가로', 1180, 820],
+  ])('%s: 기록 줄이 두 열이고 차례는 왼쪽에서 오른쪽이다', async (_name, width, height) => {
+    const size = jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+    mockStores({
+      price: {
+        groups: 그룹([0, 1, 2].map((index) => 항목({ id: `entry-${index}`, dropIndex: index, drop: 드롭({ ringLevel: index + 1 }) }))),
+      },
+    })
+    const { getAllByTestId } = await renderOverlay(<DropPriceScreen />)
+    size.mockRestore()
+
+    const rows = getAllByTestId('drop-price-entries-row')
+    expect(rows.map((row) => within(row).getAllByText(/레벨$/).map((name) => name.props.children.at(-1)))).toEqual([
+      [' 1레벨', ' 2레벨'],
+      [' 3레벨'],
+    ])
   })
 })

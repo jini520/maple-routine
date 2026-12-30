@@ -5,9 +5,11 @@
  */
 import type { ReactNode } from 'react'
 
+import { CASHBOOK_FAILURES } from '@maple-routine/core/features/cashbook/copy'
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import { dayTotalsOf, rowKeyOf, type DayRecord, type EnhancementDayRecord } from '@maple-routine/core/features/cashbook/records'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import type { ToastItem } from '@maple-routine/core/features/toast/store'
 import type { TradeHistoryData } from '@maple-routine/core/features/trade-history/load'
 import { defaultTradePeriod, tradeDateLabel, tradeOwnerOptionsOf, tradeRowsOf, type TradeFilter, type TradeRow } from '@maple-routine/core/features/trade-history/rows'
 import { formatDayLabel, resetWeekStartOf, type CalendarAmounts } from '@maple-routine/core/lib/calendar'
@@ -25,6 +27,7 @@ import {
   SENA,
 } from '../demo'
 import { FaqSheet } from '../parts/organisms/FaqSheet'
+import { ToastStack } from '../parts/organisms/Toast'
 import { CashbookScreen, DayRecordRow, DayTotal, PeriodSummary, type CashbookScene } from '../screens/cashbook/CashbookScreen'
 import type { SheetCharacter } from '../screens/cashbook/income/form-shared'
 import { IncomeSheet } from '../screens/cashbook/IncomeSheet'
@@ -34,7 +37,7 @@ import { TradeDetailSheet } from '../screens/trade-history/TradeDetailSheet'
 import { TradeDayHeader, TradeFilterCard, TradeHistoryScreen, TradeRowCard, type TradeHistoryScene } from '../screens/trade-history/TradeHistoryScreen'
 import { ScrollAt, StackScreen, TabScreen, type ScrollPosition } from './frame'
 import { BUFF_SPEND, CORE_HUNT, crystalOf, FAITH_SOLD, HANDS_HUNT, HUNT, incomeOf, ITEM_SALE, KANG_EUNHO_DROP_SALE, LEDGER_DAYS, LEDGER_NOW, LIFE_SOLD, MANUAL_RECORDS, soldDropOf, spendOf, TODAY, TODAY_RECORDS } from './ledger'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 
 /** 머리 아래 `기준` 줄의 시각 */
 const FETCHED_AT = '2026-11-26T12:34:56'
@@ -154,10 +157,13 @@ const PARTS_ITEMS: readonly PartItem[] = [
 const SHEET_CHARACTERS: readonly SheetCharacter[] = DEMO_CHARACTERS.map(({ ocid, name, level, worldKey }) => ({ ocid, name, level, worldKey }))
 
 /** 수입 기록 시트. `category` 는 분류 고르기, `hunt` · `coreHunt` · `handsHunt` · `itemSale` 은 그 기록을 고치는 시트다. 탭 화면의 `overlay` 와 창 · 시트 칸이 함께 쓴다 */
-function incomeSheet(state: 'category' | 'hunt' | 'coreHunt' | 'handsHunt' | 'itemSale'): ReactNode {
+function incomeSheet(state: 'category' | 'hunt' | 'coreHunt' | 'handsHunt' | 'itemSale', waiting?: 'save' | 'remove'): ReactNode {
   const editing = { category: undefined, hunt: HUNT.record, coreHunt: CORE_HUNT.record, handsHunt: HANDS_HUNT.record, itemSale: ITEM_SALE.record }[state]
-  return <IncomeSheet dateKey={TODAY} characters={SHEET_CHARACTERS} editing={editing} mvpGrade={DEMO_MVP_GRADE} onClose={noop} />
+  return <IncomeSheet dateKey={TODAY} characters={SHEET_CHARACTERS} editing={editing} mvpGrade={DEMO_MVP_GRADE} waiting={waiting} onClose={noop} />
 }
+
+/** 서버가 고친 기록을 받지 않았을 때의 토스트. 닫을 때까지 남는다 */
+const EDIT_FAILED: ToastItem = { id: 'cashbook-edit-failed', variant: 'error', message: CASHBOOK_FAILURES.edit, duration: null }
 
 /** 새로 적는 사냥 기록. 칸마다 폼의 처음 값이다. 강은호(299)가 고른 채이고 계산기는 메획 149 를 읽었다 */
 const NEW_HUNT_BASE = { id: '9d4b2e6a-0c81-4f37-b5e2-8a1c6d3f9e07', earnedOn: TODAY, category: 'hunting', recordedAt: '2026-11-26T12:00:00.000Z', saleFeeAuto: true } as const
@@ -207,6 +213,11 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('EnhancementCorrectionSheet · 보정한 칸', 383, () => <EnhancementCorrectionSheet item={CORRECTED_CAPE} dateKey={TODAY} onClose={noop} />),
   layer('CashbookScreen · FaqSheet', 749, () => <FaqOf />),
 ]
+
+/** `App/튜토리얼` 이 단계를 얹는 장면 */
+export const TUTORIAL_SCENES = {
+  hunt: cashbookScene('사냥 기록', WEEKLY, 'top', newHuntSheet('간편 입력')),
+} as const
 
 /** 탭 화면의 기본 장면을 그리는 테마. 앱의 테마 전부다 */
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
@@ -332,6 +343,17 @@ const TRADE_LAYERS: readonly PartItem[] = [
 /** App/Modal 에 놓는 창 칸. 가계부와 거래 내역의 창 · 시트 칸이다 */
 export const MODAL_ITEMS: readonly PartItem[] = [...LAYER_ITEMS, ...TRADE_LAYERS]
 
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...cashbookScene('세로 월간', MONTHLY), device: 'tablet-port' },
+  { ...cashbookScene('세로 주간', WEEKLY), device: 'tablet-port' },
+  { ...cashbookScene('세로 수입 추가 · 분류', WEEKLY, 'top', incomeSheet('category')), device: 'tablet-port' },
+  { ...tradeScene('세로 거래 내역', TRADE_SCENE), device: 'tablet-port' },
+  { ...cashbookScene('가로 월간', MONTHLY), device: 'tablet-land' },
+  { ...cashbookScene('가로 주간', WEEKLY), device: 'tablet-land' },
+  { ...tradeScene('가로 거래 내역', TRADE_SCENE), device: 'tablet-land' },
+]
+
 export const page: CanvasPage = {
   name: 'App/가계부',
   rows: [
@@ -362,11 +384,16 @@ export const page: CanvasPage = {
           cashbookScene('드롭 판매 줄 펼침', { ...WEEKLY, expandedRowKey: rowKeyOf(KANG_EUNHO_DROP_SALE) }, EXPANDED_POSITION),
           cashbookScene('기록 없는 날', { ...WEEKLY, selectedDateKey: EMPTY_DAY, dayRecords: [] }),
           cashbookScene('불러오는 중', { ...WEEKLY, amounts: {}, dayRecords: null }),
+          cashbookScene('불러오지 못함', { ...WEEKLY, amounts: {}, dayRecords: null, failed: true }),
           cashbookScene('기록 추가', { ...WEEKLY, dialOpen: true }),
           cashbookScene('수입 추가 · 분류', WEEKLY, 'top', incomeSheet('category')),
           cashbookScene('수입 고치기 · 사냥', WEEKLY, 'top', incomeSheet('hunt')),
           cashbookScene('수입 고치기 · 사냥 · 코어가 나오는 지역', WEEKLY, 'top', incomeSheet('coreHunt')),
           cashbookScene('수입 고치기 · 아이템 판매', WEEKLY, 'top', incomeSheet('itemSale')),
+          cashbookScene('수입 고치기 · 수정이 서버 답을 기다림', WEEKLY, 'top', incomeSheet('hunt', 'save')),
+          cashbookScene('수입 고치기 · 삭제가 서버 답을 기다림', WEEKLY, 'top', incomeSheet('hunt', 'remove')),
+          // 시트가 열려 있는 동안의 토스트는 화면 위쪽에 선다. 하단 바 위의 자리는 시트에 가려진다
+          cashbookScene('수입 고치기 · 서버가 받지 않음', WEEKLY, 'top', <>{incomeSheet('hunt')}<ToastStack place="top" toasts={[EDIT_FAILED]} /></>),
           cashbookScene('지출 추가 · 분류', WEEKLY, 'top', <SpendSheet onClose={noop} />),
           cashbookScene('기록 시작일 11월 24일 · 월간 · 19일 앞은 흐린 칸 · 이전 달 잠김', START_MONTHLY),
           cashbookScene(`기록 시작일 11월 24일 · 주간 · ${formatDayLabel(BOSS_ONLY_DAY)} 고름 · 보스 기록만`, START_WEEKLY),
@@ -386,6 +413,7 @@ export const page: CanvasPage = {
         themes: TWO_THEMES,
         scenes: [
           tradeScene('거래 내역 · 불러오는 중', { ...TRADE_SCENE, data: null }),
+          tradeScene('거래 내역 · 불러오지 못함', { ...TRADE_SCENE, data: null, failed: true }),
           tradeScene('거래 내역 · 기록 없음', { ...TRADE_SCENE, data: { ...TRADE_DATA, rows: [], owners: [] } }),
           tradeScene('거래 내역 · 상세 · 보스 드롭 판매', { ...TRADE_SCENE, openedKey: RING_KEY }),
           tradeScene('거래 내역 · 상세 · 아이템 구매', { ...TRADE_SCENE, openedKey: GLOVES_BUY.record.id }),

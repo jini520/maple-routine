@@ -6,8 +6,8 @@
  * 줄 글자를 세는 것은 앱과 같은 core 함수다
  */
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
-import { dayRowFacts, enhancedItemFactsOf } from '@maple-routine/core/features/cashbook/day-rows'
-import { mergeDayRows, mergedRowKeyOf, type MergedDayRow } from '@maple-routine/core/features/cashbook/merged-rows'
+import { dayColumnsOf, dayRowFacts, enhancedItemFactsOf } from '@maple-routine/core/features/cashbook/day-rows'
+import { mergeDayRows, mergedRowKeyOf, type DayRow, type MergedDayRow } from '@maple-routine/core/features/cashbook/merged-rows'
 import { startWeekFloorDateKey, startWeekFloorMonthKey, startWeekFloorWeekKey } from '@maple-routine/core/features/cashbook/range'
 import {
   dayTotalsOf,
@@ -47,7 +47,9 @@ import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import { FAB_SPACE_PX } from '../../../src/lib/fab-metrics'
+import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
 import { useSceneNow } from '../../clock'
+import { useDesignLayout } from '../../device'
 import { imageUri } from '../../image'
 import { Pressable, View } from '../../native'
 import { Badge } from '../../parts/atoms/Badge'
@@ -65,6 +67,7 @@ import { Text } from '../../parts/atoms/Text'
 import { BossPortrait } from '../../parts/molecules/BossPortrait'
 import { CalendarGrid } from '../../parts/molecules/CalendarGrid'
 import { EmptyState } from '../../parts/molecules/EmptyState'
+import { ErrorState } from '../../parts/molecules/ErrorState'
 import { PeriodStepper } from '../../parts/molecules/PeriodStepper'
 import { Segment } from '../../parts/molecules/Segment'
 import { FaqButton } from '../../parts/organisms/FaqSheet'
@@ -77,6 +80,8 @@ import { SettlementBanner } from '../SettlementBanner'
 
 /** 가계부 장면 하나의 값. 앱이 기기 DB 에서 읽는 것을 장면이 준다 */
 export interface CashbookScene {
+  /** 보는 달의 기록을 받지 못한 장면. 합계 · 달력 · 목록 대신 실패를 보이고 ＋ 가 없다 */
+  readonly failed?: boolean
   readonly tab: 'weekly' | 'monthly'
   /** 고른 날. 보는 주 · 달도 이 날이 든 주 · 달이다 */
   readonly selectedDateKey: string
@@ -277,6 +282,16 @@ export function DayTotal(props: { incomeMeso: number; expenseMeso: number }): Re
   )
 }
 
+/** 태블릿의 그날 목록 한 열. 그 열의 합계가 머리이고, 줄이 없는 날에도 머리는 남는다 */
+function DayColumn(props: { total: React.ReactNode; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <View className="min-w-0 flex-1 gap-1.5">
+      <View className="mb-1 flex-row rounded-[14px] bg-surface px-3.5 py-3">{props.total}</View>
+      {props.children}
+    </View>
+  )
+}
+
 /** 메모가 있는 기록의 제목 뒤 아이콘 */
 function MemoMark(): React.JSX.Element {
   return (
@@ -451,6 +466,14 @@ export function CashbookScreen(props: { readonly scene: CashbookScene; readonly 
   const periodSums = periodTotals(period.weeks, scene.amounts)
   const dayRecords = scene.dayRecords ?? []
   const selectedTotals = dayTotalsOf(dayRecords)
+  const tablet = isTabletLayout(useDesignLayout())
+  const dayColumns = dayColumnsOf(dayRecords)
+  const dayRow = (row: DayRow) =>
+    row.kind === 'merged' ? (
+      <MergedRecordRow key={mergedRowKeyOf(row)} row={row} expanded={scene.expandedRowKey === mergedRowKeyOf(row)} />
+    ) : (
+      <DayRecordRow key={rowKeyOf(row)} entry={row} expanded={scene.expandedRowKey === rowKeyOf(row)} />
+    )
 
   return (
     <View testID="screen-Cashbook" className="flex-1">
@@ -486,52 +509,62 @@ export function CashbookScreen(props: { readonly scene: CashbookScene; readonly 
             next={{ label: isWeekly ? '다음 주' : '다음 달', disabled: period.isLatest, onPress: noop }}
             jumpForward={{ label: isWeekly ? '이번 주로 이동' : '이번 달로 이동', disabled: period.isLatest, onPress: noop }}
           />
-          <PeriodSummary incomeMeso={periodSums.incomeMeso} expenseMeso={periodSums.expenseMeso} />
-          <CalendarGrid
-            weeks={period.weeks}
-            selectedDateKey={scene.selectedDateKey}
-            todayDateKey={period.todayDateKey}
-            amounts={scene.amounts}
-            weekdayLabels={isWeekly ? WEEKDAY_LABELS_RESET : undefined}
-            incomeMax={monthIncomeMax(period.heatWeeks, scene.amounts)}
-            earliestDateKey={period.earliestDateKey}
-            onSelectDate={noop}
-          />
-          <View className="gap-2">
-            <Text testID="cashbook-selected-day" className="px-1 text-sm font-bold text-text">
-              {formatDayLabel(scene.selectedDateKey)}
-            </Text>
-            {scene.dayRecords === null ? null : dayRecords.length === 0 ? (
-              <View testID="cashbook-empty">
-                <EmptyState icon={CalendarIcon} title="아직 기록이 없어요" description="아래 ＋ 를 눌러 수입·지출을 적어 보세요." />
+          {scene.failed === true ? (
+            <ErrorState title="이 기간을 불러오지 못했습니다" description="네트워크 상태를 확인해주세요" action={{ label: '다시 시도', onClick: noop }} />
+          ) : (
+            <>
+              <PeriodSummary incomeMeso={periodSums.incomeMeso} expenseMeso={periodSums.expenseMeso} />
+              <CalendarGrid
+                weeks={period.weeks}
+                selectedDateKey={scene.selectedDateKey}
+                todayDateKey={period.todayDateKey}
+                amounts={scene.amounts}
+                weekdayLabels={isWeekly ? WEEKDAY_LABELS_RESET : undefined}
+                incomeMax={monthIncomeMax(period.heatWeeks, scene.amounts)}
+                earliestDateKey={period.earliestDateKey}
+                onSelectDate={noop}
+              />
+              <View className="gap-2">
+                <Text testID="cashbook-selected-day" className="px-1 text-sm font-bold text-text">
+                  {formatDayLabel(scene.selectedDateKey)}
+                </Text>
+                {scene.dayRecords === null ? null : dayRecords.length === 0 ? (
+                  <View testID="cashbook-empty">
+                    <EmptyState icon={CalendarIcon} title="아직 기록이 없어요" description="아래 ＋ 를 눌러 수입·지출을 적어 보세요." />
+                  </View>
+                ) : tablet ? (
+                  <View testID="cashbook-day-total" className="flex-row items-start gap-2.5">
+                    <DayColumn total={<DayTotalHalf label="수입" sign="+" amount={selectedTotals.incomeMeso} tone="rise" />}>
+                      {dayColumns.income.rows.map(dayRow)}
+                    </DayColumn>
+                    <DayColumn total={<DayTotalHalf label="지출" sign="−" amount={selectedTotals.expenseMeso} tone="fall" />}>
+                      {dayColumns.spend.rows.map(dayRow)}
+                    </DayColumn>
+                  </View>
+                ) : (
+                  <View testID="cashbook-day-total" className="gap-1.5">
+                    <DayTotal incomeMeso={selectedTotals.incomeMeso} expenseMeso={selectedTotals.expenseMeso} />
+                    <View className="gap-1.5">{mergeDayRows(dayRecords).map(dayRow)}</View>
+                  </View>
+                )}
               </View>
-            ) : (
-              <View testID="cashbook-day-total" className="gap-1.5">
-                <DayTotal incomeMeso={selectedTotals.incomeMeso} expenseMeso={selectedTotals.expenseMeso} />
-                <View className="gap-1.5">
-                  {mergeDayRows(dayRecords).map((row) =>
-                    row.kind === 'merged' ? (
-                      <MergedRecordRow key={mergedRowKeyOf(row)} row={row} expanded={scene.expandedRowKey === mergedRowKeyOf(row)} />
-                    ) : (
-                      <DayRecordRow key={rowKeyOf(row)} entry={row} expanded={scene.expandedRowKey === rowKeyOf(row)} />
-                    ),
-                  )}
-                </View>
-              </View>
-            )}
-          </View>
+            </>
+          )}
         </View>
       </ScreenScroll>
 
       {/* 수입이 위 · 지출이 아래다. 잦은 지출이 ＋ 에 더 가깝다 */}
-      <SpeedDial
-        label="기록 추가"
-        initialOpen={scene.dialOpen}
-        actions={[
-          { key: 'income', label: '수입', description: '사냥 · 아이템 판매 등을 기록', accessibilityLabel: '수입 추가', Icon: ProfitIcon, onSelect: noop },
-          { key: 'expense', label: '지출', description: '컨텐츠 · 아이템 구매 등을 기록', accessibilityLabel: '지출 추가', Icon: ShoppingCartIcon, onSelect: noop },
-        ]}
-      />
+      {scene.failed !== true && (
+        <SpeedDial
+          label="기록 추가"
+          tutorialAnchor="cashbook-add"
+          initialOpen={scene.dialOpen}
+          actions={[
+            { key: 'income', label: '수입', description: '사냥 · 아이템 판매 등을 기록', accessibilityLabel: '수입 추가', Icon: ProfitIcon, onSelect: noop },
+            { key: 'expense', label: '지출', description: '컨텐츠 · 아이템 구매 등을 기록', accessibilityLabel: '지출 추가', Icon: ShoppingCartIcon, onSelect: noop },
+          ]}
+        />
+      )}
     </View>
   )
 }

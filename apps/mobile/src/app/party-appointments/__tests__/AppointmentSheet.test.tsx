@@ -40,6 +40,8 @@ jest.mock('@maple-routine/core/features/boss-scheduler/use-boss-schedule', () =>
 // 렌더의 목록이다.
 let mockAppointments: PartyAppointment[] = []
 let mockParties: Party[] = []
+// 서버 답. 약속을 주면 테스트가 풀 때까지 저장이 기다린다.
+let mockAnswer: () => Promise<'saved' | 'failed' | 'rejected'> = async () => 'saved'
 // 화면의 목록은 숨은 캐릭터(`#`)의 보스를 뺀 것이고 저장은 기기에 저장된 그대로의 목록으로 한다.
 jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
   usePartyAppointments: () => {
@@ -48,11 +50,19 @@ jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
     return { appointments: visibleAppointments(mockAppointments, hidden), stored: mockAppointments, hidden, loaded: true }
   },
   useParties: () => ({ parties: mockParties, storedParties: mockParties }),
-  savePartySchedule: jest.fn(async (next: { parties: Party[]; appointments: PartyAppointment[] }) => {
+  savePartySchedule: jest.fn((next: { parties: Party[]; appointments: PartyAppointment[] }) => mockWrite(next)),
+  removePartySchedule: jest.fn((next: { parties: Party[]; appointments: PartyAppointment[] }) => mockWrite(next)),
+}))
+
+/** 서버가 받은 뒤에만 목록을 바꾸는 가짜 저장 */
+async function mockWrite(next: { parties: Party[]; appointments: PartyAppointment[] }): Promise<'saved' | 'failed' | 'rejected'> {
+  const outcome = await mockAnswer()
+  if (outcome === 'saved') {
     mockParties = next.parties
     mockAppointments = next.appointments
-  }),
-}))
+  }
+  return outcome
+}
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { usePartyAlarmSettingsStore } from '@maple-routine/core/features/party-appointments/alarm-settings'
@@ -73,6 +83,7 @@ beforeEach(() => {
   jest.useFakeTimers()
   mockParties = []
   mockAppointments = []
+  mockAnswer = async () => 'saved'
 })
 
 afterEach(() => {
@@ -491,29 +502,27 @@ describe('매주 시간 정하기', () => {
     })
   })
 
-  it('시간을 정한 파티는 정한 값으로 열리고, 시간 미정으로는 묻지 않고 그 주의 스케줄을 지운다', async () => {
+  // 한 번 정한 시간은 시간 미정으로 돌리지 않고 다시 정한다.
+  it('시간을 정한 파티는 정한 값으로 열리고, 바닥은 저장과 파티 수정뿐이다', async () => {
     mockAppointments = [decided]
     const [occurrence] = occurrencesInWeek([decided], WEEK)
-    const onClose = jest.fn()
-    const view = await 그리기({ party: { party, occurrence: occurrence!, weekStart: WEEK }, onClose })
+    const view = await 그리기({ party: { party, occurrence: occurrence!, weekStart: WEEK } })
 
     expect(view.getByText('1/4 (일)')).toBeTruthy()
     expect(view.getByText('18:00')).toBeTruthy()
-
-    await 누르기(view, '시간 미정으로')
-    expect(mockAppointments).toEqual([])
-    expect(mockParties).toEqual([party])
-    expect(onClose).toHaveBeenCalled()
+    expect(view.getByLabelText('저장')).toBeTruthy()
+    expect(view.getByLabelText('파티 수정')).toBeTruthy()
+    expect(view.queryByLabelText('시간 미정으로')).toBeNull()
   })
 
-  it('목록에서 열면 상세이고, 수정이 시간 정하기를 열고 삭제 자리가 시간 미정으로다', async () => {
+  it('목록에서 열면 상세이고, 바닥은 시간 정하기를 여는 수정 하나다', async () => {
     mockAppointments = [decided]
     const [occurrence] = occurrencesInWeek([decided], WEEK)
     const view = await 그리기({ target: { occurrence: occurrence!, weekStart: WEEK } })
 
     expect(view.getByText('매주 시간 정하기')).toBeTruthy()
     expect(view.queryByLabelText('삭제')).toBeNull()
-    expect(view.getByLabelText('시간 미정으로')).toBeTruthy()
+    expect(view.queryByLabelText('시간 미정으로')).toBeNull()
 
     await 누르기(view, '수정')
     expect(view.getByText('시간 정하기')).toBeTruthy()
@@ -541,6 +550,37 @@ describe('매주 시간 정하기', () => {
     await 누르기(view, '매주 시간 정하기')
     expect(view.getAllByText('미정')).toHaveLength(3)
     expect(막힘(view, '저장')).toBe(true)
+  })
+
+  it('시간 정하기 맨 위의 켜진 체크를 끄면 체크가 꺼진 스케줄 수정이 열리고, 저장하면 매주 반복이 된다', async () => {
+    const view = await 그리기({ party: { party, occurrence: null, weekStart: WEEK } })
+    expect(view.getByLabelText('매주 시간 정하기').props.accessibilityState).toMatchObject({ checked: true })
+
+    await 누르기(view, '매주 시간 정하기')
+    expect(view.getByText('스케줄 수정')).toBeTruthy()
+    expect(view.getByLabelText('매주 시간 정하기').props.accessibilityState).toMatchObject({ checked: false })
+    expect(view.getAllByText('미정')).toHaveLength(3)
+
+    await 누르기(view, '일요일')
+    await 누르기(view, '시작 시각 고르기')
+    await act(async () => {
+      fireEvent.press(view.getByText('확인'))
+    })
+    await 누르기(view, '저장')
+    expect(mockParties).toEqual([])
+    expect(mockAppointments).toEqual([
+      expect.objectContaining({ memo: '2번 방', schedule: expect.objectContaining({ type: 'weekly', weekday: 0 }) }),
+    ])
+  })
+
+  it('맨 위 체크를 끈 스케줄 수정에서 뒤로 가면 켜진 체크의 시간 정하기로 돌아온다', async () => {
+    const view = await 그리기({ party: { party, occurrence: null, weekStart: WEEK } })
+    await 누르기(view, '매주 시간 정하기')
+    await 누르기(view, '시간 정하기로 돌아가기')
+
+    expect(view.getByText('시간 정하기')).toBeTruthy()
+    expect(view.getByLabelText('매주 시간 정하기').props.accessibilityState).toMatchObject({ checked: true })
+    expect(view.getByLabelText('파티 수정')).toBeTruthy()
   })
 
   it('파티 삭제는 확인을 받고 파티와 이번 주부터의 스케줄을 지운다', async () => {
@@ -574,5 +614,136 @@ describe('매주 시간 정하기', () => {
 
     await 누르기(view, '저장')
     expect(mockParties).toHaveLength(1)
+  })
+})
+
+describe('서버 답을 기다리는 저장과 삭제', () => {
+  const WEEK = '2099-01-01'
+  const weekly: PartyAppointment = {
+    id: '3f2b6c1e-8d4a-4c2f-9b1e-5a7d0c9e2f41',
+    bosses: [{ bossKey: 'limbo', difficulty: 'hard', ocid: 'ocid-1' }],
+    timeKst: '21:00',
+    durationMinutes: 30,
+    leadMinutes: null,
+    schedule: { type: 'weekly', weekday: 4, fromWeek: WEEK, untilWeek: null },
+    exceptions: {},
+  }
+  const party: Party = { id: 'c2a9b1f0-3d4e-4f5a-8b6c-7d8e9f0a1b2c', bosses: weekly.bosses, leadMinutes: null }
+  const { savePartySchedule, removePartySchedule } = jest.requireMock('@maple-routine/core/features/party-appointments/query') as Record<
+    string,
+    jest.Mock
+  >
+  type View = Awaited<ReturnType<typeof 그리기>>
+
+  beforeEach(() => {
+    installFakePreferences()
+    jest.clearAllMocks()
+  })
+
+  /** 풀 때까지 답하지 않는 서버 */
+  function hold(): (outcome: 'saved' | 'failed' | 'rejected') => Promise<void> {
+    let release: (outcome: 'saved' | 'failed' | 'rejected') => void = () => undefined
+    mockAnswer = () => new Promise((resolve) => (release = resolve))
+    return (outcome) => act(async () => release(outcome))
+  }
+  async function 누르기(view: View, name: string): Promise<void> {
+    await act(async () => {
+      fireEvent.press(view.getByLabelText(name))
+    })
+  }
+  const 상태 = (view: View, name: string) => view.getByLabelText(name).props.accessibilityState ?? {}
+
+  async function 수정으로() {
+    mockAppointments = [weekly]
+    const [occurrence] = occurrencesInWeek([weekly], WEEK)
+    const onClose = jest.fn()
+    const view = await 그리기({ target: { occurrence: occurrence!, weekStart: WEEK }, onClose })
+    return { view, onClose }
+  }
+
+  // 먼저 닫으면 실패했을 때 고친 값이 사라지고, 실패 문구가 무엇에 대한 것인지 알 수 없다.
+  it('저장은 답이 올 때까지 스피너를 그리고, 서버가 받은 뒤에 시트를 닫는다', async () => {
+    const answer = hold()
+    const { view, onClose } = await 수정으로()
+    await 누르기(view, '수정')
+
+    await 누르기(view, '저장')
+
+    expect(상태(view, '저장')).toMatchObject({ busy: true, disabled: true })
+    expect(onClose).not.toHaveBeenCalled()
+
+    await answer('saved')
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('서버가 받지 않으면 시트를 연 채로 두고, 저장을 다시 누를 수 있다', async () => {
+    const answer = hold()
+    const { view, onClose } = await 수정으로()
+    await 누르기(view, '수정')
+    await 누르기(view, '저장')
+
+    await answer('failed')
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(상태(view, '저장')).toMatchObject({ busy: false, disabled: false })
+  })
+
+  // 다시 눌러도 같은 답이다. 열어 두어도 저장할 수 없다.
+  it('다른 기기 때문에 거절되면 시트를 닫는다', async () => {
+    mockAnswer = async () => 'rejected'
+    const { view, onClose } = await 수정으로()
+    await 누르기(view, '수정')
+
+    await 누르기(view, '저장')
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('저장을 기다리는 동안 같은 시트의 삭제를 누를 수 없다', async () => {
+    mockParties = [party]
+    hold()
+    const view = await 그리기({ party: { party, occurrence: null, weekStart: WEEK } })
+    await 누르기(view, '파티 수정')
+
+    await 누르기(view, '저장')
+
+    expect(상태(view, '삭제')).toMatchObject({ disabled: true })
+  })
+
+  it('삭제는 답이 올 때까지 확인 창을 연 채 누른 글자에 스피너를 그리고, 서버가 받은 뒤에 창과 시트를 닫는다', async () => {
+    const answer = hold()
+    const { view, onClose } = await 수정으로()
+    await 누르기(view, '삭제')
+
+    await act(async () => {
+      fireEvent.press(view.getByTestId('appointment-delete-modal-secondary'))
+    })
+
+    expect(removePartySchedule).toHaveBeenCalledTimes(1)
+    expect(savePartySchedule).not.toHaveBeenCalled()
+    expect(view.getByTestId('appointment-delete-modal-secondary').props.accessibilityState).toMatchObject({ busy: true })
+    expect(view.getByTestId('appointment-delete-modal-primary').props.accessibilityState).toMatchObject({ disabled: true })
+    expect(onClose).not.toHaveBeenCalled()
+
+    await answer('saved')
+
+    expect(view.queryByTestId('appointment-delete-modal')).toBeNull()
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('삭제를 서버가 받지 않으면 확인 창과 시트를 연 채로 둔다', async () => {
+    const answer = hold()
+    const { view, onClose } = await 수정으로()
+    await 누르기(view, '삭제')
+    await act(async () => {
+      fireEvent.press(view.getByTestId('appointment-delete-modal-secondary'))
+    })
+
+    await answer('failed')
+
+    expect(view.getByTestId('appointment-delete-modal')).toBeTruthy()
+    expect(view.getByTestId('appointment-delete-modal-secondary').props.accessibilityState).toMatchObject({ busy: false })
+    expect(onClose).not.toHaveBeenCalled()
   })
 })

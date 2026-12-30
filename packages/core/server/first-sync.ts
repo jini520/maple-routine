@@ -2,6 +2,7 @@
  * 휴대폰의 처음 동기화를 기다리는지 묻는 서버 경로. 웹이 캐릭터 설정을 세우기 전에 묻는다.
  */
 import { API_BASE_URL } from './base-url'
+import { whenAdmitted } from './admission'
 
 /** 묻는 데 쓰는 시간. 묻는 동안 웹은 창을 세우지 않아, 길면 빈 페이지가 그만큼 남는다. */
 export const FIRST_SYNC_TIMEOUT_MS = 5_000
@@ -12,6 +13,7 @@ export const FIRST_SYNC_TIMEOUT_MS = 5_000
  * @param headers 메인 신원의 헤더
  */
 export async function fetchFirstSyncWaiting(headers: Record<string, string>): Promise<boolean> {
+  await whenAdmitted()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), FIRST_SYNC_TIMEOUT_MS)
   try {

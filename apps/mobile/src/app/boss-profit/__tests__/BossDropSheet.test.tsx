@@ -1287,3 +1287,54 @@ describe('BossDropSheet: 타일의 표식', () => {
     expect(queryByLabelText('기록 안함')).toBeNull()
   })
 })
+
+describe('BossDropSheet: 서버 답을 기다리는 저장', () => {
+  /** 풀 때까지 끝나지 않는 저장 */
+  function held(): { onSave: jest.Mock; release: () => Promise<void>; fail: () => Promise<void> } {
+    let release: () => void = () => undefined
+    let fail: (error: Error) => void = () => undefined
+    const onSave = jest.fn(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          release = resolve
+          fail = reject
+        }),
+    )
+    return { onSave, release: () => act(async () => release()), fail: () => act(async () => fail(new Error('서버가 받지 않았다'))) }
+  }
+
+  // 먼저 닫으면 실패했을 때 고른 드롭이 사라지고, 실패 문구가 무엇에 대한 것인지 알 수 없다.
+  it('추가 완료는 답이 올 때까지 스피너를 그리고, 서버가 받은 뒤에 시트를 닫는다', async () => {
+    const save = held()
+    const { result, onClose } = renderSheet({ onSave: save.onSave })
+    const { getByLabelText } = await result
+
+    await act(async () => {
+      fireEvent.press(getByLabelText('추가 완료'))
+    })
+
+    expect(getByLabelText('추가 완료').props.accessibilityState).toMatchObject({ busy: true, disabled: true })
+    expect(onClose).not.toHaveBeenCalled()
+    // 기다리는 동안에는 끌어 내려도 닫히지 않는다. 닫히면 늦게 끝난 저장의 닫기가 그사이 새로 연 시트를 닫는다.
+    expect(getByLabelText('드롭 아이템 기록').props.enablePanDownToClose).toBe(false)
+
+    await save.release()
+
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('저장이 던지면 시트를 연 채로 두고, 추가 완료를 다시 누를 수 있다', async () => {
+    const save = held()
+    const { result, onClose } = renderSheet({ onSave: save.onSave })
+    const { getByLabelText } = await result
+    await act(async () => {
+      fireEvent.press(getByLabelText('추가 완료'))
+    })
+
+    await save.fail()
+
+    expect(onClose).not.toHaveBeenCalled()
+    expect(getByLabelText('추가 완료').props.accessibilityState).toMatchObject({ busy: false, disabled: false })
+    expect(getByLabelText('드롭 아이템 기록').props.enablePanDownToClose).toBe(true)
+  })
+})

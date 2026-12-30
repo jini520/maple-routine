@@ -8,6 +8,8 @@
  *   캐릭터 추가        12개 중 7개 표시
  *    (얼굴) 달의아이              ＋   ← 같은 카드, 핸들·별 없이
  *
+ * 태블릿은 두 목록을 두 열로 놓는다. 왼쪽 카드가 `선택된 캐릭터`, 오른쪽 카드가 드롭다운과 `캐릭터 추가` 다.
+ *
  * 지키는 것 셋.
  *
  * ① 두 층이 **같은 카드**(`CharacterRow`)다. 갈리는 것은 섹션 라벨 · 구분선 · 왼쪽 핸들 · 오른쪽
@@ -27,7 +29,10 @@ import {
   type RosterErrorPlace,
 } from '@maple-routine/core/features/schedule-sync/format'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
+import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 
+import { isTabletLayout, useScreenLayout } from '../../../lib/screen-layout'
 import { Spinner, Text } from '../../atoms'
 import { CardBackdrop } from './CardBackdrop'
 import { CARD_GAP, UPPER_CARD_TAIL } from './card-backdrop-frames'
@@ -90,6 +95,9 @@ function Notice(props: { children: React.ReactNode }): React.JSX.Element {
   )
 }
 
+/** 태블릿의 왼쪽 카드에서 마지막 행 아래에 두는 빈칸(px). 오른쪽 카드의 아래 끝(`pt-[3px]` · `pb-3`)과 같다 */
+const SELECTED_COLUMN_TAIL_PX = 15
+
 /**
  * 후보 행을 격자에 못 넣는 상태에 그리는 것. 배너 · 대기 · 실패 셋이다.
  *
@@ -103,24 +111,21 @@ function CandidateNotice({
   manage: CharacterManageController
   place: RosterErrorPlace
 }): React.JSX.Element | null {
-  // 보여줄 후보 풀이 있으면 실패해도 지우지 않는다. 캐시 stub 이 네트워크보다
+  // 보이는 후보가 있으면 실패해도 지우지 않는다. 캐시 stub 이 네트워크보다
   // 먼저 오므로 예열이 끝난 정상 경로에서는 이쪽이 기본 분기다.
-  if (manage.selectableCount > 0) {
-    if (manage.rosterError !== null) {
-      const stale = formatStaleRosterError(manage.rosterError, place)
-      if (stale === null) return null
-      return (
-        <StaleBanner
-          message={stale.message}
-          action={
-            stale.action === undefined
-              ? undefined
-              : { label: stale.action.label, onClick: manage.retryRoster }
-          }
-        />
-      )
-    }
-    return manage.candidates.length > 0 ? null : <Notice>표시할 캐릭터가 없어요</Notice>
+  if (manage.candidates.length > 0) {
+    const stale = manage.rosterError === null ? null : formatStaleRosterError(manage.rosterError, place)
+    if (stale === null) return null
+    return (
+      <StaleBanner
+        message={stale.message}
+        action={
+          stale.action === undefined
+            ? undefined
+            : { label: stale.action.label, onClick: manage.retryRoster }
+        }
+      />
+    )
   }
 
   if (manage.isRosterLoading) {
@@ -142,6 +147,9 @@ function CandidateNotice({
     )
   }
 
+  // 받아 둔 후보를 모두 골랐다. 조회가 끝나기 전이나 실패한 때 이 말을 하면 새로 만든 캐릭터가 없는 것으로 읽힌다.
+  if (manage.selectableCount > 0) return <Notice>표시할 캐릭터가 없어요</Notice>
+
   //  둘째 줄. 출구는 **드롭다운이 그대로 위에 있는 것**이라 액션을 두지 않는다.
   return <Notice>이 메이플 ID 의 캐릭터는 모두 조회할 수 없어요</Notice>
 }
@@ -153,6 +161,8 @@ export function CharacterManageBody({
   revealsAccountSelect = false,
   onBackToSignIn,
 }: CharacterManageBodyProps): React.JSX.Element {
+  const isTablet = isTabletLayout(useScreenLayout())
+  const maintenance = useNexonMaintenanceStore((state) => state.active)
   const headerHeight = useSharedValue(0)
   const separatorTop = useSharedValue<number | null>(null)
   const bodyRef = useRevealAccountSelect({
@@ -201,72 +211,128 @@ export function CharacterManageBody({
     )
   }
 
+  const selectedHeader = (
+    <View
+      testID="character-manage-selected"
+      onLayout={(event) => {
+        headerHeight.set(event.nativeEvent.layout.height)
+      }}
+    >
+      <View className="flex-row items-center justify-between px-4 pb-[5px] pt-3">
+        <SectionLabel>선택된 캐릭터</SectionLabel>
+        <Text className="text-xs font-bold text-primary-ink">{manage.selectedOcids.length}개</Text>
+      </View>
+      {/* 조회 불가 캐릭터는 점검이 끝나도 얼굴이 채워지지 않아 세지 않는다. 카드 바탕이 이 상자의 높이로 서므로 상자 안에 둔다. */}
+      {maintenance && manage.selectedViews.some((view) => view.imageUrl === null && !view.unavailable) && (
+        <View className="px-4 pb-1">
+          <Text className="text-xs text-text-muted">{MAINTENANCE_CHARACTER_TEXT}</Text>
+        </View>
+      )}
+    </View>
+  )
+
+  const candidateHeader = (
+    <View className="gap-1.5 px-3 pb-[3px] pt-3">
+      {manage.isAccountsLoading && manage.accounts.length === 0 ? (
+        <Waiting label="메이플 ID 를 불러오고 있어요" />
+      ) : manage.accounts.length === 0 ? (
+        // 계정 목록 자체가 실패했다. 드롭다운도 후보도 세울 수 없어 이 자리 하나로 답한다.
+        <AccountsError manage={manage} place={place} />
+      ) : (
+        <View className="gap-2">
+          {manage.selectedAccountId !== null && (
+            <AccountSelect
+              accounts={manage.accounts}
+              groupOf={manage.accountGroups}
+              selectedAccountId={manage.selectedAccountId}
+              portraitByAccountId={manage.portraitByAccountId}
+              inactiveMapleIds={manage.inactiveMapleIds}
+              onSelect={manage.selectAccount}
+            />
+          )}
+          {/* 라벨 오른쪽의 `{n}개 중 {m}개 표시` 는 두지 않는다. 그 줄이 답하던 질문(왜 12개가
+              아니라 7개인가)은 이 화면에서 물을 수 없는 질문이다. */}
+          <View className="px-1 pt-1.5">
+            <SectionLabel>캐릭터 추가</SectionLabel>
+          </View>
+        </View>
+      )}
+    </View>
+  )
+
+  /** 후보 카드의 아래 끝. 후보 행이 없을 때만 그 안에 무언가 그린다. */
+  const candidateNotice = (
+    <View testID="character-manage-candidates" className="px-3 pb-3 pt-[3px]">
+      <CandidateNotice manage={manage} place={place} />
+    </View>
+  )
+
+  const gridProps = {
+    representativeOcid: manage.representativeOcid,
+    scrollableRef,
+    onOrderChange: manage.replaceSelection,
+    onAdd: manage.addCharacter,
+    onRemove: manage.removeCharacter,
+    onSelectRepresentative: manage.setRepresentative,
+  }
+
+  if (isTablet) {
+    return (
+      <View testID="character-manage-body" className="flex-row items-start gap-3">
+        {/* 끌리는 행이 오른쪽 카드에 가려지지 않게 왼쪽 열이 위에 선다. */}
+        <View
+          testID="character-manage-selected-column"
+          className="min-w-0 flex-1 rounded-[14px] bg-surface"
+          style={{ zIndex: 1 }}
+        >
+          {selectedHeader}
+          <CharacterLayerGrid
+            {...gridProps}
+            views={manage.selectedViews}
+            candidates={[]}
+            clipsRows
+            separator={<View style={{ height: SELECTED_COLUMN_TAIL_PX }} />}
+          />
+        </View>
+        <View testID="character-manage-candidates-column" className="min-w-0 flex-1 rounded-[14px] bg-surface">
+          <CharacterLayerGrid
+            {...gridProps}
+            views={[]}
+            candidates={manage.candidates}
+            clipsRows
+            separator={candidateHeader}
+          />
+          {candidateNotice}
+        </View>
+      </View>
+    )
+  }
+
   return (
     <View ref={bodyRef} testID="character-manage-body">
       <CardBackdrop headerHeight={headerHeight} separatorTop={separatorTop} />
 
       {/* 위 카드의 머리글. 격자 밖 위에 남는다. 안에 넣으면 첫 칸이 고정 항목이 되어 맨 위로 옮기려는 카드가
           설 자리를 잃는다. */}
-      <View
-        testID="character-manage-selected"
-        className="flex-row items-center justify-between px-4 pb-[5px] pt-3"
-        onLayout={(event) => {
-          headerHeight.set(event.nativeEvent.layout.height)
-        }}
-      >
-        <SectionLabel>선택된 캐릭터</SectionLabel>
-        <Text className="text-xs font-bold text-primary-ink">{manage.selectedOcids.length}개</Text>
-      </View>
+      {selectedHeader}
 
       {/* 두 층이 한 격자다. 층을 넘는 것이 재배열이라 그 움직임을 라이브러리가 잇는다. */}
       <CharacterLayerGrid
+        {...gridProps}
         views={manage.selectedViews}
         candidates={manage.candidates}
-        representativeOcid={manage.representativeOcid}
-        scrollableRef={scrollableRef}
         separatorTop={separatorTop}
-        onOrderChange={manage.replaceSelection}
-        onAdd={manage.addCharacter}
-        onRemove={manage.removeCharacter}
-        onSelectRepresentative={manage.setRepresentative}
         separator={
           <View testID="character-manage-divider">
             {/* 위 카드의 꼬리와 두 카드 사이 여백. 선을 긋지 않고 카드 둘로 층을 가른다. 높이는 카드 바탕과 같은 값이다. */}
             <View style={{ height: UPPER_CARD_TAIL + CARD_GAP }} />
-            <View className="gap-1.5 px-3 pb-[3px] pt-3">
-              {manage.isAccountsLoading && manage.accounts.length === 0 ? (
-                <Waiting label="메이플 ID 를 불러오고 있어요" />
-              ) : manage.accounts.length === 0 ? (
-                // 계정 목록 자체가 실패했다. 드롭다운도 후보도 세울 수 없어 이 자리 하나로 답한다.
-                <AccountsError manage={manage} place={place} />
-              ) : (
-                <View className="gap-2">
-                  {manage.selectedAccountId !== null && (
-                    <AccountSelect
-                      accounts={manage.accounts}
-                      groupOf={manage.accountGroups}
-                      selectedAccountId={manage.selectedAccountId}
-                      portraitByAccountId={manage.portraitByAccountId}
-                      inactiveMapleIds={manage.inactiveMapleIds}
-                      onSelect={manage.selectAccount}
-                    />
-                  )}
-                  {/* 라벨 오른쪽의 `{n}개 중 {m}개 표시` 는 두지 않는다. 그 줄이 답하던 질문(왜 12개가
-                      아니라 7개인가)은 이 화면에서 물을 수 없는 질문이다. */}
-                  <View className="px-1 pt-1.5">
-                    <SectionLabel>캐릭터 추가</SectionLabel>
-                  </View>
-                </View>
-              )}
-            </View>
+            {candidateHeader}
           </View>
         }
       />
 
-      {/* 아래 카드의 아래 끝. 후보 행이 없을 때만 그 안에 무언가 그린다. */}
-      <View testID="character-manage-candidates" className="px-3 pb-3 pt-[3px]">
-        <CandidateNotice manage={manage} place={place} />
-      </View>
+      {/* 아래 카드의 아래 끝 */}
+      {candidateNotice}
     </View>
   )
 }

@@ -1,5 +1,5 @@
 /**
- * 테마 페이지의 분류별 카드 목록. 분류마다 제목과 카드 하나, 카드 안은 2열 `card-inset` 칸이다.
+ * 테마 페이지의 분류별 카드 목록. 분류마다 제목과 카드 하나, 카드 안은 2열 `card-inset` 칸이다. 넓은 폭만 3열이다.
  *
  * **테마 이름을 손으로 적지 않는다**. 목록·카테고리·모드가 전부
  * `job-themes.json` 에서 파생된 레지스트리에서 온다. 테마 하나를 더하는 일이 JSON 한 블록으로
@@ -7,6 +7,7 @@
  */
 import { Pressable, View } from 'react-native'
 
+import { useScreenLayout } from '../../lib/screen-layout'
 import { THEME_NAMES, getThemeDefinition, groupThemesByCategory } from '../../lib/theme/theme-registry'
 import { resolveCardInset } from '../../theme/theme-vars'
 import type { ThemeMode, ThemeName } from '../../types/theme'
@@ -23,6 +24,7 @@ export interface ThemeSelectorProps {
 }
 
 export function ThemeSelector(props: ThemeSelectorProps): React.JSX.Element {
+  const widthClass = useScreenLayout().kind === 'wide' ? 'w-1/3' : 'w-1/2'
   const visible = THEME_NAMES.filter((name) => props.mode === null || getThemeDefinition(name).mode === props.mode)
 
   return (
@@ -38,7 +40,13 @@ export function ThemeSelector(props: ThemeSelectorProps): React.JSX.Element {
           <Card className={SETTINGS_CARD_CLASS}>
             <View className="-m-0.5 flex-row flex-wrap">
               {group.themes.map((name) => (
-                <ThemeTile key={name} name={name} isSelected={props.theme === name} onSelect={props.onSelect} />
+                <ThemeTile
+                  key={name}
+                  name={name}
+                  widthClass={widthClass}
+                  isSelected={props.theme === name}
+                  onSelect={props.onSelect}
+                />
               ))}
             </View>
           </Card>
@@ -50,6 +58,8 @@ export function ThemeSelector(props: ThemeSelectorProps): React.JSX.Element {
 
 interface ThemeTileProps {
   name: ThemeName
+  /** 한 줄에 몇 칸인지를 정하는 셀의 폭. 퍼센트 하나뿐이라 NativeWind 가 그대로 내보낸다 */
+  widthClass: 'w-1/2' | 'w-1/3'
   isSelected: boolean
   onSelect: (theme: ThemeName) => void
 }
@@ -68,8 +78,7 @@ function ThemeTile(props: ThemeTileProps): React.JSX.Element {
   const ModeIcon = tokens.mode === 'dark' ? MoonIcon : SunIcon
 
   return (
-    // 셀. **한 줄에 둘**을 만드는 자리다. `w-1/2` 는 퍼센트 하나뿐이라 NativeWind 가 그대로 내보낸다.
-    <View className="w-1/2 p-0.5">
+    <View className={`${props.widthClass} p-0.5`}>
       <Pressable
         role="button"
         aria-label={props.name}

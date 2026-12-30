@@ -1,7 +1,7 @@
 'use client'
 
 import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick-adds'
-import { useBossIncomeTransferForm } from '@maple-routine/core/features/cashbook/boss-income-transfer-form'
+import { useBossIncomeTransferForm, type LoadWeekCrystal } from '@maple-routine/core/features/cashbook/boss-income-transfer-form'
 import type { SpendDraft, SpendSheetState } from '@maple-routine/core/features/cashbook/records'
 import { useSpendSubmit } from '@maple-routine/core/features/cashbook/use-spend-submit'
 import type { LastBossIncomeTransfers } from '@maple-routine/core/storage/last-boss-income-transfers'
@@ -11,13 +11,13 @@ import { useRef } from 'react'
 import { AmountFigure } from '../molecules/AmountFigure'
 import {
   AmountInput,
+  CharacterSelectRow,
   CheckLine,
   FeeFieldRow,
   FieldCard,
   INPUT_ROW_CLASS,
   RowLabel,
   SaveFooter,
-  SelectRow,
   characterSelectOptions,
   focusRowInput,
   type CashbookCharacter,
@@ -38,7 +38,7 @@ export function BossIncomeTransferForm(props: {
   /** 보내는 캐릭터마다 마지막 수입 이전 */
   readonly lastBossIncomeTransfers: LastBossIncomeTransfers
   /** 한 캐릭터의 그 주 결정석 몫 조회. 렌더마다 새 함수를 넘기면 체크가 켜진 동안 조회가 렌더마다 다시 돈다 */
-  readonly loadWeekCrystalMeso?: (ocid: string, dateKey: string) => Promise<number>
+  readonly loadWeekCrystalMeso?: LoadWeekCrystal
   readonly onSave: (draft: SpendDraft, sheet?: SpendSheetState) => void | Promise<void>
   readonly onDelete?: () => void | Promise<void>
   readonly onClose: () => void
@@ -49,23 +49,23 @@ export function BossIncomeTransferForm(props: {
     lastBossIncomeTransfers: props.lastBossIncomeTransfers,
     loadWeekCrystalMeso: props.loadWeekCrystalMeso,
   })
-  const { saving, submit, remove } = useSpendSubmit(props)
+  const { saving, removing, submit, remove } = useSpendSubmit(props)
   const amountRow = useRef<HTMLDivElement>(null)
 
   return (
     <>
       <div className="min-h-0 flex-1 overflow-y-auto px-[22px]">
         <FieldCard>
-          <SelectRow
+          <CharacterSelectRow
             label="보내는 캐릭터"
-            placeholder="캐릭터 선택"
+            optionCount={props.characters.length}
             options={characterSelectOptions(props.characters)}
             selected={form.sender}
             onSelect={form.selectSender}
           />
-          <SelectRow
+          <CharacterSelectRow
             label="받는 캐릭터"
-            placeholder="캐릭터 선택"
+            optionCount={props.characters.length}
             options={characterSelectOptions(form.receivers)}
             selected={form.receiver}
             onSelect={form.setReceiver}
@@ -93,6 +93,7 @@ export function BossIncomeTransferForm(props: {
         editing={props.editing !== undefined}
         canSave={form.canSave}
         saving={saving}
+        removing={removing}
         onSave={() => {
           // 체크는 기록에 저장하지 않는 창의 상태라 기억에 적도록 따로 넘긴다.
           if (form.draft !== null) void submit(form.draft, form.sheet)

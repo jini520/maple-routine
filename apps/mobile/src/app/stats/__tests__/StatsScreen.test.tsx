@@ -1,6 +1,6 @@
 import { Profiler, useState } from 'react'
-import { Pressable } from 'react-native'
-import { act, fireEvent } from '@testing-library/react-native'
+import { Dimensions, Pressable } from 'react-native'
+import { act, fireEvent, waitFor, within } from '@testing-library/react-native'
 
 jest.mock('@maple-routine/core/features/stats/load', () => ({
   loadStatsImages: jest.fn().mockResolvedValue(new Map()),
@@ -38,6 +38,8 @@ jest.mock('../StatsSkeleton', () => {
 
 const mockReload = jest.fn()
 const mockRequestDateRange = jest.fn()
+const mockRequestRecords = jest.fn()
+let mockFailedRecords: string | null = null
 let mockCollecting = false
 let mockStatus: 'idle' | 'filling' | 'ready' = 'ready'
 jest.mock('@maple-routine/core/features/ledger/useLedgerData', () => ({
@@ -46,13 +48,16 @@ jest.mock('@maple-routine/core/features/ledger/useLedgerData', () => ({
     collecting: mockCollecting,
     reload: mockReload,
     requestDateRange: mockRequestDateRange,
+    requestRecords: mockRequestRecords,
+    failedRecords: mockFailedRecords,
   }),
 }))
 
-import { renderOverlay } from '../../../components/__tests__/render-atom'
+import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
 import { useSettlementBanner } from '@maple-routine/core/features/settlement/query'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { apiWindowRange, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
+import { useRecordScopeStore } from '@maple-routine/core/features/server-sync/scope'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { StatsScreen } from '../StatsScreen'
 
@@ -98,6 +103,9 @@ beforeEach(() => {
   jest.useFakeTimers({ now: 지금 })
   mockReload.mockReset().mockResolvedValue(undefined)
   mockRequestDateRange.mockReset()
+  mockRequestRecords.mockReset()
+  mockFailedRecords = null
+  useRecordScopeStore.setState({ scope: null })
   mockCollecting = false
   mockStatus = 'ready'
   useLedgerDays.mockReset().mockReturnValue({ days: 기록, isFetching: false })
@@ -115,6 +123,34 @@ async function 그리기(): Promise<Awaited<ReturnType<typeof renderOverlay>>> {
   })
   return view
 }
+
+// 새로 로그인한 기기는 보는 기간의 기록을 서버에서 받은 뒤에 그린다.
+describe('받지 않은 기간', () => {
+  beforeEach(() => {
+    useRecordScopeStore.setState({ scope: { from: '2026-09-24', weeks: [], whole: [] } })
+  })
+
+  it('받는 동안에는 값을 그리지 않는다', async () => {
+    const view = await 그리기()
+
+    expect(view.queryByTestId('stats-net')).toBeNull()
+    expect(mockRequestRecords).toHaveBeenCalledWith(expect.objectContaining({ whole: ['cashbook'] }))
+  })
+
+  it('받지 못하면 실패를 말하고, 다시 시도하면 다시 받는다', async () => {
+    await 그리기()
+    mockFailedRecords = JSON.stringify(mockRequestRecords.mock.lastCall?.[0])
+    mockRequestRecords.mockClear()
+
+    const view = await 그리기()
+    await act(async () => {
+      fireEvent.press(view.getByText('다시 시도'))
+    })
+
+    expect(view.getByText('이 기간을 불러오지 못했습니다')).toBeTruthy()
+    expect(mockRequestRecords).toHaveBeenCalledTimes(1)
+  })
+})
 
 describe('StatsScreen', () => {
   it('순수익 카드는 그 기간의 수입 − 지출이다', async () => {
@@ -212,6 +248,29 @@ describe('StatsScreen', () => {
 
       expect(view.getByTestId('stats-period-label').props.children).toBe('지난 주')
       expect(view.getByLabelText('이전 주').props.accessibilityState?.disabled).toBe(true)
+    })
+
+    // 먼저 바꾸면 서버가 받지 않았을 때 카드는 새 날짜부터 더하는데 다음에 열면 옛 날짜로 돌아간다.
+    it('누적 시작 날짜는 서버가 받은 뒤에 바뀌고, 받지 않으면 그대로다', async () => {
+      const { saveCumulativeStart } = jest.requireMock('@maple-routine/core/features/stats/load') as { saveCumulativeStart: jest.Mock }
+      const view = await 그리기()
+      const 고르기 = async (dateKey: string): Promise<void> => {
+        await fireEvent.press(view.getByTestId('stats-cumulative-start'))
+        const calendar = within(view.getByTestId('calendar-popover'))
+        await fireEvent.press(calendar.getByLabelText(dateKey))
+        await fireEvent.press(calendar.getByRole('button', { name: '확인' }))
+      }
+      const 처음 = view.getByTestId('stats-cumulative-start').props.children as string
+
+      saveCumulativeStart.mockRejectedValueOnce(new Error('서버가 받지 않음'))
+      await 고르기('2026-09-22')
+
+      await waitFor(() => expect(saveCumulativeStart).toHaveBeenCalledWith('2026-09-22'))
+      expect(view.getByTestId('stats-cumulative-start').props.children).toBe(처음)
+
+      await fireEvent.press(within(view.getByTestId('calendar-popover')).getByRole('button', { name: '확인' }))
+
+      await waitFor(() => expect(view.getByTestId('stats-cumulative-start')).toHaveTextContent('9월 22일 (화)'))
     })
 
     it('기억한 누적 시작 날짜가 시작 주 목요일보다 이르면 그 목요일부터 보인다', async () => {
@@ -345,5 +404,86 @@ describe('결산 안내 줄', () => {
 
     expect(view.getByTestId('stats-settlement-banner')).toBeTruthy()
     expect(view.getByText('오늘 잡은 보스 수입은 결산이 끝난 뒤 반영됩니다.')).toBeTruthy()
+  })
+})
+
+describe('StatsScreen 태블릿', () => {
+  const 폰 = Dimensions.get('window')
+
+  // `Dimensions.set` 은 다음 테스트까지 남아 폰 크기로 되돌린다.
+  afterEach(async () => {
+    jest.restoreAllMocks()
+    await act(async () => {
+      Dimensions.set({ window: 폰 })
+    })
+  })
+
+  function 창(width: number, height: number): void {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height, scale: 2, fontScale: 1 })
+  }
+
+  /** 그려진 채로 화면을 돌린다. 훅은 알림을 받은 뒤 `Dimensions.get` 도 다시 읽는다 */
+  async function 돌리기(width: number, height: number): Promise<void> {
+    창(width, height)
+    await act(async () => {
+      Dimensions.set({ window: { ...폰, width, height } })
+    })
+  }
+
+  const 카드들 = /^stats-(summary|trend|characters|category-income|category-expense|hunt|bosses|cumulative)$/
+
+  it.each([
+    ['세로', 820, 1180, ['summary', 'trend', 'characters', 'category-income', 'category-expense', 'bosses', 'hunt', 'cumulative']],
+    ['가로', 1180, 820, ['summary', 'trend', 'characters', 'category-income', 'bosses', 'category-expense', 'hunt', 'cumulative']],
+  ])('%s의 카드 차례', async (_, width, height, order) => {
+    창(width, height)
+    const view = await 그리기()
+
+    expect(view.getAllByTestId(카드들).map((card) => card.props.testID)).toEqual(order.map((id) => `stats-${id}`))
+    expect(flattenStyle(view.getByTestId('stats-content').props.style).flexWrap).toBe('wrap')
+  })
+
+  // 값이 들어올 때 카드가 다른 자리로 옮겨 가면 안 된다.
+  it.each([
+    ['세로', 820, 1180],
+    ['가로', 1180, 820],
+  ])('%s의 스켈레톤은 내용 카드와 같은 차례와 폭으로 선다', async (_, width, height) => {
+    창(width, height)
+    const content = await 그리기()
+    const 자리 = (view: typeof content, testID: RegExp) =>
+      view.getAllByTestId(testID).map((card) => [card.props.testID.replace(/^stats-(card|skeleton)-/, ''), flattenStyle(card.props.style).width])
+    const loaded = 자리(content, /^stats-card-/)
+
+    useLedgerDays.mockReturnValue({ days: null, isFetching: true })
+    const loading = await 그리기()
+    expect(자리(loading, /^stats-skeleton-/)).toEqual(loaded)
+  })
+
+  it('화면을 돌려도 고른 막대와 보스별 보기가 남는다', async () => {
+    창(820, 1180)
+    const view = await 그리기()
+    await act(async () => {
+      fireEvent.press(within(view.getByTestId('stats-trend')).getAllByLabelText(/ 보기$/)[7])
+    })
+    await act(async () => {
+      fireEvent.press(within(view.getByTestId('stats-bosses-head')).getByLabelText('보스별'))
+    })
+    const title = view.getByTestId('stats-trend-bubble-title').props.children
+
+    await 돌리기(1180, 820)
+
+    expect(view.getByTestId('stats-trend-bubble-title').props.children).toBe(title)
+    expect(within(view.getByTestId('stats-bosses-head')).getByLabelText('보스별').props.accessibilityState?.selected).toBe(true)
+  })
+
+  it('기간을 받지 못하면 기간 줄 아래에 한 줄을 다 쓰는 실패 안내가 선다', async () => {
+    창(820, 1180)
+    useRecordScopeStore.setState({ scope: { from: '2026-09-24', weeks: [], whole: [] } })
+    await 그리기()
+    mockFailedRecords = JSON.stringify(mockRequestRecords.mock.lastCall?.[0])
+    const view = await 그리기()
+
+    expect(view.getByText('이 기간을 불러오지 못했습니다')).toBeTruthy()
+    expect(flattenStyle(view.getByTestId('stats-failed').props.style).width).toBe(772)
   })
 })

@@ -1,5 +1,6 @@
 // 파티 시간 정하기 화면과 그 화면을 여는 버튼.
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { Dimensions } from 'react-native'
 
 import type { Party } from '@maple-routine/core/types/party'
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
@@ -29,7 +30,7 @@ jest.mock('@maple-routine/core/features/boss-scheduler/use-boss-schedule', () =>
 const mockSheet = jest.fn<null, [unknown]>(() => null)
 jest.mock('../AppointmentSheet', () => ({ AppointmentSheet: (props: unknown) => mockSheet(props) }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: jest.fn() }))
-let mockParams: { weekStart: string } | undefined
+let mockParams: { weekStart: string; partyId?: string } | undefined
 jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   useRoute: () => ({ name: 'PartyTime', params: mockParams }),
@@ -147,6 +148,25 @@ describe('파티 시간 정하기 화면', () => {
     )
   })
 
+  // today 위젯의 파티 줄이 넘긴다. 시트를 닫으면 이 화면에 남아 다른 파티를 이어서 정한다.
+  it('파티를 들고 열리면 그 파티의 시트를 바로 띄우고, 닫으면 화면에 남는다', async () => {
+    mockParams = { weekStart: WEEK, partyId: 'b' }
+    const view = await renderOverlay(<PartyTimeScreen />)
+
+    expect(mockSheet).toHaveBeenLastCalledWith(
+      expect.objectContaining({ party: expect.objectContaining({ party: B, weekStart: WEEK, occurrence: null }) }),
+    )
+    const { onClose } = mockSheet.mock.lastCall![0] as { onClose: () => void }
+    mockSheet.mockClear()
+    await act(async () => {
+      onClose()
+    })
+
+    expect(mockSheet).not.toHaveBeenCalled()
+    expect(view.getAllByTestId('party-time-row')).toHaveLength(2)
+    expect(goBack).not.toHaveBeenCalled()
+  })
+
   // 화면을 여는 버튼도 파티가 있을 때만 선다.
   it('마지막 파티가 사라지면 파티 스케줄로 돌아간다', async () => {
     const view = await renderOverlay(<PartyTimeScreen />)
@@ -158,5 +178,20 @@ describe('파티 시간 정하기 화면', () => {
     })
 
     expect(goBack).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('파티 시간 정하기 화면: 태블릿', () => {
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
+  it('파티 줄은 두 열이고 읽는 차례는 폰과 같다', async () => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 820, height: 1180, scale: 2, fontScale: 1 })
+    const view = await renderOverlay(<PartyTimeScreen />)
+
+    const rows = within(view.getByTestId('party-time-columns-row')).getAllByTestId('party-time-row')
+    expect(rows).toHaveLength(2)
+    expect(within(rows[0]!).getByText('시간 정하기')).toBeTruthy()
   })
 })

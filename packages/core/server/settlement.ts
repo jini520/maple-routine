@@ -9,6 +9,7 @@
  */
 import type { Settlement } from '../types/settlement'
 import { API_BASE_URL } from './base-url'
+import { whenAdmitted } from './admission'
 
 /**
  * 얼마나 기다리나. 공지 조회(8초)보다 짧다.
@@ -33,6 +34,7 @@ function toSettlement(value: unknown): Settlement | null {
 
 /** 못 받았거나 계약을 어겼으면 `null`. */
 export async function fetchSettlement(): Promise<Settlement | null> {
+  await whenAdmitted()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
 

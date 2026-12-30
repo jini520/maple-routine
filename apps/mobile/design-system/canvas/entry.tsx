@@ -35,12 +35,13 @@ import { DeviceConversionFailed } from '../screens/device-conversion/DeviceConve
 import { GameDataLock } from '../screens/game-data/GameDataLock'
 import { MvpGradeConfirmScreen, MvpGradePickScreen, type MvpGradeOnboardingScene } from '../screens/mvp-grade/MvpGradeOnboarding'
 import { ServerMaintenanceLock } from '../screens/server-maintenance/ServerMaintenanceLock'
+import { WaitingRoomLock } from '../screens/server-waiting-room/WaitingRoomLock'
 import { FirstSyncGuide, type FirstSyncGuideScene } from '../screens/server-sync/FirstSyncGuide'
 import { FirstSyncLock } from '../screens/server-sync/FirstSyncLock'
 import { SignInPullLock, type SignInPullLockScene } from '../screens/server-sync/SignInPullLock'
 import { UpdatePromptModal } from '../screens/UpdatePromptModal'
 import { StackScreen } from './frame'
-import type { CanvasPage, PartItem, Scene } from './layout'
+import type { CanvasPage, PartItem, Scene, TabletScene } from './layout'
 import { LEDGER_NOW, TODAY } from './ledger'
 
 function noop(): void {}
@@ -176,17 +177,11 @@ const FIRST_SYNC_WAITING: FirstSyncLockState = { ...FIRST_SYNC_PUSHING, retryAt:
 
 const FIRST_SYNC_FAILED: FirstSyncLockState = { ...FIRST_SYNC_PULLING, phase: 'failed' }
 
-const SIGN_IN_PULL_LOGIN: SignInPullLockScene = { phase: 'login', method: 'nexon', received: {}, total: null }
+const SIGN_IN_PULL_LOGIN: SignInPullLockScene = { phase: 'login', method: 'nexon' }
 
-/** 로그인 뒤 받기의 표마다 건수. 강화 기록 전체는 Figma 의 모두 1,312건에서 나머지 셋을 뺀 값이다 */
-const SIGN_IN_PULL_PULLING: SignInPullLockScene = {
-  phase: 'pulling',
-  method: 'nexon',
-  received: { trackedCharacters: 86, bossProfitEntries: 612, cashbookEntries: 214 },
-  total: { trackedCharacters: 86, bossProfitEntries: 612, cashbookEntries: 388, enhancementTotals: 226 },
-}
+const SIGN_IN_PULL_PULLING: SignInPullLockScene = { phase: 'pulling', method: 'nexon' }
 
-const SIGN_IN_PULL_FAILED: SignInPullLockScene = { ...SIGN_IN_PULL_LOGIN, phase: 'failed' }
+const SIGN_IN_PULL_FAILED: SignInPullLockScene = { phase: 'failed', method: 'nexon' }
 
 const GUIDE: FirstSyncGuideScene = { view: 'guide', checking: false, notYet: false }
 
@@ -262,6 +257,7 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('ApiKeyWarningModal', 382, () => <ApiKeyWarningModal onClose={noop} onNexonLogin={noop} onContinueWithApiKey={noop} />),
   layer('ApiKeySheet', 355, () => <ApiKeySheet isSubmitting={false} onSubmit={noop} onClose={noop} />),
   layer('ServerMaintenanceLock', 223, () => <ServerMaintenanceLock until={MAINTENANCE_UNTIL} />),
+  layer('WaitingRoomLock', 292, () => <WaitingRoomLock ahead={12} etaSeconds={20} />),
   layer('GameDataLock · 받기 전 확인', 358, () => <GameDataLock status={GAME_DATA_CONFIRM} />),
   layer('GameDataLock · 받는 중', 313, () => <GameDataLock status={GAME_DATA_DOWNLOADING} />),
   layer('GameDataLock · 받지 못함', 254, () => <GameDataLock status={GAME_DATA_FAILED} />),
@@ -280,8 +276,8 @@ const LAYER_ITEMS: readonly PartItem[] = [
   layer('FirstSyncLock · 올리는 중', 313, () => <FirstSyncLock state={FIRST_SYNC_PUSHING} />),
   layer('FirstSyncLock · 차례 기다림', 313, () => <FirstSyncLock state={FIRST_SYNC_WAITING} />),
   layer('FirstSyncLock · 못 함', 270, () => <FirstSyncLock state={FIRST_SYNC_FAILED} />),
-  layer('SignInPullLock · 로그인 확인 중', 445, () => <SignInPullLock scene={SIGN_IN_PULL_LOGIN} />),
-  layer('SignInPullLock · 받는 중', 445, () => <SignInPullLock scene={SIGN_IN_PULL_PULLING} />),
+  layer('SignInPullLock · 로그인 확인 중', 268, () => <SignInPullLock scene={SIGN_IN_PULL_LOGIN} />),
+  layer('SignInPullLock · 받는 중', 268, () => <SignInPullLock scene={SIGN_IN_PULL_PULLING} />),
   layer('SignInPullLock · 받지 못함', 270, () => <SignInPullLock scene={SIGN_IN_PULL_FAILED} />),
   layer('FirstSyncGuide · 기본', 402, () => <FirstSyncGuide scene={GUIDE} />),
   layer('FirstSyncGuide · 아직 없음', 472, () => <FirstSyncGuide scene={GUIDE_NOT_YET} />),
@@ -294,6 +290,17 @@ export const MODAL_ITEMS: readonly PartItem[] = LAYER_ITEMS
 const ALL_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일', '레테', '렌', '엔젤릭버스터', '검은마법사']
 /** 상태를 그리는 테마. 라이트 하나 · 다크 하나다 */
 const TWO_THEMES: readonly ThemeName[] = ['머쉬맘', '혼테일']
+
+/** 태블릿의 장면. `App/태블릿` 페이지가 이 페이지의 줄에 놓는다 */
+export const TABLET_SCENES: readonly TabletScene[] = [
+  { ...signIn('세로 로그인', {}), device: 'tablet-port' },
+  { ...scene('세로 캐릭터 설정', () => <CharacterSetupScreen scene={CHARACTER_SETUP} />), device: 'tablet-port' },
+  { ...scene('세로 MVP 등급 고르기', () => <MvpGradePickScreen scene={MVP_ONBOARDING} />), device: 'tablet-port' },
+  { ...scene('세로 기록 시작일', () => <DataStartDateScreen scene={DATA_START} />), device: 'tablet-port' },
+  { ...signIn('가로 로그인', {}), device: 'tablet-land' },
+  { ...scene('가로 캐릭터 설정', () => <CharacterSetupScreen scene={CHARACTER_SETUP} />), device: 'tablet-land' },
+  { ...scene('가로 MVP 등급 확인', () => <MvpGradeConfirmScreen scene={MVP_ONBOARDING} />), device: 'tablet-land' },
+]
 
 export const page: CanvasPage = {
   name: 'App/진입',
@@ -342,6 +349,8 @@ export const page: CanvasPage = {
             </WithDataStartCalendar>
           )),
           scene('서버 점검', () => <ServerMaintenanceLock until={MAINTENANCE_UNTIL} />),
+          scene('서버 대기실 · 앞에 12명', () => <WaitingRoomLock ahead={12} etaSeconds={20} />),
+          scene('서버 대기실 · 앞에 1,284명', () => <WaitingRoomLock ahead={1284} etaSeconds={214} />),
           scene('게임 데이터 · 받기 전 확인', () => <GameDataLock status={GAME_DATA_CONFIRM} />),
           scene('게임 데이터 · 받는 중', () => <GameDataLock status={GAME_DATA_DOWNLOADING} />),
           scene('게임 데이터 · 받지 못함', () => <GameDataLock status={GAME_DATA_FAILED} />),

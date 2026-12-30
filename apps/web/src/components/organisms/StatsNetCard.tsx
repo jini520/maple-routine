@@ -9,7 +9,7 @@ function netTone(meso: number): string {
 }
 
 /**
- * 통계 1줄의 순수익 카드. 앱 순수익 카드와 같은 값을 전체 폭에 놓는다. 왼쪽이 순수익, 오른쪽이 수입 · 지출이다.
+ * 통계의 순수익 카드. 앱 순수익 카드와 같은 값을 전체 폭에 놓는다. 왼쪽이 순수익, 오른쪽이 수입 · 지출이다.
  *
  * @example <StatsNetCard totals={totalsBetween(days, ranges.current)} />
  */
