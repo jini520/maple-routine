@@ -19,7 +19,6 @@ import {
   loadLastHunts,
   loadLastPointRate,
   loadTypedMesoRates,
-  loadTrackedCharacters,
   nextLastBossIncomeTransfers,
   nextLastEpicDungeonRewards,
   nextLastHunts,
@@ -32,6 +31,7 @@ import {
   type SpendDraft,
   type SpendSheetState,
 } from '@maple-routine/core/features/cashbook/records'
+import { useTrackedCharacters } from '@maple-routine/core/features/cashbook/use-tracked-characters'
 import { loadRememberedLevels } from '@maple-routine/core/features/cashbook/remembered-levels'
 import { useCashbookPeriod } from '@maple-routine/core/features/cashbook/use-cashbook-period'
 import { useMonthDays } from '@maple-routine/core/features/cashbook/use-month-days'
@@ -52,7 +52,6 @@ import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
 import type { TypedMesoRates } from '@maple-routine/core/storage/typed-meso-rates'
 import { useEffect, useRef, useState } from 'react'
 
-import type { CashbookCharacter } from '../../components/organisms/CashbookFields'
 import { CashbookModal, isWebIncomeKey, isWebSpendRecord, type CashbookEditing } from '../../components/organisms/CashbookModal'
 import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryModal'
 import { EnhancementCorrectionModal } from '../../components/organisms/EnhancementCorrectionModal'
@@ -127,7 +126,7 @@ function CashbookContent() {
   useBackClosesWindow(recordWindow !== null && canEnter, useFrame() === 'phone', () => setRecordWindow(null))
   const [priceDrop, setPriceDrop] = useState(() => (arrival?.kind === 'drop' ? arrival : null))
   /** 창의 캐릭터 고르개 · 메이플 ID 보기 · 메포 시세 기본값. 들어올 때 한 번 읽는다. 추적 목록이 창을 여는 사이에 바뀌지 않는다 */
-  const [characters, setCharacters] = useState<readonly CashbookCharacter[]>([])
+  const characters = useTrackedCharacters()
   const [accounts, setAccounts] = useState<readonly SheetAccount[]>([])
   const [lastPointRate, setLastPointRate] = useState<number | null>(null)
   /** 캐릭터별 마지막 사냥. 저장한 사냥이 다음 새 사냥의 기본값이라 저장할 때 다시 읽지 않고 저장과 같은 규칙으로 든다 */
@@ -152,7 +151,6 @@ function CashbookContent() {
   }, [])
 
   useEffect(() => {
-    void loadTrackedCharacters().then(setCharacters)
     void loadSheetAccounts().then(setAccounts, () => undefined)
     void loadLastPointRate().then(setLastPointRate)
     void loadLastHunts().then(setLastHunts)

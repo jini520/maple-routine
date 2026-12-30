@@ -30,7 +30,7 @@ function SettlementStrips({ page, detail }: { readonly page: StripPage; readonly
 
 /**
  * 결산 띠 · 넥슨 점검 띠의 배선. 로그인한 페이지의 본문에만 놓는다. 좁은 폭에서 본문 대신 여는 페이지(컨텐츠 관리 · 보스 관리)에는 놓지 않는다.
- * 결산 띠가 없는 페이지는 결산을 묻지 않는다
+ * 결산 띠가 없는 페이지에서는 이 배선이 결산을 묻지 않는다
  *
  * @example <StatusStripsHost page="cashbook" />
  */

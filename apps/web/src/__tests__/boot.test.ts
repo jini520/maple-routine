@@ -143,9 +143,9 @@ describe('web-shell 의 배선', () => {
     expect(inOrder(['await expireRestoredServerData()', 'markQueryCacheRestored()', 'onSuccess={handleRestored}'])).toBe(true)
   })
 
-  // 넥슨이 점검 중이면 회차가 이름과 레벨을 채워 주지 못한다. 복원이 끝났다고 알리기 전에 채워야 화면이 처음부터 아는 값을 그린다.
-  it('저장된 캐시를 올리면 비어 있는 캐릭터 정보를 기기 표로 채운 뒤에 복원이 끝났다고 알린다', () => {
-    expect(inOrder(['await seedTrackedBasics()', 'markQueryCacheRestored()', 'onSuccess={handleRestored}'])).toBe(true)
+  // 넥슨이 점검 중이면 회차가 이름과 레벨을 채워 주지 못한다. 기다리면 게임 데이터를 받지 못한 동안 MASPI 처럼 로그인 없이 보는 페이지도 값을 받지 못한다.
+  it('저장된 캐시를 올리면 비어 있는 캐릭터 정보를 기기 표로 채우되, 복원이 그것을 기다리지 않는다', () => {
+    expect(inOrder(['void seedTrackedBasics()', 'markQueryCacheRestored()', 'onSuccess={handleRestored}'])).toBe(true)
   })
 
   // 기록과 상관없는 페이지는 기록을 보이지 않는다. 그 페이지로 바로 열었으면 켤 때의 동기화를 미룬다.

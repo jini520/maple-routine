@@ -1,6 +1,6 @@
 'use client'
 
-import { loadTrackedCharacters } from '@maple-routine/core/features/cashbook/records'
+import { useTrackedCharacters } from '@maple-routine/core/features/cashbook/use-tracked-characters'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useTradeHistory } from '@maple-routine/core/features/trade-history/query'
@@ -9,7 +9,7 @@ import { tradeTargetOf } from '@maple-routine/core/features/trade-history/target
 import { formatFetchedAt } from '@maple-routine/core/lib/data-freshness'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import { FailedNotice } from '../../../components/molecules/NoticeRow'
 import type { SelectRowOption } from '../../../components/organisms/CashbookFields'
@@ -35,11 +35,7 @@ function TradeHistoryContent() {
   const [filter, setFilter] = useState<TradeFilter>(() => ({ ...defaultTradePeriod(todayDateKey), side: 'all', owner: null, query: '' }))
   const [opened, setOpened] = useState<TradeRow | null>(null)
   /** 캐릭터 칸의 월드 엠블럼을 찾을 캐릭터. 가계부 창과 같은 목록이다 */
-  const [characters, setCharacters] = useState<ReadonlyArray<{ readonly ocid: string; readonly worldKey: string | null }>>([])
-
-  useEffect(() => {
-    void loadTrackedCharacters().then(setCharacters, () => undefined)
-  }, [])
+  const characters = useTrackedCharacters()
 
   function update(patch: Partial<TradeFilter>): void {
     setFilter((current) => ({ ...current, ...patch }))

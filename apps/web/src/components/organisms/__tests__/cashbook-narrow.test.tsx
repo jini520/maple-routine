@@ -42,7 +42,6 @@ jest.mock('@maple-routine/core/features/cashbook/record-actions', () => ({
 }))
 jest.mock('@maple-routine/core/features/cashbook/records', () => ({
   ...jest.requireActual<object>('@maple-routine/core/features/cashbook/records'),
-  loadTrackedCharacters: async () => mockCharacters,
   loadLastPointRate: async () => null,
   loadLastHunts: async () => ({}),
   loadTypedMesoRates: async () => ({}),
@@ -50,6 +49,8 @@ jest.mock('@maple-routine/core/features/cashbook/records', () => ({
   loadLastEpicDungeonRewards: async () => ({}),
   loadHexaStorageChecks: async () => ({ useStorage: false, storageAsSpend: false }),
 }))
+
+jest.mock('@maple-routine/core/features/cashbook/use-tracked-characters', () => ({ useTrackedCharacters: () => mockCharacters }))
 
 const TODAY = getCurrentKstDateKey(new Date())
 const mockAmounts = { [TODAY]: { incomeMeso: 300_000_000, expenseMeso: 100_000_000 } }
