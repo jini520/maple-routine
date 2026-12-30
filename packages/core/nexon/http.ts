@@ -399,7 +399,8 @@ function streamTask(session: string, task: StreamTask): Promise<StreamLine[]> {
 /**
  * 점검 응답과 성공 응답을 받아 가는 쪽. **앱이 부팅 때 꽂는다**(`setFriendsStream` 과 같은 이유).
  *
- * 경로는 물음표 앞이다. 메이플스토리 API 점검은 경로마다 막히고 풀리는 것이 달라, 받는 쪽이 막혔던 경로를 기억한다.
+ * 경로는 물음표 앞이고, 날짜를 넣은 요청은 그 뒤에 `?date` 를 붙인다. 메이플스토리 API 점검은 경로마다 막히고 풀리는 것이 달라, 받는 쪽이
+ * 막혔던 경로를 기억한다.
  */
 export interface MaintenanceReporter {
   maintenance(scope: NexonMaintenanceScope, path: string): void
@@ -413,6 +414,12 @@ export function setMaintenanceReporter(reporter: MaintenanceReporter | null): vo
   maintenanceReporter = reporter
 }
 
+/** 날짜를 넣은 `character/basic` 은 점검 중에도 200 이다. 같은 경로로 알리면 그 성공이 점검이 끝난 것으로 읽힌다. */
+function reportedPathOf(path: string): string {
+  const isDated = new URLSearchParams(path.split('?')[1] ?? '').has('date')
+  return isDated ? `${bareOf(path)}?date` : bareOf(path)
+}
+
 /** 이 응답이 점검인가. 상태와 코드가 함께 맞아야 한다. 넥슨 문서의 짝이 그렇다. */
 function maintenanceScopeOf(status: number, code: string | null | undefined): NexonMaintenanceScope | null {
   if (status === 400 && code === 'OPENAPI00010') return 'game'
@@ -422,7 +429,7 @@ function maintenanceScopeOf(status: number, code: string | null | undefined): Ne
 
 /** 점검을 알리고 던질 에러를 만든다. 알림을 여기 두어야 직접 부른 것과 스트림이 빠짐없이 같이 알린다. */
 function maintenanceErrorOf(scope: NexonMaintenanceScope, path: string): NexonMaintenanceError {
-  maintenanceReporter?.maintenance(scope, bareOf(path))
+  maintenanceReporter?.maintenance(scope, reportedPathOf(path))
   return new NexonMaintenanceError(
     scope === 'game' ? '메이플스토리 API 점검 중입니다 (OPENAPI00010)' : '넥슨 Open API 점검 중입니다 (OPENAPI00011)',
     scope,
@@ -520,7 +527,7 @@ async function requestViaStream<T>(path: string, session: string): Promise<T> {
     }
     throw new NexonNetworkError('프렌즈 조회가 끝나기 전에 끊겼습니다')
   }
-  maintenanceReporter?.succeeded(bareOf(path))
+  maintenanceReporter?.succeeded(reportedPathOf(path))
   return mergePages(pages) as T
 }
 
@@ -604,7 +611,7 @@ async function requestOnce<T>(path: string, credential: NexonCredential, options
   } catch (error) {
     throw new NexonNetworkError('Nexon API 응답을 JSON으로 파싱하지 못했습니다', { cause: error })
   }
-  maintenanceReporter?.succeeded(bareOf(path))
+  maintenanceReporter?.succeeded(reportedPathOf(path))
   // 429 다시 시도 모달이 연달아 받은 429 를 셀 때, 그 사이에 이 키로 성공했으면 처음부터 센다.
   if (credential.type === 'key') recordKeySuccess(credential.value)
   return body

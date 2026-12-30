@@ -9,8 +9,8 @@ export const cards = {
     height: 150,
     render: () => (
       <div className="flex items-end gap-5">
-        <RepresentativeFigure name={ADELE.name} imageUrl={ADELE.imageUrl} unavailable={false} motion={DEFAULT_FIGURE_MOTION} />
-        <RepresentativeFigure name={KANG_EUNHO.name} imageUrl={KANG_EUNHO.imageUrl} unavailable motion={DEFAULT_FIGURE_MOTION} />
+        <RepresentativeFigure name={ADELE.name} imageUrl={ADELE.imageUrl} motion={DEFAULT_FIGURE_MOTION} />
+        <RepresentativeFigure name={KANG_EUNHO.name} imageUrl={null} motion={DEFAULT_FIGURE_MOTION} />
       </div>
     ),
   },

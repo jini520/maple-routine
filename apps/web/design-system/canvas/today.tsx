@@ -83,6 +83,7 @@ const EMPTY_TODAY: TodayViewModel = buildTodayViewModel({
   maspi: null,
   mapleIds: null,
   selectedSharedMapleId: null,
+  nexonMaintenance: false,
 })
 
 function quest(contentKey: string, done: boolean, score: number | null = null): ChecklistQuest {

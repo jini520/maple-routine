@@ -89,7 +89,7 @@
     "molecules/PickerCharacterSelect": "76232f8a36039e06",
     "molecules/ProgressMeter": "2cb07936c6aba236",
     "molecules/QuestIcon": "13d83144622dc7a8",
-    "molecules/RepresentativeFigure": "cceaacee55eaca34",
+    "molecules/RepresentativeFigure": "2d7d21377a940d73",
     "molecules/ScheduleTile": "e5dd2ec1609ad76a",
     "molecules/SearchField": "aaa74785b010262d",
     "molecules/Segment": "a0511aa8382cdc10",
@@ -147,7 +147,7 @@
     "organisms/EnhancementCorrectionModal": "8c9bb9f824281a22",
     "organisms/EtcForms": "5b71270a6e80ae9d",
     "organisms/FaqModal": "26cc02cd69dfc37e",
-    "organisms/FigureMotionModal": "da92ade0995e102f",
+    "organisms/FigureMotionModal": "341cf8128e003ae9",
     "organisms/GameDataFailedLock": "e3c7f9507e16dc7f",
     "organisms/HexaMatrixForm": "6a380a3e51fda4c3",
     "organisms/HuntFields": "5ffb9ad8359ebcc0",
@@ -193,7 +193,7 @@
     "organisms/ProfitSummaryBar": "114592e4ad8b1793",
     "organisms/ReleaseNotesModal": "ad86727ae00ae3ae",
     "organisms/RemainingScheduleWidget": "2664229d165377d8",
-    "organisms/RepresentativeWidget": "7c45c6a35351253d",
+    "organisms/RepresentativeWidget": "c5d1de12a74bde01",
     "organisms/ResetCountdownWidget": "447bf18c2508049c",
     "organisms/ScheduleCard": "e9a8b9d97b4eb99d",
     "organisms/ScheduleTimeline": "211121c8dab12cdc",
@@ -216,14 +216,14 @@
     "organisms/ThemeModal": "710522a186b0219f",
     "organisms/TimePopover": "30d478904b9d6b36",
     "organisms/ToastStack": "236a79a99ded9d76",
-    "organisms/TodayGreeting": "da1dbfd0c42f7971",
+    "organisms/TodayGreeting": "b26a4f4fed0fe34c",
     "organisms/TopPriceWidget": "00c904ebb75fb717",
     "organisms/TrackingModeModal": "1dc80e563c96f04e",
     "organisms/TradeDetailModal": "650e5f126fc5538b",
     "organisms/TradeFilterCard": "64f8d1b6966ce33c",
     "organisms/TradeRows": "e991834d3463c7d4",
     "organisms/TutorialListModal": "ada31b225d8affb1",
-    "organisms/TutorialScene": "042c7b3b4fa4e8f1",
+    "organisms/TutorialScene": "6acfb2835f429fc8",
     "organisms/UnpricedWidget": "24db4ebb54fa37b5",
     "organisms/WaitingRoomLock": "21f3b3929bb947fc",
     "organisms/WebFooter": "eaaeea79339938e4",
@@ -262,7 +262,7 @@
       "hash": "ffa8f5cf917f688e"
     },
     "Web/today": {
-      "hash": "19b86c230a56cad2"
+      "hash": "35af3a4f65b841b5"
     },
     "Web/파티 스케줄": {
       "hash": "da912a14eed8085a"
@@ -298,10 +298,10 @@
       "hash": "d6c112abfaf92d39"
     },
     "Web/튜토리얼": {
-      "hash": "1f1c5458b743119a"
+      "hash": "d7b1d8ad81d5cfd2"
     },
     "Web/Modal": {
-      "hash": "3169b4a4fc667646"
+      "hash": "e5f01698dcbeb9d3"
     }
   }
 }

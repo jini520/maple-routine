@@ -11,10 +11,10 @@ const mockOpenTab = jest.fn()
 jest.mock('../../../hooks/useOpenTab', () => ({ useOpenTab: () => mockOpenTab }))
 jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: () => ({ goBack: jest.fn() }) }))
 jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: jest.fn(() => null) }))
-jest.mock('@maple-routine/core/features/cashbook/records', () => ({
-  ...jest.requireActual('@maple-routine/core/features/cashbook/records'),
-  loadTrackedCharacters: jest.fn(async () => []),
-}))
+jest.mock('@maple-routine/core/features/cashbook/use-tracked-characters', () => {
+  const characters: readonly never[] = []
+  return { useTrackedCharacters: () => characters }
+})
 let mockData: unknown = null
 let mockFailed = false
 const mockRetry = jest.fn()

@@ -6,9 +6,10 @@
 import { act, fireEvent, within } from '@testing-library/react-native'
 
 import { useInputCardStore } from '@maple-routine/core/features/input-card/store'
+import { resetNexonMaintenanceForTest, useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 import { Text } from '../../../components/atoms'
 import { renderAtom, renderOverlay } from '../../../components/__tests__/render-atom'
-import { AmountInput, FieldRow, QuantityStepper, SelectRow, TextField } from '../sheet-fields'
+import { AmountInput, CharacterField, FieldRow, OwnerField, QuantityStepper, SelectRow, TextField } from '../sheet-fields'
 
 const 보기 = [
   { value: null, label: '선택 안함' },
@@ -60,6 +61,47 @@ describe('SelectRow', () => {
     })
 
     expect(onSelect).toHaveBeenCalledWith('ocid-1')
+  })
+})
+
+// 이름을 아는 추적 캐릭터만 칸에 선다. 점검 중인 새 기기에는 그런 캐릭터가 없을 수 있다.
+describe('캐릭터 칸의 자리표시자', () => {
+  const 문구 = 'API 점검이 끝나면 고를 수 있습니다'
+  const 루디 = { ocid: 'ocid-1', name: '루디', worldKey: null }
+
+  beforeEach(resetNexonMaintenanceForTest)
+
+  async function 자리표시자(characters: (typeof 루디)[], accounts: { accountId: string; label: string }[] = []): Promise<string[]> {
+    const props = { characters, selected: null, onSelect: jest.fn() }
+    const view = await renderOverlay(
+      <>
+        <CharacterField testID="character" {...props} />
+        <OwnerField testID="owner" accounts={accounts} {...props} />
+      </>,
+    )
+    return ['character-value', 'owner-value'].map((id) => String(view.getByTestId(id).props.children))
+  }
+
+  it('점검 중이고 고를 캐릭터가 하나도 없으면 점검이 끝나면 고를 수 있다고 말한다', async () => {
+    useNexonMaintenanceStore.setState({ active: true })
+
+    expect(await 자리표시자([])).toEqual([문구, 문구])
+  })
+
+  it('점검이 아니면 고를 캐릭터가 없어도 그대로다', async () => {
+    expect(await 자리표시자([])).toEqual(['캐릭터 선택', '캐릭터 선택'])
+  })
+
+  it('점검 중이어도 고를 캐릭터가 있으면 그대로다', async () => {
+    useNexonMaintenanceStore.setState({ active: true })
+
+    expect(await 자리표시자([루디])).toEqual(['캐릭터 선택', '캐릭터 선택'])
+  })
+
+  it('메이플 ID 를 고를 수 있는 칸은 메이플 ID 가 있으면 그대로다', async () => {
+    useNexonMaintenanceStore.setState({ active: true })
+
+    expect(await 자리표시자([], [{ accountId: 'account-a', label: '메이플 ID 1' }])).toEqual([문구, '캐릭터 선택'])
   })
 })
 

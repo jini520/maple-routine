@@ -86,7 +86,6 @@ import {
   loadHexaStorageChecks,
   loadHexaStorages,
   loadHexaOwnerOf,
-  loadTrackedCharacters,
   exchangeSpendViewOf,
   isManualRecord,
   recordMesoOf,
@@ -101,6 +100,7 @@ import {
   type SoldItem,
   type SpendSheetState,
 } from '@maple-routine/core/features/cashbook/records'
+import { useTrackedCharacters } from '@maple-routine/core/features/cashbook/use-tracked-characters'
 import { loadWeekCrystalMeso } from '@maple-routine/core/features/cashbook/week-crystal'
 import { mergeDayRows, mergedRowKeyOf, type DayRow, type MergedDayRow } from '@maple-routine/core/features/cashbook/merged-rows'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
@@ -822,14 +822,9 @@ export function CashbookScreen(): React.JSX.Element {
   /** 보내는 캐릭터별 마지막 수입 이전과 던전별 마지막 에픽던전 리워드. 새 지출 폼이 그 몫을 세운다. */
   const [lastBossIncomeTransfers, setLastBossIncomeTransfers] = useState<LastBossIncomeTransfers>({})
   const [lastEpicDungeonRewards, setLastEpicDungeonRewards] = useState<LastEpicDungeonRewards>({})
-  /**
-   * 시트의 캐릭터 고르개가 쓸 목록. 화면이 읽는다(시트는 `storage/` 를 모른다).
-   * 들어올 때 한 번이면 된다. 추적 목록이 시트를 여는 사이에 바뀌지 않는다.
-   */
-  const [characters, setCharacters] = useState<
-    Array<{ ocid: string; name: string; level: number | null; worldKey: string | null }>
-  >([])
-  /** 시트의 캐릭터 칸에 캐릭터 뒤로 서는 메이플 ID. 캐릭터 목록과 같이 들어올 때 한 번 읽는다. */
+  /** 시트의 캐릭터 고르개가 쓸 목록. 화면이 읽는다(시트는 `storage/` 를 모른다). */
+  const characters = useTrackedCharacters()
+  /** 시트의 캐릭터 칸에 캐릭터 뒤로 서는 메이플 ID. 들어올 때 한 번 읽는다. */
   const [accounts, setAccounts] = useState<readonly SheetAccount[]>([])
 
   // 파라미터는 받자마자 지운다. 탭 파라미터는 스택에 남아, 안 지우면 탭을 떠났다 돌아올 때 시트가 다시 열린다.
@@ -909,7 +904,6 @@ export function CashbookScreen(): React.JSX.Element {
     void loadHexaStorageChecks().then(setHexaStorageChecks)
     void loadLastBossIncomeTransfers().then(setLastBossIncomeTransfers)
     void loadLastEpicDungeonRewards().then(setLastEpicDungeonRewards)
-    void loadTrackedCharacters().then(setCharacters)
     void loadSheetAccounts().then(setAccounts, () => undefined)
   }, [])
 

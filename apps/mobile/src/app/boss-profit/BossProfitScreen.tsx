@@ -30,7 +30,7 @@ import { usePeriodLoadErrorToast } from '@maple-routine/core/features/boss-profi
 import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { refreshSchedules } from '@maple-routine/core/features/schedule-sync/schedule-query'
-import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
+import { useCharacterProfiles, useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
 import { useRecordSummaryPrefetch } from '@maple-routine/core/features/server-sync/record-summary'
 import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
 import { useMapleIdOwners } from '@maple-routine/core/features/maple-id/use-maple-id-owners'
@@ -65,6 +65,8 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
+import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useTopSafeAreaPx } from '../../lib/safe-area'
@@ -127,6 +129,8 @@ export function BossProfitScreen(): React.JSX.Element {
   useRecordSummaryPrefetch()
   // 추적 목록 · 회차의 실패 · 기간의 값 셋 다 쿼리 캐시에서 온다. 이 화면은 사본을 들지 않는다.
   const trackedOcids = useTrackedOcids()
+  const profiles = useCharacterProfiles()
+  const maintenance = useNexonMaintenanceStore((state) => state.active)
   const round = useBossProfitRound()
   const period = useBossProfitPeriod(tab, periodKey)
   const snapshot = period.snapshot
@@ -310,6 +314,8 @@ export function BossProfitScreen(): React.JSX.Element {
       groups={characterGroups}
       state={isPeriodLoading ? 'loading' : periodState === 'failed' ? 'failed' : 'loaded'}
       pendingAggregation={periodPendingAggregation}
+      // 이름을 모르는 캐릭터는 카드를 만들지 않는다. 한 명도 모르면 기록이 있어도 카드가 없다.
+      awaitsCharacterNames={maintenance && Object.keys(profiles).length === 0}
       isOnCurrentPeriod={isOnCurrentPeriod}
       // 이전 이동 가능 여부는 스토어가 매 기간 로드 시 계산해 둔 값으로 판단한다. 조회 불가능하고
       // 캐시 기록도 없는 기간에 착지하지 않도록 막는다.
@@ -340,6 +346,8 @@ export interface BossProfitViewProps {
   state: 'loading' | 'failed' | 'loaded'
   /** 아직 집계 안 된 날이 있나 */
   pendingAggregation: boolean
+  /** 넥슨이 점검 중이라 추적 캐릭터의 이름을 하나도 모르는가. 카드가 없을 때 처치한 보스가 없다는 말을 대신한다 */
+  awaitsCharacterNames?: boolean
   isOnCurrentPeriod: boolean
   canGoPrevious: boolean
   canGoNext: boolean
@@ -597,6 +605,8 @@ export function BossProfitView({ scrollRef, ...props }: BossProfitViewProps): Re
                   description="네트워크 상태를 확인해주세요"
                   action={{ label: '다시 시도', onClick: onRetryPeriod }}
                 />
+              ) : props.awaitsCharacterNames ? (
+                <EmptyState icon={ProfitIcon} title={MAINTENANCE_CHARACTER_TEXT} />
               ) : (
                 <EmptyState
                   icon={ProfitIcon}

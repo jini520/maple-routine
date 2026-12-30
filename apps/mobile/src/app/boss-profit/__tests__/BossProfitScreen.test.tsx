@@ -21,11 +21,12 @@ import {
   type BossProfitRow,
   type BossProfitStore,
   type BossProfitWeeklySubtotal } from '@maple-routine/core/features/boss-profit/store'
+import { resetNexonMaintenanceForTest, useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
-import { useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
+import { useCharacterProfiles, useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
 import { getAdjacentPeriodKey, getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
 import { bossesInSection, bossNameOf } from '@maple-routine/core/lib/boss/bosses'
 import { clearCountUpMemory } from '../../../hooks/useCountUp'
@@ -84,7 +85,10 @@ jest.mock('@maple-routine/core/features/boss-profit/store', () => ({
 // `period-query.spec` · `round-view` 가 본다.
 jest.mock('@maple-routine/core/features/boss-profit/period-query', () => ({ useBossProfitPeriod: jest.fn() }))
 jest.mock('@maple-routine/core/features/boss-profit/round-view', () => ({ useBossProfitRound: jest.fn() }))
-jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({ useTrackedOcids: jest.fn() }))
+jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({
+  useTrackedOcids: jest.fn(),
+  useCharacterProfiles: jest.fn(() => ({})),
+}))
 jest.mock('@maple-routine/core/features/server-sync/record-summary', () => ({ useRecordSummaryPrefetch: jest.fn() }))
 // 포커스 효과는 내비게이션 컨테이너가 있어야 돈다. 어느 열쇠를 거는지만 본다.
 jest.mock('../../../hooks/useRefetchStaleOnFocus', () => ({ useRefetchStaleOnFocus: jest.fn() }))
@@ -285,6 +289,8 @@ function renderScreen(): ReturnType<typeof render> {
 beforeEach(() => {
   jest.clearAllMocks()
   mockLedgerReload.mockResolvedValue(undefined)
+  resetNexonMaintenanceForTest()
+  jest.mocked(useCharacterProfiles).mockReturnValue({})
   // 카운트업의 '직전 표시값' 기억은 모듈 수준이라 언마운트를 건너 산다.
   // 테스트 하나가 곧 세션 하나다.
   clearCountUpMemory()
@@ -693,6 +699,24 @@ describe('당겨서 새로고침', () => {
 describe('기간 상태별 표현', () => {
   it('`confirmedEmpty` 는 확정된 빈 상태다. 조회 불가와 디자인을 공유하지 않는다', async () => {
     mockStore({ status: 'loaded', periodState: 'confirmedEmpty' })
+    const { getByText } = await renderScreen()
+
+    expect(getByText('아직 처치한 보스가 없습니다')).toBeTruthy()
+  })
+
+  // 이름을 모르는 캐릭터는 카드를 만들지 않는다. 기록이 있어도 카드가 없으므로 처치한 보스가 없다고 하면 거짓이다.
+  it('점검 중이고 추적 캐릭터의 이름을 하나도 모르면 점검이 끝나면 갱신된다고 말한다', async () => {
+    useNexonMaintenanceStore.setState({ active: true })
+    const { getByText, queryByText } = await renderScreen()
+
+    expect(getByText('API 점검이 끝나면 캐릭터 정보가 갱신됩니다')).toBeTruthy()
+    expect(queryByText('아직 처치한 보스가 없습니다')).toBeNull()
+    expect(queryByText('보스를 처치하면 수입이 자동으로 집계됩니다')).toBeNull()
+  })
+
+  it('점검 중이어도 이름을 하나라도 알면 확정된 빈 상태다', async () => {
+    useNexonMaintenanceStore.setState({ active: true })
+    jest.mocked(useCharacterProfiles).mockReturnValue({ 'ocid-1': { name: '지내우시', level: 291, imageUrl: null, accessFlag: true } })
     const { getByText } = await renderScreen()
 
     expect(getByText('아직 처치한 보스가 없습니다')).toBeTruthy()

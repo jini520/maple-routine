@@ -75,6 +75,20 @@ describe('두 곳에서 모은다', () => {
     expect(result.current.knownProfiles.get('a1')?.imageUrl).toBe('https://cache/낟낟')
   })
 
+  // 점검 중에 채운 값에는 얼굴이 없다. 점검이 끝나 후보가 얼굴을 받아 왔는데 캐시가 이기면 화면을 나갔다 올 때까지 빈다.
+  it('캐시에 얼굴이 없으면 받아 둔 후보가 이긴다', async () => {
+    queryClient.setQueryData<CachedCharacterBasicEntry>(queryKeys.characterBasic('a1'), {
+      profile: { name: '낟낟', level: 294, imageUrl: null, accessFlag: false },
+      cachedAt: '1970-01-01T00:00:00.000Z',
+    })
+    const { result, rerender } = await 표({ ocids: ['a1'] })
+    await waitFor(() => expect(result.current.knownProfiles.get('a1')?.imageUrl).toBeNull())
+
+    await rerender({ ocids: ['a1'], fallbackEntries: [후보('a1', '낟낟', 295)] })
+
+    expect(result.current.knownProfiles.get('a1')).toMatchObject({ level: 295, imageUrl: 'https://roster/낟낟' })
+  })
+
   it('요구하지 않은 후보도 표에 들어간다. 이미 온 응답을 버리지 않는다', async () => {
     const { result } = await 표({ ocids: ['a1'], fallbackEntries: [후보('b9', '남는캐', 200)] })
 

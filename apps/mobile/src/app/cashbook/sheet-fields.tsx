@@ -31,6 +31,7 @@ import { MESO_QUICK_ADDS } from '@maple-routine/core/constants/domain/meso-quick
 import { openInputCard } from '@maple-routine/core/features/input-card/store'
 import type { InputCardChip, InputCardIcon } from '../../components/organisms/InputCard/InputCard'
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
+import { useCharacterPlaceholder } from '@maple-routine/core/features/cashbook/use-character-placeholder'
 import { characterDecorOf, characterOptions, ownerOptions } from './character-options'
 import { HeldNotes, SelectValue, type SelectDecor } from './select-value'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
@@ -213,11 +214,12 @@ export function CharacterField(props: {
   /** 두 시트가 자기 이름을 준다. */
   testID: string
 }): React.JSX.Element {
+  const placeholder = useCharacterPlaceholder(props.characters.length)
   return (
     <SelectRow
       testID={props.testID}
       label="캐릭터"
-      placeholder="캐릭터 선택"
+      placeholder={placeholder}
       options={characterOptions(props.characters)}
       selected={props.selected}
       onSelect={props.onSelect}
@@ -240,11 +242,12 @@ export function OwnerField(props: {
   /** 두 시트가 자기 이름을 준다. */
   testID: string
 }): React.JSX.Element {
+  const placeholder = useCharacterPlaceholder(props.characters.length + props.accounts.length)
   return (
     <SelectRow
       testID={props.testID}
       label="캐릭터"
-      placeholder="캐릭터 선택"
+      placeholder={placeholder}
       options={ownerOptions(props.characters, props.accounts)}
       selected={props.selected}
       onSelect={props.onSelect}

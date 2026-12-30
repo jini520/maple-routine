@@ -6,6 +6,7 @@ import { useState } from 'react'
 
 import { useCountField } from '@maple-routine/core/features/cashbook/use-count-field'
 import { FRAGMENT_CELL_ID, type HuntLootCell } from '@maple-routine/core/features/cashbook/hunt-fragments'
+import { useCharacterPlaceholder } from '@maple-routine/core/features/cashbook/use-character-placeholder'
 import { FORCE_LABELS, forceIconOf, getHuntingRegionIconUrl, mesoBoostIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { findHuntLoot } from '@maple-routine/core/lib/cashbook/hunt-loot'
 import { findHuntingGround, findHuntingRegion } from '@maple-routine/core/lib/cashbook/hunting-grounds'
@@ -53,6 +54,7 @@ const GROUND_KEY = 'geardrak_gobs_workshop_1'
 export function HuntCalculatorForm(props: IncomeFormProps & { readonly mesoRate: number; readonly top?: React.ReactNode }): React.JSX.Element {
   const record = props.editing
   const [ocid, setOcid] = useState<string | null>(record.ocid)
+  const characterPlaceholder = useCharacterPlaceholder(props.characters.length)
   const sojae = useCountField(2)
   const found = findHuntingGround(GROUND_KEY)
   const region = found === null ? null : findHuntingRegion(found.region.key)
@@ -87,7 +89,7 @@ export function HuntCalculatorForm(props: IncomeFormProps & { readonly mesoRate:
         <SelectRow
           testID="income-sheet-chain"
           label="캐릭터"
-          placeholder="캐릭터 선택"
+          placeholder={characterPlaceholder}
           options={requiredCharacterOptions(props.characters)}
           selected={ocid}
           onSelect={setOcid}

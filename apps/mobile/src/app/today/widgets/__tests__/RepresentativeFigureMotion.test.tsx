@@ -20,7 +20,7 @@ import type { FigureMotion, LookFrame } from '@maple-routine/core/types/figure-m
 import { SHEET_FRAMES, figureFrames } from '@maple-routine/core/features/figure-motion/steps'
 import { RepresentativeCharacterWidget } from '../RepresentativeCharacterWidget'
 import { FIGURE_CACHE_POLICY } from '../useFigureStep'
-import { 대표_캐릭터, 뷰모델 } from './widget-fixture'
+import { 대표_얼굴, 대표_캐릭터, 뷰모델 } from './widget-fixture'
 
 jest.mock('../../../../hooks/useScreenFocused', () => ({ useScreenFocused: jest.fn() }))
 // 시트 안은 시트 테스트가 본다. 여기서는 열리는지만 본다.
@@ -132,14 +132,14 @@ describe('그림 받기', () => {
   it('고른 조합의 그림을 한 번에 받는다', async () => {
     await 위젯({ ...대표_캐릭터, motion: 찌르기 })
 
-    expect(prefetch.mock.calls[0][0]).toEqual(주소들(대표_캐릭터.imageUrl, figureFrames(찌르기)))
+    expect(prefetch.mock.calls[0][0]).toEqual(주소들(대표_얼굴, figureFrames(찌르기)))
   })
 
   // 시트를 열기 전에 미리 다 받아 둔다(사용자 지정). 칸 그림은 조합이 없어 캐릭터마다 일정하다.
   it('시트의 칸 그림도 미리 받는다', async () => {
     await 위젯()
 
-    expect(prefetch.mock.calls.map((call) => call[0])).toContainEqual(주소들(대표_캐릭터.imageUrl, SHEET_FRAMES))
+    expect(prefetch.mock.calls.map((call) => call[0])).toContainEqual(주소들(대표_얼굴, SHEET_FRAMES))
   })
 
   // 넥슨 응답에는 캐시 지시가 없다. 디스크에 남기지 않으면 앱을 켤 때마다 또 받는다.
@@ -228,7 +228,7 @@ describe('움직임', () => {
 
 // `Image.prefetch` 는 iOS 에서 캐시를 안 보고 항상 받는다. 실기기에서 앱을 켤 때마다 다시 받았다.
 describe('이미 받은 그림', () => {
-  const 모든주소 = 주소들(대표_캐릭터.imageUrl, [...figureFrames(DEFAULT_FIGURE_MOTION), ...SHEET_FRAMES])
+  const 모든주소 = 주소들(대표_얼굴, [...figureFrames(DEFAULT_FIGURE_MOTION), ...SHEET_FRAMES])
 
   it('디스크에 다 있으면 받지 않고 바로 움직인다', async () => {
     모든주소.forEach((url) => mockDisk.set(url, FRAME))
@@ -240,7 +240,7 @@ describe('이미 받은 그림', () => {
   })
 
   it('디스크에 없는 그림만 받는다', async () => {
-    const 없는주소 = lookFrameUrl(대표_캐릭터.imageUrl, { action: 'A00', frame: 1, emotion: 'E00', emotionFrame: 0 })
+    const 없는주소 = lookFrameUrl(대표_얼굴, { action: 'A00', frame: 1, emotion: 'E00', emotionFrame: 0 })
     모든주소.filter((url) => url !== 없는주소).forEach((url) => mockDisk.set(url, FRAME))
 
     await 위젯()
@@ -251,7 +251,7 @@ describe('이미 받은 그림', () => {
 
 // 넥슨은 프레임을 못 주면 빈 그림으로 넘기고, 그 그림이 프레임 주소로 디스크에 남는다. 거르지 않으면 회색 그림 표시가 움직인다.
 describe('300×300 이 아닌 그림', () => {
-  const 위젯주소 = 주소들(대표_캐릭터.imageUrl, figureFrames(DEFAULT_FIGURE_MOTION))
+  const 위젯주소 = 주소들(대표_얼굴, figureFrames(DEFAULT_FIGURE_MOTION))
   const 빈그림주소 = 위젯주소[0]
 
   it('디스크에 있던 빈 그림은 지우고 다시 받아 움직인다', async () => {
@@ -359,7 +359,7 @@ describe('움직이지 않을 때', () => {
     const view = await 위젯()
 
     expect(prefetch.mock.calls.map((call) => call[0])).not.toContainEqual(
-      주소들(대표_캐릭터.imageUrl, figureFrames(DEFAULT_FIGURE_MOTION)),
+      주소들(대표_얼굴, figureFrames(DEFAULT_FIGURE_MOTION)),
     )
     expect(view.getByTestId('representative-figure')).toBeTruthy()
   })
@@ -388,7 +388,7 @@ describe('움직이지 않을 때', () => {
 
 // 한 번 못 받은 뒤 다시 받지 않으면 앱을 다시 켤 때까지 움직이지 않는다. 다시 받는 때는 얼굴 그림과 같다.
 describe('못 받은 그림', () => {
-  const 위젯그림 = JSON.stringify(주소들(대표_캐릭터.imageUrl, figureFrames(DEFAULT_FIGURE_MOTION)))
+  const 위젯그림 = JSON.stringify(주소들(대표_얼굴, figureFrames(DEFAULT_FIGURE_MOTION)))
 
   /** 위젯 그림 받기를 `실패횟수` 번 실패시킨다. 시트 칸 그림은 받는다. */
   function 위젯그림받기가실패한다(실패횟수: number): void {

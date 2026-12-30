@@ -185,6 +185,7 @@ function input(overrides: Partial<TodayViewModelInput> = {}): TodayViewModelInpu
     maspi: null,
     mapleIds: null,
     selectedSharedMapleId: null,
+    nexonMaintenance: false,
     ...overrides,
   }
 }
@@ -591,6 +592,36 @@ describe('대표 캐릭터', () => {
     expect(model.representative?.jobClass).toBeUndefined()
     expect(model.representative?.expRate).toBeUndefined()
     expect(model.representative?.guildName).toBeUndefined()
+  })
+
+  // 점검 중에 채운 값이다. 위젯이 흰 실루엣을 세운다.
+  it('얼굴을 몰라도 카드를 세운다', () => {
+    const model = buildTodayViewModel(input({ orderedOcids: ['a'], profilesByOcid: { a: profile({ imageUrl: null }) } }))
+
+    expect(model.representative).toMatchObject({ name: '단풍루틴', imageUrl: null })
+  })
+
+  describe('점검이 끝나야 채워질 정보가 있는가', () => {
+    const 읽기 = (overrides: Partial<TodayViewModelInput>): boolean =>
+      buildTodayViewModel(input({ orderedOcids: ['a'], nexonMaintenance: true, ...overrides })).awaitsRepresentativeInfo
+
+    it('점검 중에 EXP 나 이름을 모르면 참이다', () => {
+      expect(읽기({ profilesByOcid: { a: profile() } })).toBe(true)
+      expect(읽기({ profilesByOcid: {} })).toBe(true)
+    })
+
+    it('EXP 를 알면 거짓이다. 0 도 아는 값이다', () => {
+      expect(읽기({ profilesByOcid: { a: profile({ expRate: 0 }) } })).toBe(false)
+    })
+
+    it('점검이 아니거나 추적 캐릭터가 없으면 거짓이다', () => {
+      expect(읽기({ profilesByOcid: {}, nexonMaintenance: false })).toBe(false)
+      expect(읽기({ orderedOcids: [] })).toBe(false)
+    })
+
+    it('조회 불가 캐릭터는 점검이 끝나도 채워지지 않아 거짓이다', () => {
+      expect(읽기({ profilesByOcid: { a: profile() }, characterIssues: { a: 'unavailable' } })).toBe(false)
+    })
   })
 })
 

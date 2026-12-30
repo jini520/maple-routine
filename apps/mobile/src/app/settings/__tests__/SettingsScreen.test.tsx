@@ -16,7 +16,7 @@ import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fa
 import { __resetTutorialForTest, useTutorialStore } from '@maple-routine/core/features/tutorial/store'
 import { useThemeStore } from '../../../features/theme/store'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
-import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
+import { resetNexonMaintenanceForTest, useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 import { useContentSchedulerStore, type ContentSchedulerStore } from '@maple-routine/core/features/content-scheduler/store'
 import { getCharacterPickerRoster } from '@maple-routine/core/features/schedule-sync/schedule-sync'
 import { THEME_NAMES } from '../../../lib/theme/theme-registry'
@@ -225,6 +225,7 @@ beforeEach(() => {
   mockThemeStore()
   mockTrackingModeStore()
   mockContentStore()
+  resetNexonMaintenanceForTest()
   mockRouteParams = undefined
   mockedUseSettingsNavigation.mockReturnValue({
     navigate,
@@ -503,6 +504,18 @@ describe('SettingsScreen: 소식 분류', () => {
     expect(view.getByText('아직 받은 업데이트가 없습니다')).toBeTruthy()
     expect(view.getByText('아직 받은 캐시샵 업데이트가 없습니다')).toBeTruthy()
     expect(view.queryAllByTestId('notice-lines-skeleton', HIDDEN)).toHaveLength(0)
+  })
+
+  it('넥슨이 점검 중이면 빈 넥슨 분류만 점검이 끝나면 갱신된다고 말한다', async () => {
+    useNexonMaintenanceStore.setState({ active: true })
+    cacheNotices({ update: [notice('update-1', 'update')] }, [])
+
+    const view = await renderOverlay(<SettingsScreen />)
+
+    expect(view.getByText('아직 받은 NOTICE가 없습니다')).toBeTruthy()
+    expect(view.getByText('API 점검이 끝나면 진행 중인 이벤트가 갱신됩니다')).toBeTruthy()
+    expect(view.getByText('API 점검이 끝나면 캐시샵 업데이트가 갱신됩니다')).toBeTruthy()
+    expect(view.queryByText('API 점검이 끝나면 업데이트가 갱신됩니다')).toBeNull()
   })
 
   // 보여줄 것이 있으면 기다리게 하지 않는다. 캐시가 빈 분류만 스켈레톤으로 남는다.

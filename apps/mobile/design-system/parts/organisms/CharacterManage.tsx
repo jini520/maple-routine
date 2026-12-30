@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import type { SelectedCharacterView } from '@maple-routine/core/features/character-manage/derivations'
 import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
+import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 import { formatRosterError, formatStaleRosterError, type RosterErrorPlace } from '@maple-routine/core/features/schedule-sync/format'
 import type { CharacterPickerEntry } from '@maple-routine/core/types'
 
@@ -163,18 +165,15 @@ function Notice(props: { children: React.ReactNode }): React.JSX.Element {
 
 /** 후보 행을 격자에 못 넣는 상태에 그리는 배너 · 대기 · 실패 */
 function CandidateNotice({ manage, place }: { manage: CharacterManageController; place: RosterErrorPlace }): React.JSX.Element | null {
-  if (manage.selectableCount > 0) {
-    if (manage.rosterError !== null) {
-      const stale = formatStaleRosterError(manage.rosterError, place)
-      if (stale === null) return null
-      return (
-        <StaleBanner
-          message={stale.message}
-          action={stale.action === undefined ? undefined : { label: stale.action.label, onClick: manage.retryRoster }}
-        />
-      )
-    }
-    return manage.candidates.length > 0 ? null : <Notice>표시할 캐릭터가 없어요</Notice>
+  if (manage.candidates.length > 0) {
+    const stale = manage.rosterError === null ? null : formatStaleRosterError(manage.rosterError, place)
+    if (stale === null) return null
+    return (
+      <StaleBanner
+        message={stale.message}
+        action={stale.action === undefined ? undefined : { label: stale.action.label, onClick: manage.retryRoster }}
+      />
+    )
   }
   if (manage.isRosterLoading) return <Waiting label="캐릭터 목록을 불러오고 있어요" />
   if (manage.rosterError !== null) {
@@ -187,6 +186,7 @@ function CandidateNotice({ manage, place }: { manage: CharacterManageController;
       />
     )
   }
+  if (manage.selectableCount > 0) return <Notice>표시할 캐릭터가 없어요</Notice>
   return <Notice>이 메이플 ID 의 캐릭터는 모두 조회할 수 없어요</Notice>
 }
 
@@ -214,6 +214,7 @@ function offsetWithin(node: HTMLElement, root: HTMLElement): number {
 
 export function CharacterManageBody({ manage, place, onBackToSignIn }: BodyProps): React.JSX.Element {
   const isTablet = isTabletLayout(useDesignLayout())
+  const maintenance = useNexonMaintenanceStore((state) => state.active)
   const root = useRef<HTMLDivElement>(null)
   const [frame, setFrame] = useState<{ headerHeight: number; separatorTop: number | null }>({ headerHeight: 0, separatorTop: null })
   useEffect(() => {
@@ -263,9 +264,16 @@ export function CharacterManageBody({ manage, place, onBackToSignIn }: BodyProps
   }
 
   const selectedHeader = (
-    <View testID="character-manage-selected" className="flex-row items-center justify-between px-4 pb-[5px] pt-3">
-      <SectionLabel>선택된 캐릭터</SectionLabel>
-      <Text className="text-xs font-bold text-primary-ink">{manage.selectedOcids.length}개</Text>
+    <View testID="character-manage-selected">
+      <View className="flex-row items-center justify-between px-4 pb-[5px] pt-3">
+        <SectionLabel>선택된 캐릭터</SectionLabel>
+        <Text className="text-xs font-bold text-primary-ink">{manage.selectedOcids.length}개</Text>
+      </View>
+      {maintenance && manage.selectedViews.some((view) => view.imageUrl === null && !view.unavailable) && (
+        <View className="px-4 pb-1">
+          <Text className="text-xs text-text-muted">{MAINTENANCE_CHARACTER_TEXT}</Text>
+        </View>
+      )}
     </View>
   )
 

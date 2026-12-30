@@ -101,6 +101,7 @@ export const EMPTY_TODAY: TodayViewModel = buildTodayViewModel({
   maspi: MASPI,
   mapleIds: null,
   selectedSharedMapleId: null,
+  nexonMaintenance: false,
 })
 
 /** 남은 일일 퀘스트. 레벨이 높은 지역부터 남았다 */
@@ -326,6 +327,19 @@ export const TODAY_WITH_ISSUES: TodayViewModel = {
   ),
 }
 
+/** 넥슨이 점검 중이라 대표 캐릭터의 EXP 와 길드를 받지 못한 뷰 모델. 나머지는 기기에 적어 둔 값이다 */
+const TODAY_IN_MAINTENANCE: TodayViewModel = {
+  ...TODAY,
+  representative: TODAY.representative && { ...TODAY.representative, expRate: undefined, guildName: undefined },
+  awaitsRepresentativeInfo: true,
+}
+
+/** 점검 중에 처음 쓰는 기기의 뷰 모델. 캐릭터 목록이 주는 이름 · 레벨 · 직업 · 월드만 안다 */
+const TODAY_NEW_DEVICE_IN_MAINTENANCE: TodayViewModel = {
+  ...TODAY_IN_MAINTENANCE,
+  representative: TODAY_IN_MAINTENANCE.representative && { ...TODAY_IN_MAINTENANCE.representative, imageUrl: null },
+}
+
 /** 다음 파티 스케줄이 없는 뷰 모델 */
 export const TODAY_WITHOUT_PARTY: TodayViewModel = { ...TODAY, nextParty: [] }
 
@@ -489,6 +503,8 @@ const PARTS_ITEMS: readonly PartItem[] = [
   { name: 'CharacterManageButton · 대표 없음 · 다크', width: 48, height: 48, theme: DARK, render: () => <CharacterManageButton portrait={null} /> },
   widget('RepresentativeCharacterWidget · 기본', 358, 100, () => <RepresentativeCharacterWidget data={TODAY} />),
   widget('RepresentativeCharacterWidget · 빈', 358, 40, () => <RepresentativeCharacterWidget data={EMPTY_TODAY} />),
+  widget('RepresentativeCharacterWidget · 넥슨 점검 중 · EXP 를 모름', 358, 100, () => <RepresentativeCharacterWidget data={TODAY_IN_MAINTENANCE} />),
+  widget('RepresentativeCharacterWidget · 넥슨 점검 중 · 새 기기라 얼굴도 모름', 358, 100, () => <RepresentativeCharacterWidget data={TODAY_NEW_DEVICE_IN_MAINTENANCE} />),
   widget('QuickLinksWidget', 358, 117, () => <QuickLinksWidget data={TODAY} />),
   widget('MaspiWidget', 358, 44, () => <MaspiWidget data={TODAY} />),
   widget('ResetCountdownWidget', 358, 84, () => <ResetCountdownWidget data={TODAY} />),

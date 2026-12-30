@@ -35,6 +35,7 @@ import {
   type HeldStandIn,
 } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import { useSheetSubmit } from '@maple-routine/core/features/cashbook/use-sheet-submit'
+import { useCharacterPlaceholder } from '@maple-routine/core/features/cashbook/use-character-placeholder'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
 import { AmountInput, FieldCard, FieldRow, SelectRow } from '../sheet-fields'
 import { type IncomeDraft, type IncomeFormProps } from './form-shared'
@@ -59,13 +60,14 @@ export function HuntLootSaleForm(
   const { items, kinds, kind, setKind } = useHuntLootKinds(props.editing, props.category, props.dateKey, props.startLootKind)
   const notesOf = heldNotesOf(kind, held, props.standIn)
   const characterDecor = characterDecorOf(props.characters, { notesOf })
+  const characterPlaceholder = useCharacterPlaceholder(props.characters.length)
 
   const head = (
     <>
       <SelectRow
         testID="income-sheet-chain"
         label="캐릭터"
-        placeholder="캐릭터 선택"
+        placeholder={characterPlaceholder}
         options={
           // 모든 캐릭터는 보유를 세어 파는 새 기록에만 있다. 수정은 기록 한 줄을 고치는 일이다.
           isHeldLootKind(kind) && props.editing === undefined
