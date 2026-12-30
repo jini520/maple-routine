@@ -195,7 +195,7 @@ describe('scheduleChecklistOf', () => {
     expect(remaining.weeklyBosses.map((item) => item.bossKey)).toEqual(['damien'])
   })
 
-  // 마감은 잡을 수 없는 것이라 남은 것이 아니고, 잡지 않은 것이라 끝낸 것도 아니다. 끝낸 것에 넣으면 `완료 13` 처럼 12 를 넘는다.
+  // 마감은 잡을 수 없는 것이라 남은 것이 아니고, 잡지 않은 것이라 끝낸 것도 아니다. 끝낸 것에 넣으면 열셋처럼 12 를 넘는다.
   it('주간 한도로 막힌 마감 보스는 남은 것에도 끝낸 것에도 없다', () => {
     const cleared = ['zakum', 'magnus', 'papulatus', 'von_bon', 'pierre', 'crimson_queen', 'vellum', 'lotus', 'guardian_angel_slime', 'lucid', 'will', 'gloom']
     const blocked = bossView({
@@ -208,6 +208,41 @@ describe('scheduleChecklistOf', () => {
     expect(checklist.weeklyBosses.every((item) => item.done)).toBe(true)
     expect(checklist.weeklyBossTally).toEqual({ remaining: 0, total: 12 })
     expect(remainingScheduleOf(input({ boss: blocked })).weeklyBosses).toEqual([])
+  })
+
+  // 화면이 끝낸 보스의 난이도를 고리 색으로 보인다. 등록한 난이도면 잡지 않은 난이도를 끝냈다고 말한다.
+  describe('끝낸 보스의 난이도는 등록한 난이도가 아니라 잡은 난이도다', () => {
+    const difficultiesOf = (overrides: Partial<RemainingScheduleInput>): unknown[] =>
+      scheduleChecklistOf(input(overrides)).weeklyBosses.map((item) => [item.difficulty, item.done])
+    const hardRegistered = boss({ difficulty: 'hard', isComplete: true })
+    const normalKilled = boss({ difficulty: 'normal', isRegistered: false, isComplete: true, ownComplete: true })
+
+    it('하드를 등록하고 노말로 잡았으면 노말이다', () => {
+      expect(difficultiesOf({ boss: bossView({ weeklyBosses: [hardRegistered, normalKilled] }) })).toEqual([['normal', true]])
+    })
+
+    it('수동 모드에서 하드를 추적하고 노말로 잡았어도 노말이다', () => {
+      expect(
+        difficultiesOf({
+          boss: bossView({ weeklyBosses: [boss({ difficulty: 'hard', isRegistered: false }), normalKilled] }),
+          trackingMode: 'manual',
+          manualBossByOcid: { a: [{ kind: 'boss', bossKey: 'lotus', difficulty: 'hard' }] },
+        }),
+      ).toEqual([['normal', true]])
+    })
+
+    it('사용자가 직접 적은 완료도 적은 난이도다', () => {
+      expect(
+        difficultiesOf({
+          boss: bossView({ weeklyBosses: [boss({ difficulty: 'hard' }), boss({ difficulty: 'normal', isRegistered: false })] }),
+          manualCompletedByOcid: { a: ['lotus|hard'] },
+        }),
+      ).toEqual([['hard', true]])
+    })
+
+    it('남은 보스는 등록한 난이도 그대로다', () => {
+      expect(difficultiesOf({ boss: bossView({ weeklyBosses: [boss({ difficulty: 'hard' })] }) })).toEqual([['hard', false]])
+    })
   })
 
   // 열둘을 등록하고 등록 밖 하나를 잡으면 그 주에 더 잡을 수 있는 것은 열한 마리다. 어느 보스를 거를지 모르므로 이름은 열둘이다.

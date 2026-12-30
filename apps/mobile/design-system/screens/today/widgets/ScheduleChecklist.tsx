@@ -1,69 +1,129 @@
 /**
- * 남은 스케줄 행을 펼친 본문의 브라우저 판. 웹 today 위젯의 가로 줄을 폰 폭에 옮긴 부품.
+ * 남은 스케줄 행을 펼친 본문이자 태블릿 칸의 본문의 브라우저 판. 웹 today 위젯의 칸과 같은 모양이다.
  *
- * 묶음(퀘스트 · 보스)마다 이름과 `남은 수/전체`(다 끝냈으면 `CLEAR`)를 달고, 남은 것은 아이콘과 이름, 끝낸 것은 이름 없이
- * `완료 n` 옆의 흐린 아이콘으로 모은다. 이름까지 적으면 끝낸 것이 남은 것만큼 자리를 차지해 할 일을 찾는 눈이 거기에 걸린다.
- * 그림이 없는 퀘스트와 지하 수로는 아이콘 대신 글자다. 고르는 것은 `questMarkOf` 다.
+ * 묶음(퀘스트 · 보스)마다 이름과 `남은 수/전체`(다 끝냈으면 `CLEAR`)를 달고, 남은 퀘스트는 아이콘과 이름을 담은 이름표, 남은 보스는 난이도
+ * 고리를 두른 초상이다. 끝낸 것은 이름 없이 어둡게 덮고 체크를 놓은 그림이다. 이름까지 적으면 끝낸 것이 남은 것만큼 자리를 차지해 할 일을
+ * 찾는 눈이 거기에 걸린다. 그림이 없는 퀘스트와 지하 수로는 아이콘 대신 글자다. 고르는 것은 `questMarkOf` 다.
  */
 
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import type { ChecklistSection, CycleChecklist } from '@maple-routine/core/features/remaining-schedule/order'
-import { questMarkOf } from '@maple-routine/core/features/remaining-schedule/quest-mark'
+import { questMarkOf, type QuestMark } from '@maple-routine/core/features/remaining-schedule/quest-mark'
 import type { ChecklistBoss, ChecklistQuest } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
 import { bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
-import type { ImageCrop } from '@maple-routine/core/lib/image-crop'
-import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
+import { questColorsOf } from '@maple-routine/tokens/quest-color'
 
+import {
+  CHIP_ICON_PX,
+  DONE_BOSS_PORTRAIT_PX,
+  DONE_BOSS_PX,
+  DONE_BOSS_RING_PX,
+  DONE_QUEST_PX,
+  DONE_SHADE,
+  LEFT_BOSS_BADGE_MAX_SCALE,
+  LEFT_BOSS_PORTRAIT_PX,
+} from '../../../../src/app/today/widgets/schedule-checklist-metrics'
+import { difficultyBadgeStyle } from '../../../../src/components/atoms/Badge/variants'
 import { TABULAR_NUMS } from '../../../../src/constants/style/text-styles'
 import { CroppedImage } from '../../../image'
 import { View } from '../../../native'
 import { Badge } from '../../../parts/atoms/Badge'
+import { CheckIcon } from '../../../parts/atoms/Icon'
 import { Text } from '../../../parts/atoms/Text'
 import { BossPortrait } from '../../../parts/molecules/BossPortrait'
+import { BossRingPortrait } from '../../../parts/organisms/BossRingPortrait'
+import { useThemeAppearance } from '../../../theme'
 
-/** 남은 퀘스트 · 끝낸 퀘스트의 지역 아이콘 한 변 */
-const QUEST_ICON_PX = 20
-/** 남은 보스 초상 한 변. 난이도 배지와 이름 두 줄 높이에 맞춘다 */
-const BOSS_ICON_PX = 30
-/** 끝낸 보스 초상 한 변. 퀘스트 아이콘보다 크게 두어야 초상의 얼굴이 알아볼 만하다 */
-const DONE_BOSS_ICON_PX = 24
-/** 끝낸 것의 불투명도. 웹 위젯과 같은 값이라 두 화면에서 끝낸 것이 같은 무게로 읽힌다 */
-const DONE_OPACITY = 0.45
+type IconMark = Extract<QuestMark, { kind: 'icon' }>
+type TextMark = Extract<QuestMark, { kind: 'text' }>
 
-/** 퀘스트 줄 앞의 지역 아이콘 */
-function QuestIcon(props: {
-  image: ImageAssetRef
-  crop: ImageCrop
-  done: boolean
-  /** 읽어 줄 이름. 옆에 이름 글자가 있으면 주지 않는다 */
-  label?: string
-}): React.JSX.Element {
+/** 끝낸 그림을 어둡게 덮고 가운데에 놓는 흰 체크 */
+function DoneShade(props: { checkClassName: string }): React.JSX.Element {
   return (
     <View
-      testID={props.done ? 'schedule-done-icon' : 'schedule-quest-icon'}
-      role={props.label === undefined ? undefined : 'img'}
-      aria-label={props.label}
-      style={{ width: QUEST_ICON_PX, height: QUEST_ICON_PX, opacity: props.done ? DONE_OPACITY : 1 }}
-      className="shrink-0 overflow-hidden rounded-[4px] bg-surface-2"
+      testID="schedule-done-check"
+      style={{ backgroundColor: DONE_SHADE }}
+      className="absolute inset-0 items-center justify-center"
     >
-      <CroppedImage testID="schedule-quest-icon-image" source={props.image} crop={props.crop} />
+      <CheckIcon className={`${props.checkClassName} text-white`} strokeWidth={3.5} aria-hidden />
     </View>
   )
 }
 
-/** 퀘스트 이름 글자와 지하 수로의 점수. 점수는 이름보다 흐리다 */
-function QuestText(props: { label: string; score: string | null }): React.JSX.Element {
+/** 지역 아이콘 그림. 크기 · 모서리 · 바탕은 감싸는 상자가 정한다 */
+function QuestImage(props: { mark: IconMark }): React.JSX.Element {
+  return <CroppedImage testID="schedule-quest-icon-image" source={props.mark.image} crop={props.mark.crop} />
+}
+
+/** 남은 퀘스트의 이름표. 바탕과 글자는 아이콘의 색이고, 색을 모르면 테마의 색이다 */
+function QuestChip(props: { quest: ChecklistQuest; mark: IconMark }): React.JSX.Element {
+  const { quest, mark } = props
+  const color = questColorsOf(quest.contentKey)?.[useThemeAppearance().definition.mode] ?? null
+
   return (
-    <>
-      <Text numberOfLines={1} className="shrink text-xs font-semibold text-text">
-        {props.label}
+    <View
+      testID="schedule-detail-quest"
+      style={color === null ? undefined : { backgroundColor: color.background }}
+      className={`min-h-7 max-w-full flex-row items-center gap-[5px] rounded-[7px] pl-1 pr-2 ${color === null ? 'bg-surface-2' : ''}`}
+    >
+      <View
+        testID="schedule-quest-icon"
+        style={{ width: CHIP_ICON_PX, height: CHIP_ICON_PX }}
+        className="shrink-0 overflow-hidden rounded-[5px]"
+      >
+        <QuestImage mark={mark} />
+      </View>
+      <Text
+        numberOfLines={1}
+        style={color === null ? undefined : { color: color.ink }}
+        className={`shrink text-xs font-semibold ${color === null ? 'text-text' : ''}`}
+      >
+        {quest.name}
       </Text>
-      {props.score !== null && (
+    </View>
+  )
+}
+
+/** 그림이 없는 퀘스트와 지하 수로의 이름표. 끝냈으면 앞에 체크를 놓고 글자를 흐리게 한다 */
+function QuestTextChip(props: { mark: TextMark; done: boolean }): React.JSX.Element {
+  const { mark, done } = props
+
+  return (
+    <View
+      testID={done ? 'schedule-done-text' : 'schedule-detail-quest'}
+      aria-label={done ? `${mark.label}${mark.score === null ? '' : ` ${mark.score}`} 완료` : undefined}
+      className="min-h-7 max-w-full flex-row items-center gap-1 rounded-[7px] bg-surface-2 px-2"
+    >
+      {done && (
+        <View testID="schedule-done-check" className="shrink-0">
+          <CheckIcon className="h-[13px] w-[13px] text-text-muted" strokeWidth={3.5} aria-hidden />
+        </View>
+      )}
+      <Text numberOfLines={1} className={`shrink text-xs font-semibold ${done ? 'text-text-muted' : 'text-text'}`}>
+        {mark.label}
+      </Text>
+      {mark.score !== null && (
         <Text style={TABULAR_NUMS} className="shrink-0 text-xs text-text-muted">
-          {props.score}
+          {mark.score}
         </Text>
       )}
-    </>
+    </View>
+  )
+}
+
+/** 끝낸 퀘스트의 아이콘. 이름 글자가 없는 곳이라 읽어 줄 이름을 단다 */
+function DoneQuestIcon(props: { quest: ChecklistQuest; mark: IconMark }): React.JSX.Element {
+  return (
+    <View
+      testID="schedule-done-icon"
+      role="img"
+      aria-label={`${props.quest.name} 완료`}
+      style={{ width: DONE_QUEST_PX, height: DONE_QUEST_PX }}
+      className="shrink-0 overflow-hidden rounded-[7px] bg-surface-2"
+    >
+      <QuestImage mark={props.mark} />
+      <DoneShade checkClassName="h-[13px] w-[13px]" />
+    </View>
   )
 }
 
@@ -76,7 +136,7 @@ export function ClearBadge(props: { testID: string }): React.JSX.Element {
   )
 }
 
-/** 묶음 머리. 이름과 `남은 수/전체`, 다 끝냈으면 `CLEAR` 다. 주간 보스의 남은 수는 주간 한도로 잘라 이름 수보다 작을 수 있다 */
+/** 묶음 머리. 이름과 `남은 수/전체`, 다 끝냈으면 `CLEAR` 다. 주간 보스의 남은 수는 주간 한도로 잘라 초상 수보다 작을 수 있다 */
 function SectionLabel<T>(props: { label: string; section: ChecklistSection<T> }): React.JSX.Element {
   const { section } = props
 
@@ -97,21 +157,9 @@ function SectionLabel<T>(props: { label: string; section: ChecklistSection<T> })
   )
 }
 
-/** 끝낸 것. `완료 n` 뒤에 흐린 아이콘을 늘어놓는다. 끝낸 것이 없으면 줄째 없다 */
-function DoneStrip(props: { count: number; children: React.ReactNode }): React.JSX.Element | null {
-  if (props.count === 0) return null
-
-  return (
-    <View className="flex-row items-center gap-2">
-      <Text className="shrink-0 text-xs text-text-disabled">{`완료 ${String(props.count)}`}</Text>
-      <View className="min-w-0 flex-1 flex-row flex-wrap gap-1">{props.children}</View>
-    </View>
-  )
-}
-
-/** 남은 것을 늘어놓는 자리. 폭이 모자라면 다음 줄로 넘긴다 */
-function RemainingWrap(props: { children: React.ReactNode }): React.JSX.Element {
-  return <View className="flex-row flex-wrap gap-x-3 gap-y-1.5">{props.children}</View>
+/** 표에 없는 컨텐츠는 key 가 없어 이름이 겹칠 수 있다. 차례를 붙여 키가 둘이 되지 않게 한다 */
+function questKeyOf(quest: ChecklistQuest, index: number): string {
+  return `${quest.contentKey ?? quest.name}-${String(index)}`
 }
 
 function QuestSection(props: { section: ChecklistSection<ChecklistQuest> }): React.JSX.Element {
@@ -121,36 +169,29 @@ function QuestSection(props: { section: ChecklistSection<ChecklistQuest> }): Rea
     <View testID="schedule-section" className="gap-1.5">
       <SectionLabel label="퀘스트" section={section} />
       {section.remaining.length > 0 && (
-        <RemainingWrap>
-          {/* 표에 없는 컨텐츠는 key 가 없어 이름이 겹칠 수 있다. 차례를 붙여 키가 둘이 되지 않게 한다. */}
+        <View className="flex-row flex-wrap gap-1.5">
           {section.remaining.map((quest, index) => {
             const mark = questMarkOf(quest)
-            return (
-              <View
-                key={`${quest.contentKey ?? quest.name}-${String(index)}`}
-                testID="schedule-detail-quest"
-                className={`h-5 max-w-full flex-row items-center ${mark.kind === 'icon' ? 'gap-1.5' : 'gap-1'}`}
-              >
-                {mark.kind === 'icon' && <QuestIcon image={mark.image} crop={mark.crop} done={false} />}
-                <QuestText label={mark.kind === 'icon' ? quest.name : mark.label} score={mark.kind === 'icon' ? null : mark.score} />
-              </View>
+            return mark.kind === 'icon' ? (
+              <QuestChip key={questKeyOf(quest, index)} quest={quest} mark={mark} />
+            ) : (
+              <QuestTextChip key={questKeyOf(quest, index)} mark={mark} done={false} />
             )
           })}
-        </RemainingWrap>
+        </View>
       )}
-      <DoneStrip count={section.done.length}>
-        {section.done.map((quest, index) => {
-          const key = `${quest.contentKey ?? quest.name}-${String(index)}`
-          const mark = questMarkOf(quest)
-          // 이름 글자가 없는 자리라 읽어 줄 이름을 단다. 그림만으로는 무엇을 끝냈는지 들리지 않는다.
-          if (mark.kind === 'icon') return <QuestIcon key={key} image={mark.image} crop={mark.crop} done label={quest.name} />
-          return (
-            <View key={key} testID="schedule-done-text" style={{ opacity: DONE_OPACITY }} className="h-5 max-w-full flex-row items-center gap-1">
-              <QuestText label={mark.label} score={mark.score} />
-            </View>
-          )
-        })}
-      </DoneStrip>
+      {section.done.length > 0 && (
+        <View className={`flex-row flex-wrap gap-1 ${section.remaining.length > 0 ? 'mt-0.5' : ''}`}>
+          {section.done.map((quest, index) => {
+            const mark = questMarkOf(quest)
+            return mark.kind === 'icon' ? (
+              <DoneQuestIcon key={questKeyOf(quest, index)} quest={quest} mark={mark} />
+            ) : (
+              <QuestTextChip key={questKeyOf(quest, index)} mark={mark} done />
+            )
+          })}
+        </View>
+      )}
     </View>
   )
 }
@@ -159,10 +200,57 @@ function bossKeyOf(boss: ChecklistBoss): string {
   return `${boss.bossKey ?? boss.name}:${boss.difficulty}`
 }
 
+/** 읽어 줄 이름. 난이도가 색으로만 보이는 곳이 있어 이름에 넣는다 */
+function bossLabelOf(boss: ChecklistBoss): string {
+  return `${DIFFICULTY_NAME[boss.difficulty]} ${boss.name}`
+}
+
+/** 끝낸 보스의 초상. 난이도 배지 없이 배지의 테두리색과 칠로 고리만 두른다. 고리의 난이도는 잡은 난이도다 */
+function DoneBoss(props: { boss: ChecklistBoss }): React.JSX.Element {
+  const { boss } = props
+  const { gradient, border } = difficultyBadgeStyle(boss.difficulty)
+  // 그라데이션 id 를 난이도로 짓는다. 같은 id 를 다른 고리와 나눠 써도 칠이 같아서 어긋날 일이 없다.
+  const fillId = `done-fill-${boss.difficulty}`
+  const center = DONE_BOSS_PX / 2
+  const radius = center - DONE_BOSS_RING_PX / 2
+  const inset = (DONE_BOSS_PX - DONE_BOSS_PORTRAIT_PX) / 2
+
+  return (
+    <View testID="schedule-done-icon" style={{ width: DONE_BOSS_PX, height: DONE_BOSS_PX }} className="shrink-0">
+      <View style={{ left: inset, top: inset }} className="absolute overflow-hidden rounded-full">
+        <BossPortrait
+          portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)}
+          label={`${bossLabelOf(boss)} 완료`}
+          size={DONE_BOSS_PORTRAIT_PX}
+        />
+        <DoneShade checkClassName="h-[17px] w-[17px]" />
+      </View>
+      <svg width={DONE_BOSS_PX} height={DONE_BOSS_PX} style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }}>
+        <defs>
+          <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={gradient[0]} />
+            <stop offset="1" stopColor={gradient[1]} />
+          </linearGradient>
+        </defs>
+        <circle
+          data-testid="schedule-done-ring"
+          cx={center}
+          cy={center}
+          r={radius}
+          fill="none"
+          stroke={border.borderColor as string}
+          strokeWidth={DONE_BOSS_RING_PX}
+        />
+        <circle cx={center} cy={center} r={radius} fill="none" stroke={`url(#${fillId})`} strokeWidth={DONE_BOSS_RING_PX / 2} />
+      </svg>
+    </View>
+  )
+}
+
 /**
- * 보스 묶음. 난이도는 공용 `Badge` 가 그린다.
+ * 보스 묶음. 난이도는 난이도 배지의 색으로 그린다.
  *
- * 이 화면만의 표기를 새로 만들지 않는 것이 요점이다. 같은 난이도가 보스 스케줄러 · 수익 화면과 다른 색으로 보이면 그것이 같은 값이라는
+ * 이 화면만의 색을 새로 만들지 않는 것이 요점이다. 같은 난이도가 보스 스케줄러 · 수익 화면과 다른 색으로 보이면 그것이 같은 값이라는
  * 것을 사람이 알아볼 수 없다.
  */
 function BossSection(props: { section: ChecklistSection<ChecklistBoss> }): React.JSX.Element {
@@ -172,47 +260,45 @@ function BossSection(props: { section: ChecklistSection<ChecklistBoss> }): React
     <View testID="schedule-section" className="gap-1.5">
       <SectionLabel label="보스" section={section} />
       {section.remaining.length > 0 && (
-        <RemainingWrap>
+        // 고리 자리가 고리보다 넓어 왼쪽이 비므로 그만큼 당겨 묶음 이름과 왼쪽 끝을 맞춘다.
+        <View className="-ml-0.5 flex-row flex-wrap gap-x-1.5 gap-y-1">
           {section.remaining.map((boss) => (
-            <View key={bossKeyOf(boss)} testID="schedule-detail-boss" className="max-w-full flex-row items-center gap-1.5">
-              <BossPortrait portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)} label={boss.name} size={BOSS_ICON_PX} shape="square" />
-              <View className="shrink items-start gap-px">
-                <Badge variant={boss.difficulty} size="xs">
-                  {DIFFICULTY_NAME[boss.difficulty]}
-                </Badge>
-                <Text numberOfLines={1} className="text-xs font-semibold text-text">
-                  {boss.name}
-                </Text>
-              </View>
-            </View>
+            <BossRingPortrait
+              key={bossKeyOf(boss)}
+              testID="schedule-detail-boss"
+              portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)}
+              label={bossLabelOf(boss)}
+              difficulty={boss.difficulty}
+              portraitSize={LEFT_BOSS_PORTRAIT_PX}
+              badgeMaxScale={LEFT_BOSS_BADGE_MAX_SCALE}
+            />
           ))}
-        </RemainingWrap>
+        </View>
       )}
-      <DoneStrip count={section.done.length}>
-        {section.done.map((boss) => (
-          <View key={bossKeyOf(boss)} testID="schedule-done-icon" style={{ opacity: DONE_OPACITY }}>
-            <BossPortrait portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)} label={boss.name} size={DONE_BOSS_ICON_PX} shape="square" />
-          </View>
-        ))}
-      </DoneStrip>
+      {section.done.length > 0 && (
+        <View className="flex-row flex-wrap gap-1">
+          {section.done.map((boss) => (
+            <DoneBoss key={bossKeyOf(boss)} boss={boss} />
+          ))}
+        </View>
+      )}
     </View>
   )
 }
 
 /**
- * 펼친 본문. 얼굴 열(40)을 비우고 이름 아래에 선다. `flush` 면 왼쪽을 비우지 않는다. 태블릿 가로의 세로 열은 폭이 좁아 얼굴 열을
- * 비우면 이름이 잘린다.
+ * 퀘스트 묶음과 보스 묶음. 놓인 폭을 다 쓰고, 위아래 여백은 부르는 쪽이 준다.
  *
  * 자르지 않는다. 일퀘가 여덟이면 여덟을 다 그린다. `외 3개` 로 접으면 펼친 이유가 사라진다. 늘어난 높이는 `resolveWidgetPositions` 가
  * 아래 타일을 밀어 흡수한다.
  *
- * @example <ScheduleChecklist checklist={cycleChecklistOf(row.checklist, 'daily')} />
+ * @example <ScheduleChecklist checklist={cycleChecklistOf(row.checklist, 'daily')} className="pb-2.5 pt-0.5" />
  */
-export function ScheduleChecklist(props: { checklist: CycleChecklist; flush?: boolean }): React.JSX.Element {
+export function ScheduleChecklist(props: { checklist: CycleChecklist; className: string }): React.JSX.Element {
   const { checklist } = props
 
   return (
-    <View testID="schedule-detail" className={props.flush === true ? 'gap-2.5 pt-1' : 'gap-2.5 pb-2.5 pl-10 pt-0.5'}>
+    <View testID="schedule-detail" className={`gap-2.5 ${props.className}`}>
       {checklist.quests !== null && <QuestSection section={checklist.quests} />}
       {checklist.bosses !== null && <BossSection section={checklist.bosses} />}
     </View>

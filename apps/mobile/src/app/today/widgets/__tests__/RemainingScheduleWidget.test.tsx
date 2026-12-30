@@ -5,20 +5,23 @@
 //    없던 캐릭터도 같은 배지다(그래서 분모를 안 센다)
 // ④ **목록은 캐릭터 전부**. 완료해도 안 빠지고, 순서는 **보고 있는 주기**가 정한다
 // ⑤ **합계를 안 그린다**. 제목 줄은 이름과 세그먼트 둘뿐이다
-// ⑥ **펼친 본문은 웹 위젯의 가로 줄**이다. 묶음마다 `남은 수/전체`, 남은 것은 아이콘과 이름, 끝낸 것은 `완료 n` 과 흐린 아이콘이라
-//    다 끝낸 `CLEAR` 행도 펼칠 것이 있다. 그림이 없는 퀘스트는 이름 글자, 지하 수로는 `지하수로` 와 점수다
+// ⑥ **펼친 본문은 웹 위젯의 칸과 같은 모양**이다. 묶음마다 `남은 수/전체`, 남은 퀘스트는 이름표 · 남은 보스는 난이도 고리 초상, 끝낸 것은
+//    체크를 놓은 그림이라 다 끝낸 `CLEAR` 행도 펼칠 것이 있다. 그림이 없는 퀘스트는 이름 글자, 지하 수로는 `지하수로` 와 점수다
 //
 // jsdom 도 jest 도 레이아웃을 계산하지 않으므로 **픽셀** 로는 못 묻는다. 그래서 **치수를 정하는
 // 구조**(숫자 칸의 바닥 폭· `tabular-nums`)를 계약으로 적는다.
 
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { processColor } from 'react-native'
 
 import { renderAtom, flattenStyle, 기본테마 } from '../../../../components/__tests__/render-atom'
+import { difficultyBadgeStyle } from '../../../../components/atoms'
 import { useScheduleAlertOpenStore } from '@maple-routine/core/features/schedule-alert/open-request'
 import { RemainingScheduleWidget } from '../RemainingScheduleWidget'
 import { 태블릿_창, 폰_창으로 } from './tablet-window'
 import { 뷰모델, 보스, 스케줄목록, 스케줄행, 빈_뷰모델, 퀘스트, 퀘스트들 } from './widget-fixture'
 import type { ScheduleRowView } from '@maple-routine/core/features/today/view-model'
+import { questColorsOf } from '@maple-routine/tokens/quest-color'
 
 type 위젯화면 = Awaited<ReturnType<typeof renderAtom>>
 
@@ -60,7 +63,7 @@ describe('미완료 스케줄 알림이 연 주기', () => {
     })
 
     expect(view.getByLabelText('월간').props.accessibilityState?.selected).toBe(true)
-    expect(view.queryByText('검은마법사')).toBeNull()
+    expect(view.queryByTestId('schedule-detail')).toBeNull()
   })
 })
 
@@ -296,8 +299,7 @@ describe('펼침도 그 탭의 것만이다', () => {
     for (const name of ['소멸의 여로', '츄츄 아일랜드', '레헬른', '아르카나']) {
       expect(view.getByText(name)).toBeTruthy()
     }
-    expect(view.queryByText('스우')).toBeNull()
-    expect(view.queryByText('검은마법사')).toBeNull()
+    expect(view.queryByTestId('schedule-detail-boss')).toBeNull()
   })
 
   it('주간 탭에서 펼치면 주간퀘와 주간 보스가 함께 선다. 검마는 아니다', async () => {
@@ -308,20 +310,21 @@ describe('펼침도 그 탭의 것만이다', () => {
 
     expect(view.getByText('에르다 스펙트럼')).toBeTruthy()
     expect(view.getAllByTestId('schedule-detail-boss')).toHaveLength(2)
-    expect(view.getByText('스우')).toBeTruthy()
-    expect(view.queryByText('검은마법사')).toBeNull()
+    expect(view.getByLabelText('하드 스우')).toBeTruthy()
+    expect(view.queryByLabelText('하드 검은마법사')).toBeNull()
     expect(view.queryByText('소멸의 여로')).toBeNull()
   })
 
-  it('월간 탭에서 펼치면 검마 하나다. 공용 난이도 배지를 쓴다', async () => {
+  it('월간 탭에서 펼치면 검마 하나다. 주간 보스와 같은 난이도 고리 초상이다', async () => {
     const view = await 위젯([스케줄행()])
 
     await 탭(view, '월간')
     await 펼치기(view)
 
     expect(view.getAllByTestId('schedule-detail-boss')).toHaveLength(1)
-    expect(view.getByText('검은마법사')).toBeTruthy()
+    expect(view.getByLabelText('하드 검은마법사')).toBeTruthy()
     expect(view.getByText('하드')).toBeTruthy()
+    expect(view.queryByText('검은마법사')).toBeNull()
   })
 
   it('탭을 바꾸면 펼친 행이 닫힌다. 두 층이 다른 주기를 말하면 안 된다', async () => {
@@ -427,7 +430,19 @@ describe('펼친 본문은 묶음마다 남은 수/전체와 끝낸 것이다', 
     expect(view.getAllByTestId('schedule-detail-boss')).toHaveLength(12)
   })
 
-  it('남은 퀘스트는 지역 아이콘과 이름이다. 표에 없는 컨텐츠는 상자 없이 이름 글자다', async () => {
+  // 할 일이 퀘스트부터라 퀘스트 묶음이 위다. 접힌 행의 수치도 같은 차례다.
+  it('퀘스트 묶음이 보스 묶음보다 먼저다', async () => {
+    const view = await 위젯([스케줄행()])
+
+    await 탭(view, '주간')
+    await 펼치기(view)
+
+    const [첫묶음, 다음묶음] = view.getAllByTestId('schedule-section')
+    expect(within(첫묶음 as never).getByText('퀘스트')).toBeTruthy()
+    expect(within(다음묶음 as never).getByText('보스')).toBeTruthy()
+  })
+
+  it('남은 퀘스트는 지역 아이콘과 이름을 담은 이름표다. 표에 없는 컨텐츠는 상자 없이 이름 글자다', async () => {
     const view = await 위젯([
       스케줄행({ checklist: { daily: [퀘스트('소멸의 여로', 'daily_quest_road_of_vanishing'), 퀘스트('지어낸 퀘스트')] } }),
     ])
@@ -442,8 +457,21 @@ describe('펼친 본문은 묶음마다 남은 수/전체와 끝낸 것이다', 
     expect(within(줄들[1] as never).queryByTestId('schedule-quest-icon')).toBeNull()
   })
 
-  // 빈 상자로는 무엇을 끝냈는지 알 수 없다.
-  it('그림이 없는 퀘스트는 상자 없이 이름 글자다. 끝냈으면 `완료 n` 줄의 흐린 이름이다', async () => {
+  it('이름표의 바탕과 글자는 아이콘의 색이다. 색을 모르는 퀘스트는 테마 색 이름표다', async () => {
+    const view = await 위젯([스케줄행({ checklist: { daily: [퀘스트('레헬른', 'daily_quest_lacheln'), 퀘스트('지어낸 퀘스트')] } })])
+
+    await 펼치기(view)
+
+    const [아는것, 모르는것] = view.getAllByTestId('schedule-detail-quest')
+    const 색 = questColorsOf('daily_quest_lacheln')![기본테마.mode]
+    expect(flattenStyle(아는것!.props.style).backgroundColor).toBe(색.background)
+    expect(flattenStyle(within(아는것 as never).getByText('레헬른').props.style).color).toBe(색.ink)
+    expect(flattenStyle(모르는것!.props.style).backgroundColor).toBe(기본테마.surface2)
+    expect(flattenStyle(within(모르는것 as never).getByText('지어낸 퀘스트').props.style).color).toBe(기본테마.text)
+  })
+
+  // 빈 상자로는 무엇을 끝냈는지 알 수 없다. 이름표가 좁아 이름 앞의 `[길드]` 는 뗀다.
+  it('그림이 없는 퀘스트는 상자 없이 `[길드]` 를 뗀 이름 글자다. 끝냈으면 앞에 체크를 놓고 글자를 흐리게 한다', async () => {
     const view = await 위젯([
       스케줄행({
         checklist: {
@@ -460,13 +488,14 @@ describe('펼친 본문은 묶음마다 남은 수/전체와 끝낸 것이다', 
     await 펼치기(view)
 
     const [남은것] = view.getAllByTestId('schedule-detail-quest')
-    expect(within(남은것 as never).getByText('[길드] 플래그 레이스')).toBeTruthy()
+    expect(within(남은것 as never).getByText('플래그 레이스')).toBeTruthy()
     expect(within(남은것 as never).queryByTestId('schedule-quest-icon')).toBeNull()
-    expect(view.getByText('완료 2')).toBeTruthy()
+    expect(within(남은것 as never).queryByTestId('schedule-done-check')).toBeNull()
     expect(view.getAllByTestId('schedule-done-icon')).toHaveLength(1)
-    const 흐린글자 = view.getByTestId('schedule-done-text')
-    expect(within(흐린글자).getByText('[길드] 주간 미션 포인트')).toBeTruthy()
-    expect(flattenStyle(흐린글자.props.style).opacity).toBeLessThan(1)
+    const 끝낸글자 = view.getByTestId('schedule-done-text')
+    expect(within(끝낸글자).getByTestId('schedule-done-check')).toBeTruthy()
+    expect(flattenStyle(within(끝낸글자).getByText('주간 미션 포인트').props.style).color).toBe(기본테마.textMuted)
+    expect(view.getByLabelText('주간 미션 포인트 완료')).toBeTruthy()
   })
 
   // 점수에 상한이 없어 끝냈는지보다 몇 점인지가 볼 값이다. 점수는 스케줄러 카드와 같은 `n점` 이다.
@@ -474,7 +503,7 @@ describe('펼친 본문은 묶음마다 남은 수/전체와 끝낸 것이다', 
     const 수로 = (done: boolean, score: number): ScheduleRowView =>
       스케줄행({ checklist: { weekly: [퀘스트('[길드] 지하 수로', 'guild_underground_waterway', done, score)] } })
 
-    it('남았으면 남은 줄에 `지하수로 0점` 이다', async () => {
+    it('남았으면 `지하수로 0점` 이다', async () => {
       const view = await 위젯([수로(false, 0)])
       await 탭(view, '주간')
       await 펼치기(view)
@@ -486,39 +515,32 @@ describe('펼친 본문은 묶음마다 남은 수/전체와 끝낸 것이다', 
       expect(view.queryByText('[길드] 지하 수로')).toBeNull()
     })
 
-    it('끝냈으면 `완료 n` 줄의 흐린 `지하수로 n점` 이다', async () => {
+    it('끝냈으면 앞에 체크를 놓은 흐린 `지하수로 n점` 이다', async () => {
       const view = await 위젯([수로(true, 52480)])
       await 탭(view, '주간')
       await 펼치기(view)
 
-      expect(view.getByText('완료 1')).toBeTruthy()
       expect(view.queryByTestId('schedule-done-icon')).toBeNull()
-      const 흐린글자 = view.getByTestId('schedule-done-text')
-      expect(within(흐린글자).getByText('지하수로')).toBeTruthy()
-      expect(within(흐린글자).getByText('52480점')).toBeTruthy()
-      expect(flattenStyle(흐린글자.props.style).opacity).toBeLessThan(1)
+      const 끝낸글자 = view.getByTestId('schedule-done-text')
+      expect(within(끝낸글자).getByTestId('schedule-done-check')).toBeTruthy()
+      expect(flattenStyle(within(끝낸글자).getByText('지하수로').props.style).color).toBe(기본테마.textMuted)
+      expect(within(끝낸글자).getByText('52480점')).toBeTruthy()
+      expect(view.getByLabelText('지하수로 52480점 완료')).toBeTruthy()
     })
   })
 
   // 이름까지 적으면 끝낸 것이 남은 것만큼 자리를 차지해 할 일을 찾는 눈이 거기에 걸린다.
-  it('끝낸 것은 이름 없이 `완료 n` 과 흐린 아이콘이다', async () => {
+  it('끝낸 퀘스트는 이름 글자 없이 체크를 놓은 아이콘이다. 이름은 읽어 주는 글에 있다', async () => {
     const view = await 위젯([반쯤()])
 
     await 펼치기(view)
 
-    expect(view.getByText('완료 2')).toBeTruthy()
+    const 끝낸것 = view.getAllByTestId('schedule-done-icon')
+    expect(끝낸것).toHaveLength(2)
+    for (const icon of 끝낸것) expect(within(icon).getByTestId('schedule-done-check')).toBeTruthy()
     expect(view.queryByText('레헬른')).toBeNull()
-    expect(view.queryByText('아르카나')).toBeNull()
-    const 흐린것 = view.getAllByTestId('schedule-done-icon')
-    expect(흐린것).toHaveLength(2)
-    for (const icon of 흐린것) expect(flattenStyle(icon.props.style).opacity).toBeLessThan(1)
-  })
-
-  it('끝낸 것이 없으면 `완료` 줄이 없다', async () => {
-    const view = await 위젯([스케줄행()])
-
-    await 펼치기(view)
-
+    expect(view.getByLabelText('레헬른 완료')).toBeTruthy()
+    expect(view.getByLabelText('아르카나 완료')).toBeTruthy()
     expect(view.queryByText(/^완료/)).toBeNull()
   })
 
@@ -534,21 +556,33 @@ describe('펼친 본문은 묶음마다 남은 수/전체와 끝낸 것이다', 
     expect(within(보스묶음 as never).getByTestId('schedule-fraction')).toBeTruthy()
   })
 
-  it('남은 보스는 초상 · 난이도 배지 · 이름이고, 끝낸 보스는 이름 없이 흐린 초상이다', async () => {
-    const view = await 위젯([
-      스케줄행({ checklist: { weeklyBosses: [보스('스우', 'lotus', 'hard'), 보스('파풀라투스', 'papulatus', 'chaos', true)] } }),
-    ])
+  it('남은 보스는 이름 글자 없이 난이도 고리와 배지를 두른 초상이다', async () => {
+    const view = await 위젯([스케줄행({ checklist: { weeklyBosses: [보스('스우', 'lotus', 'hard')] } })])
 
     await 탭(view, '주간')
     await 펼치기(view)
 
-    const [남은보스] = view.getAllByTestId('schedule-detail-boss')
-    expect(view.getAllByTestId('schedule-detail-boss')).toHaveLength(1)
-    expect(within(남은보스 as never).getByTestId('boss-portrait')).toBeTruthy()
-    expect(within(남은보스 as never).getByText('하드')).toBeTruthy()
-    expect(within(남은보스 as never).getByText('스우')).toBeTruthy()
+    const 남은보스 = view.getByTestId('schedule-detail-boss')
+    expect(within(남은보스).getByTestId('boss-ring-border', { includeHiddenElements: true })).toBeTruthy()
+    expect(within(남은보스).getByText('하드')).toBeTruthy()
+    expect(within(남은보스).getByLabelText('하드 스우')).toBeTruthy()
+    expect(view.queryByText('스우')).toBeNull()
+  })
+
+  // 난이도가 색으로만 보이는 곳이라, 색이 배지와 다르거나 읽어 주는 글에 난이도가 없으면 무엇을 끝냈는지 알 수 없다.
+  it('끝낸 보스는 배지 없이 난이도 고리만 두르고 체크를 놓은 초상이다', async () => {
+    const view = await 위젯([스케줄행({ checklist: { weeklyBosses: [보스('파풀라투스', 'papulatus', 'chaos', true)] } })])
+
+    await 탭(view, '주간')
+    await 펼치기(view)
+
+    const 끝낸보스 = view.getByTestId('schedule-done-icon')
+    const 고리 = within(끝낸보스).getByTestId('schedule-done-ring', { includeHiddenElements: true })
+    expect(고리.props.stroke.payload).toBe(processColor(difficultyBadgeStyle('chaos').border.borderColor as string))
+    expect(within(끝낸보스).getByTestId('schedule-done-check')).toBeTruthy()
+    expect(within(끝낸보스).getByLabelText('카오스 파풀라투스 완료')).toBeTruthy()
+    expect(view.queryByText('카오스')).toBeNull()
     expect(view.queryByText('파풀라투스')).toBeNull()
-    expect(view.getByText('완료 1')).toBeTruthy()
   })
 })
 
@@ -568,7 +602,7 @@ describe('다 끝낸 행', () => {
     await 펼치기(view)
 
     expect(view.getByTestId('schedule-detail')).toBeTruthy()
-    expect(view.getByText('완료 2')).toBeTruthy()
+    expect(view.getAllByTestId('schedule-done-icon')).toHaveLength(2)
     expect(view.queryByTestId('schedule-fraction')).toBeNull()
   })
 
@@ -634,51 +668,50 @@ describe('그림이 없는 얼굴', () => {
   })
 })
 
-// 세로는 폰과 같은 행이고, 가로는 캐릭터마다 펼친 채 서는 세로 열이다.
+// 폭이 넉넉해 캐릭터마다 칸 하나에 펼친 채 둔다. 폰처럼 눌러 펼치지 않는다.
 describe('태블릿', () => {
   afterEach(() => 폰_창으로())
 
-  it('세로는 캐릭터마다 한 줄이고 눌러 펼친다', async () => {
-    await 태블릿_창('세로')
-    const view = await 위젯(스케줄목록(6))
+  const 줄마다_칸_폭 = (view: 위젯화면): unknown[][] =>
+    view
+      .getAllByTestId('schedule-column-line')
+      .map((line) => within(line).getAllByTestId('schedule-column').map((column) => flattenStyle(column.props.style).width))
 
-    expect(view.getAllByTestId('schedule-row')).toHaveLength(6)
-    expect(view.queryByTestId('schedule-column')).toBeNull()
-    await 펼치기(view)
-    expect(view.getAllByTestId('schedule-detail')).toHaveLength(1)
-  })
-
-  // 위젯 안쪽 폭 1040 − 28 에 열 여섯과 사이 8 다섯이 든다.
-  it('가로는 여섯 열이고, 누르지 않아도 퀘스트 아래에 보스가 선다', async () => {
-    await 태블릿_창('가로')
-    const view = await 위젯(스케줄목록(6))
-    await 탭(view, '주간')
-    const 열들 = view.getAllByTestId('schedule-column')
-
-    expect(열들.map((column) => flattenStyle(column.props.style).width)).toEqual([162, 162, 162, 162, 162, 162])
-    expect(view.queryByTestId('schedule-toggle')).toBeNull()
-    expect(view.queryByTestId('schedule-columns-scroll')).toBeNull()
-    expect(within(열들[0]).getAllByText(/^(퀘스트|보스)$/).map((node) => node.props.children)).toEqual(['퀘스트', '보스'])
-  })
-
-  it('일곱 명부터 열 폭을 그대로 두고 옆으로 넘긴다', async () => {
+  // 위젯 안쪽 폭 1040 − 28 에 칸 셋과 사이 8 둘이 든다.
+  it('가로는 한 줄에 셋이고, 넷부터는 옆으로 넘기지 않고 다음 줄로 내린다', async () => {
     await 태블릿_창('가로')
     const view = await 위젯(스케줄목록(7))
 
-    expect(within(view.getByTestId('schedule-columns-scroll')).getAllByTestId('schedule-column')).toHaveLength(7)
-    expect(flattenStyle(view.getAllByTestId('schedule-column')[6].props.style).width).toBe(162)
+    expect(줄마다_칸_폭(view)).toEqual([[332, 332, 332], [332, 332, 332], [332]])
   })
 
-  // 하나 · 둘이 여섯 명 폭의 열로 서면 위젯의 대부분이 빈다. 웹도 셋부터 열이다.
-  it('가로여도 둘까지는 줄이다', async () => {
+  // 위젯 안쪽 폭 772 − 28 에 칸 둘과 사이 8 이 든다.
+  it('세로는 한 줄에 둘이다', async () => {
+    await 태블릿_창('세로')
+    const view = await 위젯(스케줄목록(3))
+
+    expect(줄마다_칸_폭(view)).toEqual([[368, 368], [368]])
+  })
+
+  it('캐릭터가 한 줄에 놓을 수보다 적으면 있는 칸끼리 폭을 나눠 다 쓴다', async () => {
     await 태블릿_창('가로')
-    const view = await 위젯(스케줄목록(2))
 
-    expect(view.queryByTestId('schedule-column')).toBeNull()
-    expect(view.getAllByTestId('schedule-row')).toHaveLength(2)
+    expect(줄마다_칸_폭(await 위젯(스케줄목록(2)))).toEqual([[502, 502]])
+    expect(줄마다_칸_폭(await 위젯(스케줄목록(1)))).toEqual([[1012]])
   })
 
-  it('열도 다 끝냈으면 `CLEAR`, 못 읽었으면 그 사실만 말한다', async () => {
+  it.each(['세로', '가로'] as const)('%s 는 누르지 않아도 모든 캐릭터의 퀘스트와 보스가 보인다', async (방향) => {
+    await 태블릿_창(방향)
+    const view = await 위젯(스케줄목록(3))
+    await 탭(view, '주간')
+
+    expect(view.queryByTestId('schedule-toggle')).toBeNull()
+    for (const column of view.getAllByTestId('schedule-column')) {
+      expect(within(column).getAllByText(/^(퀘스트|보스)$/).map((node) => node.props.children)).toEqual(['퀘스트', '보스'])
+    }
+  })
+
+  it('칸도 다 끝냈으면 `CLEAR`, 못 읽었으면 그 사실만 말한다', async () => {
     await 태블릿_창('가로')
     const view = await 위젯([
       스케줄행({ ocid: 'a' }),

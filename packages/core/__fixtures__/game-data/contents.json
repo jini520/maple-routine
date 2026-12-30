@@ -436,6 +436,26 @@
       "regionIconAssetId": "3b9fc9b6-8109-43f4-aac3-8a0e0dc3199b"
     },
     {
+      "id": "cc4f57ba-3895-4af4-8108-d3b5fc43a96b",
+      "key": "daily_quest_ultima_polis",
+      "cycle": "daily",
+      "apiName": "[일일 퀘스트] 울티마 폴리스 에르다 포착",
+      "categoryId": "0a2fdecc-d6ae-4994-9783-266a4e7e4fad",
+      "name": "울티마 폴리스 에르다 포착",
+      "shortName": "울티마 폴리스",
+      "countTag": null,
+      "type": "quest",
+      "checkType": "state_only",
+      "maxCount": null,
+      "requiredLevel": 300,
+      "validFrom": null,
+      "validUntil": null,
+      "shareScope": "character",
+      "backgroundMapAssetId": "b6a114bf-4242-4c25-b4a1-a963346317e0",
+      "backgroundPortraitAssetId": null,
+      "regionIconAssetId": "8b5f306d-a03d-4da7-8499-91102cab883b"
+    },
+    {
       "id": "8c15e3b5-0d3b-42f5-b721-15261462efc8",
       "key": "epic_dungeon_high_mountain",
       "cycle": "weekly",
