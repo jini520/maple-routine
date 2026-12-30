@@ -1,7 +1,8 @@
 'use client'
 
 import { saveIncomeRecord, saveIncomeRecords } from '@maple-routine/core/features/cashbook/record-actions'
-import { loadFragmentStorage, loadHuntCoreStorage, loadTrackedCharacters } from '@maple-routine/core/features/cashbook/records'
+import { loadFragmentStorage, loadHuntCoreStorage } from '@maple-routine/core/features/cashbook/records'
+import { useTrackedCharacters } from '@maple-routine/core/features/cashbook/use-tracked-characters'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { addToInventory, editInventoryRemaining, removeInventoryRemaining, skipDrop } from '@maple-routine/core/features/inventory/actions'
@@ -14,13 +15,12 @@ import type { HuntOwner } from '@maple-routine/core/features/inventory/hunt-owne
 import { useInventory } from '@maple-routine/core/features/inventory/query'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
 import { usePathname } from 'next/navigation'
-import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
 
 import { ErrorState } from '../../components/molecules/ErrorState'
 import { cellMenuAnchorOf } from '../../components/molecules/InventoryCell'
 import { LoadingState } from '../../components/molecules/LoadingState'
-import type { CashbookCharacter } from '../../components/organisms/CashbookFields'
 import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryModal'
 import { FaqModal } from '../../components/organisms/FaqModal'
 import type { InventoryBoardProps } from '../../components/organisms/InventoryBoard'
@@ -299,11 +299,9 @@ function InventoryAddHost({ onClose }: { readonly onClose: () => void }) {
  */
 function HuntSaleHost({ itemKey, owner, onClose }: { readonly itemKey: string; readonly owner: HuntOwner; readonly onClose: () => void }) {
   const { ocids, faceOcid, untracked } = owner
-  const [characters, setCharacters] = useState<readonly CashbookCharacter[]>([])
+  const tracked = useTrackedCharacters()
+  const characters = useMemo(() => tracked.filter((each) => ocids.includes(each.ocid)), [tracked, ocids])
   const dataStartDate = useDataStartDateStore((state) => state.startDateKey)
-  useEffect(() => {
-    void loadTrackedCharacters().then((all) => setCharacters(all.filter((each) => ocids.includes(each.ocid))), () => undefined)
-  }, [ocids])
   return (
     <HuntSaleModal
       itemKey={itemKey}

@@ -438,9 +438,9 @@ export const page: CanvasPage = {
     ],
     [
       board('web-content-phone', '컨텐츠 스케줄러 · 좁은 폭', [
-        narrowScene('phone', '일일', (theme) => <ContentPage theme={theme} tab="daily" state={cards(MANUAL, 'daily')} />, { height: 1432 }),
-        narrowScene('phone', '주간', (theme) => <ContentPage theme={theme} tab="weekly" state={cards(MANUAL, 'weekly')} />, { height: 1767 }),
-        narrowScene('phone', '공유', (theme) => <ContentPage theme={theme} tab="shared" state={cards(MANUAL, 'shared')} />, { height: 1490 }),
+        narrowScene('phone', '일일', (theme) => <ContentPage theme={theme} tab="daily" state={cards(MANUAL, 'daily')} />, { height: 1404 }),
+        narrowScene('phone', '주간', (theme) => <ContentPage theme={theme} tab="weekly" state={cards(MANUAL, 'weekly')} />, { height: 1739 }),
+        narrowScene('phone', '공유', (theme) => <ContentPage theme={theme} tab="shared" state={cards(MANUAL, 'shared')} />, { height: 1462 }),
       ]),
       board('web-content-manage-phone', '컨텐츠 스케줄러 · 좁은 폭 · 컨텐츠 관리 페이지', [
         narrowScene('phone', '컨텐츠 관리 · 일일', (theme) => <ManagePage theme={theme} tab="daily" />, { height: 2003 }),

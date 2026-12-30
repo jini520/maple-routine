@@ -12,6 +12,7 @@ import { MoreBody } from '../../components/templates/MoreBody'
 import { useNoticeFeed } from '../../features/notices/NoticeFeedProvider'
 import { useFrame } from '../../frame/use-frame'
 import { useNoticeModal } from '../site-notice-modals'
+import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
 
 /**
@@ -40,6 +41,8 @@ export function MoreHost() {
 
   return (
     <>
+      {/* 로그인 전에는 넥슨 데이터를 부르지 않아 점검과 상관없다. */}
+      {access === 'ready' ? <StatusStripsHost page="more" /> : null}
       <MoreBody
         faq={faq}
         feed={feed}

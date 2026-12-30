@@ -34,6 +34,7 @@ import {
 } from '../../components/templates/ContentSchedulerBody'
 import { useFrame } from '../../frame/use-frame'
 import { scrollBackTo } from '../../navigation/back-closes-page'
+import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
 import { ContentManagePage } from './content-manage-page'
 
@@ -221,6 +222,7 @@ function ContentSchedulerContent() {
 
   return (
     <>
+      <StatusStripsHost page="content" />
       <ContentSchedulerBody
         faq={faq}
         caption={formatFetchedAt(fetchedAt)}

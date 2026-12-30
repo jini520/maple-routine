@@ -8,6 +8,7 @@
     "site-release-notes.tsx",
     "site-footer.tsx",
     "site-ads.tsx",
+    "status-strips-host.tsx",
     "ads.txt/route.ts",
     "robots.ts",
     "sitemap.ts",

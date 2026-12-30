@@ -70,7 +70,7 @@ describe('대표 캐릭터 동작', () => {
 
   describe('여는 자리', () => {
     const greeting = (view: RepresentativeView, onOpenMotion: () => void) =>
-      createElement(TodayGreeting, { representative: view, fetchedAt: null, dailyResetAtMs: 0, weeklyResetAtMs: 0, onOpenMotion })
+      createElement(TodayGreeting, { representative: view, awaitsInfo: false, fetchedAt: null, dailyResetAtMs: 0, weeklyResetAtMs: 0, onOpenMotion })
 
     it('인사 줄의 전신 그림 칸을 누르면 창을 연다', async () => {
       const open = jest.fn()

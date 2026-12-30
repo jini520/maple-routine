@@ -4,6 +4,8 @@
 // 좁음 · 중간 폭의 웹 가계부. 제목 줄 밖으로 내려간 기간과 단추, 날짜 아래에 서는 달력 금액, 좁은 폭에서 수입과 지출이 섞인 한 목록,
 // 가운데 창으로 남는 기록 창과 그 뒤로 가기를 본다. 넓은 폭은 `cashbook.test.tsx` 와 `cashbook-modal.test.tsx` 가 본다.
 import type { DayRecord } from '@maple-routine/core/features/cashbook/records'
+import { MAINTENANCE_PICK_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
+import { nexonMaintenanceReporter, resetNexonMaintenanceForTest } from '@maple-routine/core/features/nexon-maintenance/store'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { IncomeRecord } from '@maple-routine/core/storage/income'
 import type { SpendRecord } from '@maple-routine/core/storage/spend'
@@ -18,6 +20,7 @@ jest.mock('next/navigation', () => ({ usePathname: () => '/cashbook' }))
 jest.mock('../../../app/web-shell', () => ({ useWebSession: () => ({ access: 'ready' }) }))
 jest.mock('../../../app/ledger-loading', () => ({ LedgerLoading: () => null }))
 jest.mock('@maple-routine/core/features/faq/use-faq-sheet', () => ({ useFaqSheet: () => null }))
+jest.mock('@maple-routine/core/features/settlement/query', () => ({ useSettlementBanner: () => ({ visible: mockSettling, dismiss: async () => {} }) }))
 jest.mock('@maple-routine/core/features/ledger/LedgerDataProvider', () => ({
   LedgerDataProvider: ({ children }: { children: React.ReactNode }) => children,
 }))
@@ -39,7 +42,6 @@ jest.mock('@maple-routine/core/features/cashbook/record-actions', () => ({
 }))
 jest.mock('@maple-routine/core/features/cashbook/records', () => ({
   ...jest.requireActual<object>('@maple-routine/core/features/cashbook/records'),
-  loadTrackedCharacters: async () => [{ ocid: 'ocid-adel', name: '아델', level: 285, worldKey: 'scania' }],
   loadLastPointRate: async () => null,
   loadLastHunts: async () => ({}),
   loadTypedMesoRates: async () => ({}),
@@ -48,9 +50,14 @@ jest.mock('@maple-routine/core/features/cashbook/records', () => ({
   loadHexaStorageChecks: async () => ({ useStorage: false, storageAsSpend: false }),
 }))
 
+jest.mock('@maple-routine/core/features/cashbook/use-tracked-characters', () => ({ useTrackedCharacters: () => mockCharacters }))
+
 const TODAY = getCurrentKstDateKey(new Date())
 const mockAmounts = { [TODAY]: { incomeMeso: 300_000_000, expenseMeso: 100_000_000 } }
 let mockDay: readonly DayRecord[] = []
+let mockSettling = false
+const ADEL = { ocid: 'ocid-adel', name: '아델', level: 285, worldKey: 'scania' }
+let mockCharacters = [ADEL]
 let mockSave: () => Promise<void> = async () => {}
 
 function income(id: string, recordedAt: string): DayRecord {
@@ -115,6 +122,9 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
+  resetNexonMaintenanceForTest()
+  mockSettling = false
+  mockCharacters = [ADEL]
   window.history.replaceState({ at: 'cashbook' }, '', '/cashbook')
   mockDay = [income('in-1', `${TODAY}T01:00:00Z`)]
   mockSave = async () => {}
@@ -167,6 +177,46 @@ async function pressAndRelease(name: string): Promise<void> {
 const pageEntries = () => (window.history.state as { mapleClosablePage?: number }).mapleClosablePage ?? 0
 const title = () => container.querySelector('h1')!
 const today = () => container.querySelector<HTMLElement>(`[data-calendar-day="${TODAY}"]`)!
+
+describe('넥슨 점검 · 결산', () => {
+  it('결산 띠와 점검 띠가 제목 위에 선다', async () => {
+    mockSettling = true
+    nexonMaintenanceReporter.maintenance('game', '/character/basic')
+    await show('phone')
+    const settlement = button('결산 안내 닫기')
+    const maintenance = button('점검 안내 닫기')
+    expect(settlement.compareDocumentPosition(maintenance)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(maintenance.compareDocumentPosition(title())).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  /** 기타 수입을 새로 여는 창의 캐릭터 칸 */
+  async function characterField(): Promise<HTMLButtonElement> {
+    await openAdd('수입')
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-cashbook-category="etc"]')!.click())
+    return button('캐릭터 고르기')
+  }
+
+  it('점검 중이라 고를 캐릭터가 하나도 없으면 캐릭터 칸이 잠기고 언제 고를 수 있는지 적는다', async () => {
+    mockCharacters = []
+    nexonMaintenanceReporter.maintenance('game', '/character/basic')
+    await show('wide')
+    const field = await characterField()
+    expect(field.textContent).toContain(MAINTENANCE_PICK_TEXT)
+    expect(field.disabled).toBe(true)
+  })
+
+  it.each([
+    ['점검 중이어도 고를 캐릭터가 있으면', true, [ADEL]],
+    ['고를 캐릭터가 없어도 점검이 아니면', false, []],
+  ])('%s 캐릭터 칸은 그대로다', async (_, maintenance, characters) => {
+    mockCharacters = characters
+    if (maintenance) nexonMaintenanceReporter.maintenance('game', '/character/basic')
+    await show('wide')
+    const field = await characterField()
+    expect(field.textContent).toContain('캐릭터 선택')
+    expect(field.disabled).toBe(false)
+  })
+})
 
 describe('제목 줄', () => {
   /** 제목 · 기록 추가 · 이전 기간이 `주간 · 월간` 과 같은 줄에 있는가 */

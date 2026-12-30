@@ -5,6 +5,7 @@ import type { CharacterGroup } from '@maple-routine/core/features/boss-profit/ch
 import type { BossProfitWeeklySubtotal } from '@maple-routine/core/features/boss-profit/period-snapshot'
 import type { BossRowParty, CharacterCardFacts, PeriodSummaryFacts } from '@maple-routine/core/features/boss-profit/profit-view'
 import type { BossProfitRow as BossProfitRowData } from '@maple-routine/core/features/boss-profit/rows'
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -236,6 +237,13 @@ describe('본문', () => {
     expect(detail).toMatch(/<button[^>]*>(?:(?!<\/button>).)*보스 관리<\/button>/)
     expect(detail.indexOf('보스 관리')).toBeGreaterThan(detail.indexOf('<h2'))
     expect(detail).not.toContain('lucide-chevron-right')
+  })
+
+  // 이름을 모르는 캐릭터는 카드를 만들지 않는다. 처치한 보스가 없다고 하면 있는 기록을 없다고 하는 것이 된다.
+  it('넥슨이 점검 중이라 캐릭터 이름을 하나도 모르면 처치한 보스가 없다고 하지 않고 언제 채워지는지 적는다', () => {
+    const markup = body({ kind: 'awaits-names' })
+    expect(markup).toContain(MAINTENANCE_CHARACTER_TEXT)
+    expect(markup).not.toContain('아직 처치한 보스가 없습니다')
   })
 
   it('불러오지 못한 기간은 다시 시도가 서는 경고다', () => {

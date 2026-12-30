@@ -1,6 +1,7 @@
 // 웹 today 의 좁음 · 중간 폭. 폭 구간마다의 블록 차례, 초기화까지 카드와 MASPI 카드가 서는 구간을 본다. 좁음 · 중간 폭에서 모양이 바뀌는
 // 위젯(좁은 폭 공유 컨텐츠의 고른 메이플 ID, 중간 폭 결정석 판매의 한 줄, 다음 파티 스케줄의 D-day 줄, 좁은 폭의 MASPI · 대표 캐릭터 카드)도
 // 본다. 눌러 보는 것은 `today-narrow-press.test.tsx`, 넓은 폭은 `today-widgets.test.tsx` 가 본다.
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
 import type { NextPartyView, SharedContentGroupView, TodayViewModel, UndecidedPartyView, WeeklyIncomeView } from '@maple-routine/core/features/today/view-model'
 import { renderToStaticMarkup } from 'react-dom/server'
 
@@ -220,5 +221,19 @@ describe('위젯', () => {
     expect(unknown).toContain('조회 불가')
     expect(unknown).not.toContain('EXP')
     expect(section(bodyHtml('phone'), '대표 캐릭터')).toContain('추적 중인 캐릭터가 없습니다')
+  })
+
+  it('넥슨이 점검 중이라 받지 못한 대표 캐릭터는 EXP 를 모르면 EXP 띠 자리에, 이름을 모르면 카드에 언제 채워지는지 적는다', () => {
+    const card = (representative: object | null) =>
+      section(bodyHtml('phone', { view: viewOf({ representative: representative as never, awaitsRepresentativeInfo: true }) }), '대표 캐릭터')
+
+    const noExp = card({ ...REPRESENTATIVE, expRate: undefined })
+    expect(noExp).toContain('아델')
+    expect(noExp).toContain(MAINTENANCE_CHARACTER_TEXT)
+    expect(noExp).not.toContain('role="progressbar"')
+
+    const noName = card(null)
+    expect(noName).toContain(MAINTENANCE_CHARACTER_TEXT)
+    expect(noName).not.toContain('추적 중인 캐릭터가 없습니다')
   })
 })

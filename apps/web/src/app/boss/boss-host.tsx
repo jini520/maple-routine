@@ -37,6 +37,7 @@ import {
 } from '../../components/templates/BossSchedulerBody'
 import { useFrame } from '../../frame/use-frame'
 import { scrollBackTo } from '../../navigation/back-closes-page'
+import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
 import { BossManageHost, BossManagePage } from './boss-manage-host'
 
@@ -248,6 +249,7 @@ function BossSchedulerContent() {
 
   return (
     <>
+      <StatusStripsHost page="boss" />
       <BossSchedulerBody
         faq={faq}
         caption={formatFetchedAt(fetchedAt)}

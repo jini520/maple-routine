@@ -1,5 +1,6 @@
 'use client'
 
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
 import type { BossCycle } from '@maple-routine/core/types'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { Leaf } from 'lucide-react'
@@ -38,6 +39,8 @@ export interface ProfitHeadView {
  * - `no-characters`: 추적 캐릭터가 없다. 기간 · 탭 없이 고르러 가는 안내다
  * - `loading`: 이 기간을 아직 읽지 못했거나 창 동기화를 기다린다
  * - `failed`: 카드가 하나도 없는데 기간을 불러오지 못했다. 카드가 있으면 실패는 토스트가 알린다
+ * - `awaits-names`: 카드가 하나도 없는데 넥슨이 점검 중이라 캐릭터의 이름을 하나도 모른다. 이름을 모르는 캐릭터는 카드를 만들지 않아,
+ *   기록이 있는지 없는지 말할 수 없다
  * - `no-kills`: 확정된 빈 기간이다
  * - `cards`: 총 수입 요약 · 캐릭터 카드 · 고른 캐릭터의 상세. 고를 수 있는 캐릭터가 없으면 상세가 `null` 이다. 좁은 폭은 카드를 눌러 펼쳐서
  *   늘 `null` 이다
@@ -46,6 +49,7 @@ export type BossProfitBodyState =
   | { readonly kind: 'no-characters' }
   | { readonly kind: 'loading'; readonly message: string }
   | { readonly kind: 'failed'; readonly onRetry: () => void }
+  | { readonly kind: 'awaits-names' }
   | { readonly kind: 'no-kills' }
   | { readonly kind: 'cards'; readonly summary: ReactNode; readonly cards: ReactNode; readonly detail: ReactNode | null }
 
@@ -78,6 +82,8 @@ function StateBody({ state }: { readonly state: Exclude<BossProfitBodyState, { k
       )
     case 'failed':
       return <FailedNotice title="이 기간을 불러오지 못했습니다" onRetry={state.onRetry} />
+    case 'awaits-names':
+      return <NoticeRow icon={ProfitIcon} tone="accent" title={MAINTENANCE_CHARACTER_TEXT} />
     case 'no-kills':
       return <NoticeRow icon={ProfitIcon} tone="accent" title="아직 처치한 보스가 없습니다" description="보스를 처치하면 수입이 자동으로 집계됩니다" />
   }

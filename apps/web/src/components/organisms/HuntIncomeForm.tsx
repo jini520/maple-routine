@@ -22,6 +22,7 @@ import { Segment } from '../molecules/Segment'
 import {
   AmountInput,
   AmountRow,
+  CharacterSelectRow,
   CountStepper,
   FeeFieldRow,
   FieldCard,
@@ -138,9 +139,8 @@ function HuntCalculatorForm(props: HuntFormProps & { readonly toggle: ReactNode 
   return (
     <>
       <FormBody toggle={props.toggle}>
-        <SelectRow
-          label="캐릭터"
-          placeholder="캐릭터 선택"
+        <CharacterSelectRow
+          optionCount={props.characters.length}
           options={characterSelectOptions(props.characters, { level: true })}
           selected={ocid}
           onSelect={(next) => void form.selectCharacter(next)}
@@ -293,9 +293,8 @@ function HuntHandsForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
   return (
     <>
       <FormBody toggle={props.toggle}>
-        <SelectRow
-          label="캐릭터"
-          placeholder="캐릭터 선택"
+        <CharacterSelectRow
+          optionCount={props.characters.length}
           options={characterSelectOptions(props.characters, { level: true })}
           selected={ocid}
           onSelect={form.selectCharacter}
@@ -364,9 +363,8 @@ function HuntManualForm(props: HuntFormProps & { readonly toggle: ReactNode }) {
   return (
     <>
       <FormBody toggle={props.toggle}>
-        <SelectRow
-          label="캐릭터"
-          placeholder="캐릭터 선택"
+        <CharacterSelectRow
+          optionCount={props.characters.length}
           options={characterSelectOptions(props.characters, { level: true })}
           selected={form.ocid}
           onSelect={form.selectCharacter}

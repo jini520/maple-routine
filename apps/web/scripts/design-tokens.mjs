@@ -44,6 +44,9 @@ export const USAGE = {
   'media-surface-2': '그림 카드 안의 한 단 밝은 면.',
   'media-ink': '그림 카드 위의 글자.',
   'media-ink-muted': '그림 카드 위의 보조 글자.',
+  'settlement-ink': '본문 맨 위 결산 · 점검 띠의 굵은 첫 줄.',
+  'settlement-ink-muted': '결산 · 점검 띠의 둘째 줄과 X.',
+  'settlement-mark': '결산 · 점검 띠의 아이콘.',
   'third-ink': '개발 노트 창의 `스토어 업데이트 필요` 배지 글자.',
 }
 

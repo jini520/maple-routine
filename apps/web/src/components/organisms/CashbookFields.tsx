@@ -4,8 +4,10 @@ import { POINT_QUICK_ADDS } from '@maple-routine/core/constants/domain/quick-add
 import type { SheetAccount } from '@maple-routine/core/features/cashbook/account-names'
 import type { HeldNote } from '@maple-routine/core/features/cashbook/hunt-loot-sale-form'
 import { accountOwnerValue } from '@maple-routine/core/features/cashbook/owner-value'
+import { useCharacterPlaceholder } from '@maple-routine/core/features/cashbook/use-character-placeholder'
 import { mesoUnitOf, rememberMesoUnit } from '@maple-routine/core/features/input-card/meso-unit'
 import { catalogMatches, inventoryCatalog, type CatalogItem } from '@maple-routine/core/features/inventory/catalog'
+import { MAINTENANCE_PICK_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
 import { getAssetImage } from '@maple-routine/core/lib/assets/asset-lookup'
 import { formatMesoUnits } from '@maple-routine/core/lib/drop/drop-price'
 import { caretAfterDigits, digitsBefore } from '@maple-routine/core/lib/meso-input/meso-caret'
@@ -209,10 +211,31 @@ export function characterSelectOptions(
 /**
  * 주인 고르개의 보기. 캐릭터 뒤에 메이플 ID 가 선다. 메이플 ID 에 붙일 수 없는 분류는 `accounts` 가 빈 목록이다.
  *
- * @example <SelectRow label="캐릭터" placeholder="캐릭터 선택" options={ownerSelectOptions(characters, accounts)} selected={form.owner} onSelect={form.setOwner} />
+ * @example <CharacterSelectRow optionCount={characters.length + accounts.length} options={ownerSelectOptions(characters, accounts)} selected={form.owner} onSelect={form.setOwner} />
  */
 export function ownerSelectOptions(characters: readonly CashbookCharacter[], accounts: readonly SheetAccount[]): SelectRowOption[] {
   return [...characterSelectOptions(characters), ...accounts.map((account) => ({ value: accountOwnerValue(account.accountId), label: account.label }))]
+}
+
+/**
+ * 캐릭터(와 메이플 ID)를 고르는 줄. 넥슨이 점검 중이라 고를 것이 하나도 없으면 잠그고, 언제 고를 수 있는지를 자리표시자로 적는다.
+ *
+ * @example <CharacterSelectRow optionCount={characters.length} options={characterSelectOptions(characters)} selected={form.ocid} onSelect={form.setOcid} />
+ */
+export function CharacterSelectRow({
+  label = '캐릭터',
+  optionCount,
+  ...row
+}: {
+  readonly label?: string
+  /** 고를 수 있는 캐릭터와 메이플 ID 의 수. 받는 캐릭터 칸은 보내는 캐릭터를 뺀 수가 아니라 창이 받은 캐릭터 수를 넘긴다 */
+  readonly optionCount: number
+  readonly options: readonly SelectRowOption[]
+  readonly selected: string | null
+  readonly onSelect: (value: string) => void
+}) {
+  const placeholder = useCharacterPlaceholder(optionCount)
+  return <SelectRow label={label} placeholder={placeholder} disabled={placeholder === MAINTENANCE_PICK_TEXT} {...row} />
 }
 
 /** 보기의 그림 · 레벨 · 이름. 닫힌 줄과 목록 줄이 같은 모양이다. 둘이 갈리면 지금 고른 것과 고를 수 있는 것이 다른 종류로 보인다 */
@@ -256,7 +279,7 @@ function HeldNotes({ notes, ink }: { readonly notes: readonly HeldNote[]; readon
  * 값이 `null` 인 보기(`선택 안함`)를 고르면 닫힌 줄에 자리표시자가 선다. 사냥터 칸은 줄 안 둘째 줄(`below`)에 포스 · 레벨 · 마릿수 캡슐을
  * 두고, 목록 줄을 따로 그린다(`renderOption`). 보기가 묶음(`group`)을 들면 묶음마다 머리가 선다. 앱 `SelectField` 의 묶음 머리와 같다.
  *
- * @example <SelectRow label="캐릭터" placeholder="캐릭터 선택" options={options} selected={form.ocid} onSelect={form.setOcid} />
+ * @example <SelectRow label="심볼" placeholder="심볼 선택" options={options} selected={form.symbolKey} onSelect={form.selectSymbol} />
  */
 export function SelectRow<V extends string | null = string>({
   label,

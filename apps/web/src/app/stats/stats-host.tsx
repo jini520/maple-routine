@@ -48,6 +48,7 @@ import { StatsNetCard } from '../../components/organisms/StatsNetCard'
 import { StatsTrendCard } from '../../components/organisms/StatsTrendCard'
 import { StatsBody } from '../../components/templates/StatsBody'
 import { LedgerLoading } from '../ledger-loading'
+import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
 
 const NO_DAYS: DaysByDate = {}
@@ -197,6 +198,7 @@ export function StatsHost() {
   if (access !== 'ready') return null
   return (
     <LedgerDataProvider>
+      <StatusStripsHost page="stats" />
       <StatsContent />
       <LedgerLoading />
     </LedgerDataProvider>

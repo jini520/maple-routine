@@ -14,10 +14,7 @@ jest.mock('next/navigation', () => ({ usePathname: () => '/cashbook/trades', use
 jest.mock('../../../app/web-shell', () => ({ useWebSession: () => ({ access: 'ready' }) }))
 jest.mock('@maple-routine/core/features/faq/use-faq-sheet', () => ({ useFaqSheet: () => null }))
 jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: () => null }))
-jest.mock('@maple-routine/core/features/cashbook/records', () => ({
-  ...jest.requireActual<object>('@maple-routine/core/features/cashbook/records'),
-  loadTrackedCharacters: async () => [],
-}))
+jest.mock('@maple-routine/core/features/cashbook/use-tracked-characters', () => ({ useTrackedCharacters: () => [] }))
 jest.mock('@maple-routine/core/features/trade-history/query', () => ({
   useTradeHistory: () => ({ data: { rows: [], owners: [], floorDateKey: '2025-06-01' }, failed: false, retry: () => {} }),
 }))
