@@ -75,7 +75,7 @@ beforeEach(async () => {
   jest.clearAllMocks()
   mockRunManualSave.mockImplementation(async (_route: unknown, work: (session: unknown) => Promise<unknown>) => work(mockSession))
   apiKeyStore.getAuthConfig.mockResolvedValue(설정(부계정키))
-  serverState.getServerAccounts.mockResolvedValue({ reported: {}, registered: [`login-1:${apiKeyHashHex('부-키')}`] })
+  serverState.getServerAccounts.mockResolvedValue({ reported: null, registered: [`login-1:${apiKeyHashHex('부-키')}`] })
   owners.getMapleIdsByNexonAccount.mockResolvedValue(new Map([['login-1', ['m-main']], ['k-sub', ['m-sub']]]))
   owners.getCharacterAccountSightings.mockResolvedValue([])
   server.registerSubAccountOnServer.mockResolvedValue('registered')
@@ -269,7 +269,7 @@ describe('삭제', () => {
   it('해제하면 서버에 등록했다고 적은 그 키의 값을 뺀다', async () => {
     await useAccountManageStore.getState().removeAccount('k-sub')
 
-    expect(serverState.setServerAccounts).toHaveBeenCalledWith({ reported: {}, registered: [] })
+    expect(serverState.setServerAccounts).toHaveBeenCalledWith({ reported: null, registered: [] })
   })
 
   it.each([
@@ -379,7 +379,7 @@ describe('다른 기기가 해제한 부계정', () => {
 
     expect(server.unregisterSubAccountOnServer).not.toHaveBeenCalled()
     expect(apiKeyStore.removeApiKey).toHaveBeenCalledWith('부-키')
-    expect(serverState.setServerAccounts).toHaveBeenCalledWith({ reported: {}, registered: [] })
+    expect(serverState.setServerAccounts).toHaveBeenCalledWith({ reported: null, registered: [] })
     // 기기가 스스로 빼는 것이라 손으로 적는 저장을 거치지 않는다.
     expect(selection.setTrackedCharacterOcids).toHaveBeenCalledWith(['o-main'], undefined)
     expect(mockRunManualSave).not.toHaveBeenCalled()
