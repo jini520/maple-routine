@@ -74,6 +74,7 @@
 | `features/auth/server-identity.ts` | 메인 신원의 헤더(`serverIdentityHeaders` · `mainServerIdentityOf`) |
 | `features/auth/current-credential.ts` | 캐릭터마다 넥슨을 부를 자격. `#` 로 시작하는 ocid 에는 자격을 주지 않는다 |
 | `lib/crypto/nexon-id-hash.ts` | 넥슨 식별자(메이플 ID · ocid)의 SHA-256 |
+| `lib/crypto/session-hash.ts` | 세션의 SHA-256. 메이플 ID 를 어느 로그인으로 알렸는지 기기에 적는 값이다 |
 | `storage/character-accounts.ts` | 넥슨 계정마다 본 메이플 ID. 신원은 기기 변환을 기다리지 않는 조회로 읽는다 |
 | `storage/server-accounts.ts` | 메이플 ID 를 알린 신원과 그때 서버가 돌려준 목록, 등록한 부계정 키(Preferences `serverAccounts`) |
 | `storage/server-sync-queue.ts` | 보낼 기록을 담는 대기 표(SQLite `server_sync_queue`). Preferences 기록의 바뀐 항목 넣기(`enqueueChangedPreferenceRecords`) · 넣지 않는 동안(`withServerSyncPaused`) · 목록을 읽은 뒤로 바뀌지 않은 대기 줄 지우기(`removeUntouchedServerSync`) · 손으로 적는 저장이 자기 기록을 가리는 대기 줄의 넣은 시각(`serverSyncQueueTimes`)과 받은 기록의 대기 줄 지우기(`removeServerSyncRecords`) |
