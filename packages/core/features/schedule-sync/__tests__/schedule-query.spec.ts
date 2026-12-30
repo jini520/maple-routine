@@ -1,4 +1,5 @@
 import { focusManager, QueryObserver } from '@tanstack/react-query'
+import { waitFor } from '@testing-library/react-native'
 
 import { queryClient } from '../../query/client'
 import { queryKeys } from '../../query/keys'
@@ -493,9 +494,22 @@ describe('onQueryCacheRestored', () => {
 
     await onQueryCacheRestored()
 
+    await waitFor(() =>
+      expect(queryClient.getQueryData(queryKeys.characterBasic('a'))).toMatchObject({ profile: { name: '강은호', level: 285 } }),
+    )
     expect(profilesMock).toHaveBeenCalledWith(['a', 'b'])
-    expect(queryClient.getQueryData(queryKeys.characterBasic('a'))).toMatchObject({ profile: { name: '강은호', level: 285 } })
     expect(queryClient.getQueryData(queryKeys.characterBasic('b'))).toBeUndefined()
+  })
+
+  // 기기 표는 기기 변환이 끝나야 읽힌다. 기다리면 그동안 화면의 쿼리가 하나도 시작하지 못한다.
+  it('기기 표를 아직 읽지 못해도 복원을 끝낸다', async () => {
+    profilesMock.mockReturnValueOnce(new Promise(() => undefined))
+    syncSchedulesMock.mockResolvedValue([synced('a'), synced('b')])
+    await prefetchSchedules()
+
+    await onQueryCacheRestored()
+
+    expect(queryClient.getQueryState(queryKeys.scheduleRound())?.isInvalidated).toBe(true)
   })
 
   it('앱을 켜면 신선해도 한 번 받는다', async () => {

@@ -2,7 +2,7 @@
  * 거래 내역. 아이템을 사고판 기록을 날짜 제목 아래 최신 순으로 모으고, 판매 · 구매 · 기간 · 캐릭터 · 아이템 이름으로 좁힌다.
  * 줄을 누르면 읽기 전용 상세 시트가 열리고, `거래로 이동` 이 가계부에서 그 기록을 연다.
  */
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Image, Pressable, View, type ScrollView } from 'react-native'
 import Animated, { useAnimatedRef, useAnimatedStyle, useScrollOffset } from 'react-native-reanimated'
 
@@ -27,7 +27,7 @@ import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
-import { loadTrackedCharacters } from '@maple-routine/core/features/cashbook/records'
+import { useTrackedCharacters } from '@maple-routine/core/features/cashbook/use-tracked-characters'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
 import { useTradeHistory } from '@maple-routine/core/features/trade-history/query'
@@ -182,11 +182,7 @@ export function TradeHistoryScreen(): React.JSX.Element {
   }))
   const [opened, setOpened] = useState<TradeRow | null>(null)
   /** 캐릭터 칸의 월드 엠블럼을 찾을 캐릭터. 가계부 시트와 같은 목록이다. */
-  const [characters, setCharacters] = useState<ReadonlyArray<{ ocid: string; worldKey: string | null }>>([])
-
-  useEffect(() => {
-    void loadTrackedCharacters().then(setCharacters, () => undefined)
-  }, [])
+  const characters = useTrackedCharacters()
 
   const floorDateKey = data?.floorDateKey ?? filter.from
   const sections = data === null ? [] : tradeSectionsOf(filterTradeRows(data.rows, filter), todayDateKey)
