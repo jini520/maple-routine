@@ -2452,6 +2452,18 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
         { ocid: 'ocid-1', name: '캐릭터-ocid-1', level: 200, imageUrl: null, world: '베라', worldKey: 'bera', jobClass: '렌' },
       ])
     })
+
+    // 표시가 없으면 선택에서 뺀 캐릭터가 아래 후보 칸에 고를 수 있는 것처럼 선다.
+    it('이미 조회 불가로 적힌 추적 캐릭터는 조회 불가로 남긴다', async () => {
+      await setTrackedOcids(['ocid-1'])
+      const { markScheduleProbeUnavailable } = require('../../../storage/schedule-probe-ledger') as typeof import('../../../storage/schedule-probe-ledger')
+      await markScheduleProbeUnavailable('ocid-1')
+      fetchCharacterBasicMock.mockRejectedValue(점검())
+
+      const { last } = await 부르기()
+
+      expect(last).toMatchObject([{ ocid: 'ocid-1', name: '캐릭터-ocid-1', unavailable: true }])
+    })
   })
 
   it('한 캐릭터에서 401(NexonAuthError)이 발생하면 전체를 에러로 던진다', async () => {

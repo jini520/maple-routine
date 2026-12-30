@@ -193,6 +193,10 @@
 | 회차에서 `character/basic` 이 실패했을 때 | 그 회차가 받은 `character/list` 의 이름 · 레벨 · 월드 · 직업과, 표에 있으면 그 얼굴. 조회 불가(`OPENAPI00003`)는 채우지 않는다 |
 
 - 추적 캐릭터만 채우고, 캐시에 값이 있으면 덮지 않는다. 점검인지 가리지 않는다. 앱을 켤 때는 아직 점검인지 모른다.
+- 저장된 쿼리 캐시의 복원은 이 채우기를 기다리지 않는다. 기기 표는 기기 변환이 끝나야 읽히고, 복원이 끝나야 화면의 쿼리가 시작한다. 기다리면
+  게임 데이터를 받지 못한 동안 웹의 MASPI 처럼 기록과 상관없는 페이지까지 값을 받지 못한다.
+- 가계부 시트의 캐릭터 목록은 화면을 연 뒤에 채워진 캐릭터도 넣는다(`features/cashbook/use-tracked-characters.ts`). 들어올 때 한 번만
+  읽으면, 고를 수 있게 된 뒤에도 빈 목록이 남아 칸이 점검 문구로 잠긴다.
 - EXP 와 길드는 두 곳에 없어서 모르는 값으로 남는다. 새 기기는 얼굴도 모른다. `character_profiles` 는 서버에 올리지 않는 표라 새
   기기에서 비어 있다. 얼굴을 모르면 `null` 이고 지금처럼 실루엣(초상화 레일은 이름 첫 글자)을 그린다. today 대표 캐릭터는 흰 실루엣
   전신을 세우고, 그림 칸을 눌러도 동작 시트를 열지 않는다([[ADR-147]] 결정 7).
@@ -226,7 +230,7 @@
 
 | 파일 | 확인하는 것 |
 |---|---|
-| `features/schedule-sync/__tests__/to-schedule-sync-error.spec.ts` | 결정 2: 넥슨 에러가 일곱 종류로 맞게 바뀌는지, 모르는 400 이 `network` 로 가는지 본다 |
+| `features/schedule-sync/__tests__/to-schedule-sync-error.spec.ts` | 결정 2: 넥슨 에러가 아홉 종류로 맞게 바뀌는지, 모르는 400 이 `network` 로 가는지 본다 |
 | `features/schedule-sync/__tests__/format.spec.ts` | 결정 3: 원인마다 문구가 다른지, 문구가 `~습니다` · `~주세요` 로 끝나는지, 429 와 `characterUnavailable` 에 버튼이 없는지, `network` 계열만 `다시 시도` 를 갖는지 본다 |
 | `features/schedule-sync/__tests__/use-sync-error-toast.spec.tsx` | 결정 3: 401 · 429 · 로그인 만료에 토스트를 띄우지 않는지, `characterUnavailable` 토스트에 버튼이 없는지 본다. 결정 8: 점검이면 토스트를 띄우지 않는지 본다 |
 | `nexon/__tests__/http.spec.ts` | 결정 8: 400 `OPENAPI00010` · 503 `OPENAPI00011` 이 `NexonMaintenanceError` 가 되는지, 코드 없는 503 은 그대로 네트워크 실패인지, 개발자 키를 빼지 않는지 본다 |
@@ -239,6 +243,8 @@
 | `app/settings/__tests__/SettingsScreen.test.tsx`(점검 배너) | 결정 8: 더보기에서 점검 배너가 머리글 다음, 소식 영역 앞에 서는지 본다 |
 | `features/nexon-maintenance/__tests__/store.spec.ts` | 결정 8: 메이플스토리 API 점검은 막혔던 경로가 성공해야 내리고 Open API 점검은 어느 성공이든 내리는지, 닫은 배너가 다음 점검에 다시 서는지 본다. 결정 9: 배너를 닫아도 점검 중으로 남는지 본다 |
 | `features/schedule-sync/__tests__/seed-basic.spec.ts` | 결정 9: 캐시가 빈 추적 캐릭터만 표의 값으로 채우는지, 있는 값을 덮지 않는지, 레벨을 모르는 줄을 건너뛰는지, 목록의 값과 표의 얼굴을 합치는지, 채운 값이 5분 가드에 걸리지 않는지 본다 |
+| `features/schedule-sync/__tests__/schedule-query.spec.ts` | 결정 9: 기기 표를 아직 읽지 못해도 복원이 끝나는지 본다 |
+| `features/cashbook/__tests__/use-tracked-characters.spec.tsx` | 결정 9: 화면을 연 뒤 채워진 캐릭터가 가계부 시트의 목록에 서는지, 목록에 없는 값만 바뀌면 같은 배열인지 본다 |
 | `features/schedule-sync/__tests__/schedule-sync.spec.ts`(점검 중 채우기) | 결정 9: 회차의 `character/basic` 이 점검이면 목록의 값으로 채우고 조회 불가면 채우지 않는지 본다 |
 | `features/today/__tests__/view-model.test.ts` · `app/today/widgets/__tests__/RepresentativeCharacterWidget.test.tsx` | 결정 9: 점검 중에 EXP 를 모르면 EXP 칸 자리에, 이름을 모르면 카드에 문구가 서는지, 점검이 아니면 서지 않는지, 얼굴을 모르면 실루엣이고 눌리지 않는지 본다 |
 | `app/settings/__tests__/SettingsCharactersScreen.test.tsx`(점검) | 결정 3 · 9: 받아 둔 후보가 모두 선택돼 있으면 실패 문구가 아래 칸에 서는지, 얼굴을 모르는 캐릭터가 있을 때만 머리 아래 문구가 서는지 본다 |

@@ -556,6 +556,7 @@ export async function getCharacterPickerRoster(
         fetchError ??= error
         // 추적 중인데 받아 둔 값도 없으면 목록의 값으로 세운다. 없으면 위 목록에 이름 없는 카드가 선다.
         if (trackedOcids.has(character.ocid) && !liveEntries.has(character.ocid)) {
+          const known = await readKnownEligibility(character.ocid, false, now)
           liveEntries.set(character.ocid, {
             ocid: character.ocid,
             name: character.name,
@@ -564,6 +565,7 @@ export async function getCharacterPickerRoster(
             world: character.world,
             worldKey: character.worldKey,
             jobClass: character.jobClass,
+            ...(known === 'unavailable' ? { unavailable: true } : {}),
           })
           emit()
         }

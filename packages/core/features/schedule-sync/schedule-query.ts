@@ -325,7 +325,11 @@ async function seedQueriesFromLegacyKeys(): Promise<void> {
   await seedMesoRatesAndEventNames()
 }
 
-/** 추적 캐릭터 중 기본 정보가 빈 것을 기기 표로 채운다. 넥슨이 점검 중이면 회차가 채워 주지 못한다. 던지지 않는다. */
+/**
+ * 추적 캐릭터 중 기본 정보가 빈 것을 기기 표로 채운다. 넥슨이 점검 중이면 회차가 채워 주지 못한다. 던지지 않는다.
+ *
+ * 저장된 캐시의 복원이 이것을 기다리면 안 된다. 기기 표는 기기 변환이 끝나야 읽히고, 복원이 끝나야 화면의 쿼리가 시작한다.
+ */
 export async function seedTrackedBasics(): Promise<void> {
   const ocids = await readTrackedOcids().catch(() => null)
   await seedBasicsFromProfiles(ocids ?? [])
@@ -337,6 +341,6 @@ export async function seedTrackedBasics(): Promise<void> {
  */
 export async function onQueryCacheRestored(): Promise<void> {
   await runLegacyCleanupOnce(seedQueriesFromLegacyKeys).catch(() => undefined)
-  await seedTrackedBasics()
+  void seedTrackedBasics()
   await queryClient.invalidateQueries({ queryKey: queryKeys.scheduleRound(), refetchType: 'none' })
 }

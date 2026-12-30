@@ -20,6 +20,7 @@ core 소스(`packages/core/`)
 | `lib/cashbook/meso-compact.ts` | 칸 금액 줄임(`formatMesoCompact`) · 부호 붙이기(`formatMesoSigned`) |
 | `features/cashbook/range.ts` | 미리 읽는 창 · 데이터 공급자에 알리는 범위 · 조회 한도 · 기록 시작일이 정하는 하한과 고를 수 있는 날 |
 | `features/cashbook/records.ts` | 저장 · 고치기 · 지우기, 원천 넷을 하루 단위로 합치기, 카드 두 줄(`recordCardOf`) · 금액, 그날 합계(`dayTotalsOf`). 시트의 캐릭터 이름 · 레벨 · 월드는 쿼리 캐시의 `characterBasic(ocid)` 에서 읽는다(`features/schedule-sync/read-schedule.ts` 의 `readCharacterBasic`) |
+| `features/cashbook/use-tracked-characters.ts` | 시트의 캐릭터 목록 훅. 화면을 연 뒤에 기본 정보가 채워진 캐릭터도 선다. 거래 내역의 월드 엠블럼과 인벤토리의 사냥 판매 창도 쓴다 |
 | `features/cashbook/etc-income-form.ts` · `item-sale-form.ts` | 수입 기타 · 아이템 판매 폼의 값 · 바꾸는 손잡이 · 저장할 기록. 앱 시트와 웹 창이 같은 상태를 쓴다 |
 | `features/cashbook/hunt-calculator-form.ts` · `hunt-hands-form.ts` · `hunt-manual-form.ts` · `hunt-fragments.ts` | 사냥 계산기 · 핸즈 · 직접 입력 폼의 값 · 저장할 기록과 세 폼이 함께 쓰는 조각 · 코어 칸(개수 · 가격 · 수수료 · 고쳐 연 기록의 최소 개수). 늦게 온 메소 획득량은 버린다. 앱 시트와 웹 창이 같은 상태를 쓴다 |
 | `features/cashbook/hunt-loot-sale-form.ts` | 사냥 전리품 판매 폼의 분류 칸 · 캐릭터별 보유 글자 · 소비 · 이벤트 칸 · 조각 칸과 코어 칸(모든 캐릭터 정산)의 값과 저장할 기록. 앱 시트와 웹 창이 같은 상태를 쓴다 |
