@@ -21,8 +21,8 @@ import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHe
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
-import { emptyNoticeText } from '@maple-routine/core/features/notice/notice-display'
 import { refreshNoticeKinds, useNotices } from '@maple-routine/core/features/notice/notice-query'
+import { useEmptyNoticeText } from '@maple-routine/core/features/notice/use-empty-notice-text'
 import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
@@ -76,6 +76,7 @@ export function SettingsNoticesScreen(props: {
 
   // 보는 분류의 목록은 쿼리 캐시에서 온다. 저장된 목록이 먼저 서고, 들어올 때마다 다시 받는다. 실패한 분류는 든 값이 선다.
   const byKind = useNotices(shown)
+  const emptyText = useEmptyNoticeText(shown, title)
   useRefetchStaleOnFocus(queryKeys.allNotices())
   /**
    * `null` 은 **아직 모른다**. 빈 배열(받아 봤는데 없다)과 뜻이 다르다. 분류가 하나면 받은 순서 그대로이고, 여럿이면
@@ -117,7 +118,7 @@ export function SettingsNoticesScreen(props: {
         {notices === null ? (
           <NoticesSkeleton bannerKind={bannerKind} />
         ) : notices.length === 0 ? (
-          <EmptyState icon={ScrollTextIcon} title={emptyNoticeText(title)} />
+          <EmptyState icon={ScrollTextIcon} title={emptyText} />
         ) : bannerKind !== null ? (
           notices.map((notice) => <NoticeBannerCard key={notice.id} notice={notice} onPress={() => open(notice)} />)
         ) : (

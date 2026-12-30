@@ -8,6 +8,7 @@ import { useState } from 'react'
 
 import { useCountField } from '@maple-routine/core/features/cashbook/use-count-field'
 import { useItemPick } from '@maple-routine/core/features/cashbook/use-item-pick'
+import { useCharacterPlaceholder } from '@maple-routine/core/features/cashbook/use-character-placeholder'
 import { countsQuantity, itemKindNameOf, itemKinds, type ItemKindKey } from '@maple-routine/core/lib/cashbook/categories'
 import { netProceedsMeso } from '@maple-routine/core/lib/cashbook/item-split'
 import { mesoValueOf } from '@maple-routine/core/lib/meso-input/meso-pad'
@@ -33,6 +34,7 @@ function noop(): void {}
 export function ItemSaleForm(props: IncomeFormProps): React.JSX.Element {
   const record = props.editing
   const [ocid, setOcid] = useState<string | null>(record.ocid)
+  const characterPlaceholder = useCharacterPlaceholder(props.characters.length)
   const [itemKind, setItemKind] = useState<ItemKindKey>(record.itemKind ?? itemKinds()[0]?.key ?? 'equipment')
   const quantity = useCountField(record.quantity)
   const fee = useSaleFee(record, ocid, props.mvpGrade)
@@ -62,7 +64,7 @@ export function ItemSaleForm(props: IncomeFormProps): React.JSX.Element {
         <SelectRow
           testID="income-sheet-chain"
           label="캐릭터"
-          placeholder="캐릭터 선택"
+          placeholder={characterPlaceholder}
           options={requiredCharacterOptions(props.characters)}
           selected={ocid}
           onSelect={setOcid}

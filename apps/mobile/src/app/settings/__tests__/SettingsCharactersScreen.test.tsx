@@ -21,7 +21,8 @@ import { worldKeyOfApiName } from '@maple-routine/core/lib/world/worlds'
 
 import { getCharacterPickerRoster } from '@maple-routine/core/features/schedule-sync/schedule-sync'
 import { fetchCharacterList } from '@maple-routine/core/nexon/character'
-import { NexonAuthError, NexonRateLimitError } from '@maple-routine/core/nexon/errors'
+import { resetNexonMaintenanceForTest, useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
+import { NexonAuthError, NexonMaintenanceError, NexonRateLimitError } from '@maple-routine/core/nexon/errors'
 import { getAuthConfig } from '@maple-routine/core/storage/api-key'
 import { getRepresentativeCharacter } from '@maple-routine/core/storage/character-selection'
 import { getScheduleProbeLedger } from '@maple-routine/core/storage/schedule-probe-ledger'
@@ -211,6 +212,7 @@ function isRepresentative(view: Rendered, name: string): boolean {
 }
 
 beforeEach(() => {
+  resetNexonMaintenanceForTest()
   rosterByAccount = {
     'account-a': [후보(낟낟), 후보(달의아이), 후보(별헤는밤)],
     'account-b': [후보(밤샘메린)],
@@ -719,6 +721,91 @@ describe('못 고르는 계정', () => {
     expect(view.getByText('표시할 캐릭터가 없어요')).toBeTruthy()
     // 라벨 오른쪽의 **n개 중 m개 표시** 는 뺐다.
     expect(view.queryByText(/개 중 .*개 표시/)).toBeNull()
+  })
+
+  // 받아 둔 후보가 모두 위 층에 있으면 아래에 그릴 줄이 없다. 조회가 끝나지 않았거나 실패했는데 `표시할 캐릭터가 없어요` 라고
+  // 하면 새로 만든 캐릭터가 없는 것으로 읽힌다.
+  describe('받아 둔 후보를 전부 골랐는데', () => {
+    const 받아둔후보 = (then: () => Promise<void>): void => {
+      mockTrackedOcids(['a1', 'a2', 'a3'])
+      mockedRoster.mockImplementation(async (onUpdate) => {
+        onUpdate([후보(낟낟), 후보(달의아이), 후보(별헤는밤)])
+        return then()
+      })
+    }
+
+    it('아직 조회 중이면 조회 중이라고 말한다', async () => {
+      받아둔후보(() => new Promise<void>(() => {}))
+
+      const view = await renderScreen()
+
+      expect(view.getByText('캐릭터 목록을 불러오고 있어요')).toBeTruthy()
+      expect(view.queryByText('표시할 캐릭터가 없어요')).toBeNull()
+    })
+
+    it('조회가 실패했으면 실패와 `다시 시도` 를 보인다', async () => {
+      받아둔후보(() => Promise.reject(new Error('boom')))
+
+      const view = await renderScreen()
+
+      expect(view.getByText('캐릭터 목록을 불러오지 못했습니다')).toBeTruthy()
+      expect(view.getByText('다시 시도')).toBeTruthy()
+      expect(view.queryByTestId('stale-banner')).toBeNull()
+      expect(view.queryByText('표시할 캐릭터가 없어요')).toBeNull()
+    })
+
+    it('넥슨이 점검 중이면 버튼 없이 점검이 끝난 뒤 다시 오라고 말한다', async () => {
+      받아둔후보(() => Promise.reject(new NexonMaintenanceError('점검', 'game')))
+
+      const view = await renderScreen()
+
+      expect(view.getByText('점검이 끝난 뒤 다시 불러와주세요')).toBeTruthy()
+      expect(view.queryByText('다시 시도')).toBeNull()
+    })
+  })
+})
+
+describe('넥슨 점검 중에 얼굴을 모르는 캐릭터', () => {
+  const 문구 = 'API 점검이 끝나면 캐릭터 정보가 갱신됩니다'
+
+  function 얼굴모름(character: MapleCharacter): void {
+    const entry = 캐시(character)
+    queryClient.setQueryData(queryKeys.characterBasic(character.ocid), { ...entry, profile: { ...entry.profile, imageUrl: null } })
+  }
+
+  it('선택된 캐릭터 머리 아래에 문구를 한 번 적는다', async () => {
+    useNexonMaintenanceStore.setState({ active: true })
+    얼굴모름(낟낟)
+    얼굴모름(달의아이)
+    mockTrackedOcids(['a1', 'a2'])
+
+    const view = await renderScreen()
+
+    expect(within(view.getByTestId('character-manage-selected')).getByText(문구)).toBeTruthy()
+  })
+
+  it('얼굴을 다 알면 없다', async () => {
+    useNexonMaintenanceStore.setState({ active: true })
+    mockTrackedOcids(['a1'])
+
+    expect((await renderScreen()).queryByText(문구)).toBeNull()
+  })
+
+  it('점검이 아니면 얼굴을 몰라도 없다', async () => {
+    얼굴모름(낟낟)
+    mockTrackedOcids(['a1'])
+
+    expect((await renderScreen()).queryByText(문구)).toBeNull()
+  })
+
+  // 점검이 끝나도 얼굴이 채워지지 않는다.
+  it('조회 불가 캐릭터는 세지 않는다', async () => {
+    useNexonMaintenanceStore.setState({ active: true })
+    얼굴모름(낟낟)
+    mockedGetLedger.mockResolvedValue({ unavailable: true, dates: {} })
+    mockTrackedOcids(['a1'])
+
+    expect((await renderScreen()).queryByText(문구)).toBeNull()
   })
 })
 

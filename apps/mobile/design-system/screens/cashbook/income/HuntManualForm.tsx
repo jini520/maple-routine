@@ -8,6 +8,7 @@ import { useState } from 'react'
 
 import { useCountField } from '@maple-routine/core/features/cashbook/use-count-field'
 import { FRAGMENT_CELL_ID, type HuntLootCell } from '@maple-routine/core/features/cashbook/hunt-fragments'
+import { useCharacterPlaceholder } from '@maple-routine/core/features/cashbook/use-character-placeholder'
 import { mesoBoostIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { findHuntLoot } from '@maple-routine/core/lib/cashbook/hunt-loot'
 import { huntCoresForLevel } from '@maple-routine/core/lib/cashbook/hunting-grounds'
@@ -38,6 +39,7 @@ export function HuntManualForm(props: IncomeFormProps & { readonly top?: React.R
   const record = props.editing
   const detail = record.hunt?.mode === 'manual' ? record.hunt : null
   const [ocid, setOcid] = useState<string | null>(record.ocid)
+  const characterPlaceholder = useCharacterPlaceholder(props.characters.length)
   const sojae = useCountField(detail?.sojae)
   const typedMeso = detail?.typedMeso ?? record.mesoAmount ?? 0
   const loot = { fragments: detail?.fragments ?? 0, fragmentPrice: detail?.fragmentPrice ?? null, cores: detail?.cores ?? [] }
@@ -75,7 +77,7 @@ export function HuntManualForm(props: IncomeFormProps & { readonly top?: React.R
         <SelectRow
           testID="income-sheet-chain"
           label="캐릭터"
-          placeholder="캐릭터 선택"
+          placeholder={characterPlaceholder}
           options={requiredCharacterOptions(props.characters)}
           selected={ocid}
           onSelect={setOcid}

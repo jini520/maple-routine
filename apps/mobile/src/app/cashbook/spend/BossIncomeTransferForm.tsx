@@ -13,6 +13,7 @@ import { FeeRow } from '../../../components/organisms/FeeRow/FeeRow'
 import { useBossIncomeTransferForm } from '@maple-routine/core/features/cashbook/boss-income-transfer-form'
 import { spendCategoryNameOf } from '@maple-routine/core/lib/cashbook/categories'
 import { useSpendSubmit } from '@maple-routine/core/features/cashbook/use-spend-submit'
+import { useCharacterPlaceholder } from '@maple-routine/core/features/cashbook/use-character-placeholder'
 import { characterDecorOf, requiredCharacterOptions } from '../character-options'
 import { AmountInput, FieldCard, FieldRow, SelectRow } from '../sheet-fields'
 import { type SpendFormProps } from './form-shared'
@@ -28,6 +29,7 @@ export function BossIncomeTransferForm(props: SpendFormProps): React.JSX.Element
   })
   const { sender, fillsWeek, fee } = form
   const { saving, removing, submit, remove } = useSpendSubmit(props)
+  const characterPlaceholder = useCharacterPlaceholder(props.characters.length)
 
   useSaveSlot(props.setSave, {
     showSave: true,
@@ -57,7 +59,7 @@ export function BossIncomeTransferForm(props: SpendFormProps): React.JSX.Element
         <SelectRow
           testID="spend-sheet-transfer-sender"
           label="보내는 캐릭터"
-          placeholder="캐릭터 선택"
+          placeholder={characterPlaceholder}
           options={requiredCharacterOptions(props.characters)}
           selected={sender}
           onSelect={form.selectSender}
@@ -66,7 +68,7 @@ export function BossIncomeTransferForm(props: SpendFormProps): React.JSX.Element
         <SelectRow
           testID="spend-sheet-transfer-receiver"
           label="받는 캐릭터"
-          placeholder="캐릭터 선택"
+          placeholder={characterPlaceholder}
           options={requiredCharacterOptions(form.receivers)}
           selected={form.receiver}
           onSelect={form.setReceiver}

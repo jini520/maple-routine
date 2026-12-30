@@ -131,7 +131,7 @@ function Standing({
     <div className="absolute size-0 drop-shadow-[0_4px_6px_rgba(0,0,0,0.28)]" style={feet}>
       <div className="absolute bottom-0" style={{ left: -FIGURE_WIDTH / 2 }}>
         <div className="origin-bottom" style={{ transform: `scale(${flip ? -FIGURE_SCALE : FIGURE_SCALE}, ${FIGURE_SCALE})` }}>
-          <RepresentativeFigure name={figure.name} imageUrl={figure.imageUrl} unavailable={false} />
+          <RepresentativeFigure name={figure.name} imageUrl={figure.imageUrl} />
         </div>
       </div>
     </div>

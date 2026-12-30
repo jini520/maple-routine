@@ -189,16 +189,15 @@ export function useFigureSteps(running: boolean, motion: FigureMotion, good: Rea
 }
 
 /**
- * 고른 값의 그림을 받아 보고 정상 그림을 내는 훅. 조회 불가거나 움직임 줄이기면 받지 않는다.
+ * 고른 값의 그림을 받아 보고 정상 그림을 내는 훅. 움직임 줄이기면 받지 않는다.
  *
- * @param imageUrl 캐릭터 그림 주소
+ * @param imageUrl 캐릭터 그림 주소. `null` 이면 받지 않는다
  * @param motion 고른 값
- * @param unavailable 조회 불가면 참
  */
-export function useFigureFrames(imageUrl: string, motion: FigureMotion, unavailable: boolean): ReadonlySet<string> | null {
+export function useFigureFrames(imageUrl: string | null, motion: FigureMotion): ReadonlySet<string> | null {
   const reduceMotion = useReducedMotion()
   const motionKey = JSON.stringify(motion)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const frames = useMemo(() => figureFrames(motion), [motionKey])
-  return useGoodLookFrames(unavailable || reduceMotion ? null : imageUrl, frames)
+  return useGoodLookFrames(reduceMotion ? null : imageUrl, frames)
 }

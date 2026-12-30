@@ -15,13 +15,14 @@ const EXP_BAR_WIDTH = 220
 
 /**
  * 전신 그림 칸. 누르면 `대표 캐릭터 동작` 창이 열리고, 마우스를 올리면 칸 뒤에 옅은 바탕이 깔린다. 그림은 누름을 받지 않는다. 휘두르는
- * 무기가 글자 위로 나가서, 그림이 누름을 받으면 글자 쪽을 눌러도 창이 열린다. 조회 불가로 실루엣이 서 있으면 누를 수 없다
+ * 무기가 글자 위로 나가서, 그림이 누름을 받으면 글자 쪽을 눌러도 창이 열린다. 실루엣이 서 있으면(조회 불가 · 얼굴 모름) 누를 수 없다
  */
 function FigureSpot({ view, onOpenMotion }: { readonly view: RepresentativeView; readonly onOpenMotion: () => void }) {
+  const imageUrl = view.unavailable ? null : view.imageUrl
   const figure = (
-    <RepresentativeFigure name={view.name} imageUrl={view.imageUrl} unavailable={view.unavailable} motion={view.motion} prefetchAfterReady={SHEET_FRAMES} />
+    <RepresentativeFigure name={view.name} imageUrl={imageUrl} motion={view.motion} prefetchAfterReady={SHEET_FRAMES} />
   )
-  if (view.unavailable) return figure
+  if (imageUrl === null) return figure
   return (
     <button type="button" aria-label="대표 캐릭터 동작" onClick={onOpenMotion} className="group relative shrink-0">
       <span aria-hidden="true" className="absolute -inset-x-1 -inset-y-1.5 rounded-[20px] group-hover:bg-hover" />

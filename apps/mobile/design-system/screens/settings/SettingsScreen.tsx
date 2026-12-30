@@ -6,7 +6,8 @@
  * 화면의 `overlay` 로 그린다
  */
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
-import { emptyNoticeText, NOTICE_KIND_LABELS } from '@maple-routine/core/features/notice/notice-display'
+import { NOTICE_KIND_LABELS } from '@maple-routine/core/features/notice/notice-display'
+import { useEmptyNoticeText } from '@maple-routine/core/features/notice/use-empty-notice-text'
 import type { Notice, NoticeKind } from '@maple-routine/core/types/notice'
 
 import { NOTICE_BANNER_GAP_PX, noticeBannerColumnWidths } from '../../../src/app/settings/notice-banner-columns'
@@ -85,6 +86,7 @@ export function NoticeSectionHeader(props: { label: string; onOpenAll: () => voi
 function NoticeSectionBody(props: { section: NoticeSection; items: readonly Notice[] | null; framed: boolean }): React.JSX.Element {
   const { section, items } = props
   const { lines } = section
+  const emptyText = useEmptyNoticeText([section.kind], section.label)
   const bannerBoxClass = props.framed ? 'overflow-hidden rounded-[14px]' : '-mx-4'
 
   if (items === null) {
@@ -100,7 +102,7 @@ function NoticeSectionBody(props: { section: NoticeSection; items: readonly Noti
   if (items.length === 0) {
     return (
       <Card className="px-5 py-4">
-        <Text className="text-center text-sm text-text-disabled">{emptyNoticeText(section.label)}</Text>
+        <Text className="text-center text-sm text-text-disabled">{emptyText}</Text>
       </Card>
     )
   }

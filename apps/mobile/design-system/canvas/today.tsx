@@ -101,6 +101,7 @@ export const EMPTY_TODAY: TodayViewModel = buildTodayViewModel({
   maspi: MASPI,
   mapleIds: null,
   selectedSharedMapleId: null,
+  nexonMaintenance: false,
 })
 
 /** 남은 일일 퀘스트. 레벨이 높은 지역부터 남았다 */

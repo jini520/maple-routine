@@ -37,8 +37,9 @@ import type { TabParamList } from '../../navigation/routes'
 import { useScreenFocused } from '../../hooks/useScreenFocused'
 import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { useSettingsNavigation } from '../../hooks/useSettingsNavigation'
-import { emptyNoticeText, NOTICE_KIND_LABELS } from '@maple-routine/core/features/notice/notice-display'
+import { NOTICE_KIND_LABELS } from '@maple-routine/core/features/notice/notice-display'
 import { refreshNoticeKinds, useNotices } from '@maple-routine/core/features/notice/notice-query'
+import { useEmptyNoticeText } from '@maple-routine/core/features/notice/use-empty-notice-text'
 import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
@@ -118,6 +119,7 @@ function NoticeSectionBody(props: {
 }): React.JSX.Element {
   const { section, items, bannerWidthPx } = props
   const { lines } = section
+  const emptyText = useEmptyNoticeText([section.kind], section.label)
   // 폰의 배너는 화면 양끝까지 닿는다. 화면 좌우 여백을 이 줄만 되돌린다. 태블릿은 본문 안의 둥근 칸에 담는다.
   const bannerBoxClass = bannerWidthPx === undefined ? '-mx-4' : 'overflow-hidden rounded-[14px]'
 
@@ -135,7 +137,7 @@ function NoticeSectionBody(props: {
     // 분류를 숨기면 화면 순서가 바뀐다.
     return (
       <Card className="px-5 py-4">
-        <Text className="text-center text-sm text-text-disabled">{emptyNoticeText(section.label)}</Text>
+        <Text className="text-center text-sm text-text-disabled">{emptyText}</Text>
       </Card>
     )
   }

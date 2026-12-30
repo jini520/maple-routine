@@ -45,7 +45,7 @@ describe('대표 캐릭터 전신 그림', () => {
   let root: Root
 
   const render = (props: Partial<Parameters<typeof RepresentativeFigure>[0]> = {}) =>
-    act(() => root.render(createElement(RepresentativeFigure, { name: '아델', imageUrl: IMAGE, unavailable: false, motion: WALK, ...props })))
+    act(() => root.render(createElement(RepresentativeFigure, { name: '아델', imageUrl: IMAGE, motion: WALK, ...props })))
   const images = () => [...host.querySelectorAll('img')]
   const shown = () => images().filter((image) => image.style.opacity !== '0')
   const shownFrame = () => frameOf(shown()[0]?.getAttribute('src') ?? null)
@@ -207,7 +207,7 @@ describe('대표 캐릭터 전신 그림', () => {
 
   it('조회 불가면 받지 않고 흰 실루엣이 선다', async () => {
     mockCheck.mockImplementation(allGood)
-    await render({ unavailable: true })
+    await render({ imageUrl: null })
     await flush()
 
     expect(mockCheck).not.toHaveBeenCalled()
