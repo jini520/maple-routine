@@ -73,7 +73,8 @@ function QuestImage(props: { mark: IconMark }): React.JSX.Element {
 /** 남은 퀘스트의 이름표. 바탕과 글자는 아이콘의 색이고, 색을 모르면 테마의 색이다 */
 function QuestChip(props: { quest: ChecklistQuest; mark: IconMark }): React.JSX.Element {
   const { quest, mark } = props
-  const color = questColorsOf(quest.contentKey)?.[useThemeMode()] ?? null
+  const mode = useThemeMode()
+  const color = questColorsOf(quest.contentKey)?.[mode] ?? null
 
   return (
     <View

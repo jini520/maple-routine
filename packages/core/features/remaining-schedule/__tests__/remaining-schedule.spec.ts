@@ -217,11 +217,11 @@ describe('scheduleChecklistOf', () => {
     const hardRegistered = boss({ difficulty: 'hard', isComplete: true })
     const normalKilled = boss({ difficulty: 'normal', isRegistered: false, isComplete: true, ownComplete: true })
 
-    it('하드를 등록하고 노말로 잡았으면 노말이다', () => {
+    it('하드를 등록하고 노멀로 잡았으면 노멀이다', () => {
       expect(difficultiesOf({ boss: bossView({ weeklyBosses: [hardRegistered, normalKilled] }) })).toEqual([['normal', true]])
     })
 
-    it('수동 모드에서 하드를 추적하고 노말로 잡았어도 노말이다', () => {
+    it('수동 모드에서 하드를 추적하고 노멀로 잡았어도 노멀이다', () => {
       expect(
         difficultiesOf({
           boss: bossView({ weeklyBosses: [boss({ difficulty: 'hard', isRegistered: false }), normalKilled] }),
