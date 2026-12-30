@@ -39,7 +39,7 @@
 
 | `type` | 쓰는 곳 |
 |---|---|
-| `boss_portrait` | 보스 관리의 줄, 웹 좁은 폭의 보스 줄(`bossPortraitArt`). 앱 타일도 타일 그림을 모두 받기 전에는 이것을 깐다([[ADR-580]] 결정 6) |
+| `boss_portrait` | 보스 관리의 줄(`bossPortraitArt`). 앱 타일도 타일 그림을 모두 받기 전에는 이것을 깐다([[ADR-580]] 결정 6) |
 | `boss_portrait_icon` | 원형 초상화 `BossPortrait`(`bossPortraitIconArt`). 보스 관리 · 보스 수익 줄과 파티 모달 머리([[ADR-038]] 결정 5) |
 | `boss_portrait_tile` | 앱 · 웹 보스 스케줄러의 타일(`bossPortraitTileArt`). 기준 상자는 136 × 74 다. 줄과 모양이 달라 따로 둔다(사용자 선택 2026-12-16, [[ADR-020]] 결정 19) |
 
