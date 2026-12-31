@@ -143,7 +143,7 @@ interface ActionRow {
   scene: DemoScene
   /** 이 버튼이 있는 모양. 비우면 모두에 있다 */
   on?: readonly TutorialLayout[]
-  /** 이 동작의 제목과 설명. 비우면 단계의 것이다. `webText` 는 버튼의 위치가 앱과 다른 웹의 설명이다 */
+  /** 이 동작의 제목과 설명. 비우면 단계의 것이다. `webText` 는 버튼이나 화면이 앱과 다른 웹의 설명이다 */
   says?: readonly [title: string, text: string, webText?: string]
   /** 단계의 시작. `anchor` 옆에 서지만 밝히지 않는다 */
   isStart?: boolean
@@ -287,7 +287,11 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
           says: ['새 소식이 여기에 모여 있어요', '메이플 루틴의 공지와 메이플스토리의 이벤트 · 캐시샵 · 공지 · 업데이트 소식을 볼 수 있어요.'],
         }),
         look('more-guides', { screen: 'more' }, {
-          says: ['튜토리얼은 다시 볼 수 있어요', '‘튜토리얼 다시 보기’를 누르면 보고 싶은 튜토리얼을 고를 수 있어요. 궁금한 점이나 버그는 ‘문의 · 버그 제보’로 보낼 수 있어요.'],
+          says: [
+            '튜토리얼은 다시 볼 수 있어요',
+            '‘튜토리얼 다시 보기’를 누르면 보고 싶은 튜토리얼을 고를 수 있어요. 궁금한 점이나 버그는 ‘문의 · 버그 제보’로 보낼 수 있어요.',
+            '‘튜토리얼 다시 보기’에서 보고 싶은 튜토리얼을 고를 수 있어요. 궁금한 점이나 버그는 ‘문의 · 버그 제보’로 보낼 수 있어요.',
+          ],
         }),
         look('more-settings', { screen: 'more' }, {
           says: [

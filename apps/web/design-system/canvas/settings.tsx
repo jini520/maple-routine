@@ -40,7 +40,6 @@ import { ApiKeyForm } from '../../src/components/organisms/ApiKeyForm'
 import { ApiKeyWindow } from '../../src/components/organisms/ApiKeyWindow'
 import { CharacterManageModal } from '../../src/components/organisms/CharacterManageModal'
 import { DeactivateMapleIdModal } from '../../src/components/organisms/DeactivateMapleIdModal'
-import { ContactModal } from '../../src/components/organisms/ContactModal'
 import { DataStartAskModal, DataStartSettingsModal } from '../../src/components/organisms/DataStartDateModals'
 import { MvpAskModal } from '../../src/components/organisms/MvpAskModal'
 import {
@@ -55,10 +54,10 @@ import { ReleaseNotesModal } from '../../src/components/organisms/ReleaseNotesMo
 import { TaskProgressWindow, TaskResumeWindow } from '../../src/components/organisms/TaskWindows'
 import { ThemeModal, WEB_THEME_LABELS } from '../../src/components/organisms/ThemeModal'
 import { TrackingModeModal } from '../../src/components/organisms/TrackingModeModal'
-import { TutorialListModal } from '../../src/components/organisms/TutorialListModal'
 import { AppSettingsBody } from '../../src/components/templates/AppSettingsBody'
 import { MoreBody } from '../../src/components/templates/MoreBody'
 import type { KindFeed } from '../../src/features/notices/notice-feed'
+import { latestReleaseNotes } from '../../src/features/notices/release-note-heads'
 import { webAppInfoPort } from '../../src/native/adapters/web-native'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import {
@@ -187,18 +186,20 @@ function openModalFaq(root: HTMLElement): void {
 }
 
 /** 더보기 페이지. 배선(`more-host.tsx`)처럼 소식은 레이아웃이 받은 공지 묶음이다 */
-function MorePage({ theme, children }: { readonly theme: WebTheme; readonly children?: ReactNode }): React.JSX.Element {
+function MorePage({ theme, signedIn = true, children }: { readonly theme: WebTheme; readonly signedIn?: boolean; readonly children?: ReactNode }): React.JSX.Element {
   const faq = useFaqSheet('settings')
   return (
-    <WebPage pathname="/settings" theme={theme}>
+    <WebPage pathname="/settings" theme={theme} signedIn={signedIn}>
       <MoreBody
         faq={faq}
         feed={DEMO_NOTICE_FEED}
+        releaseNotes={latestReleaseNotes(RELEASE_NOTES)}
+        contactDeviceLine="웹"
         onOpenDetail={noop}
         onOpenList={noop}
+        onPlayTutorial={signedIn ? noop : undefined}
         onOpenReleaseNotes={noop}
-        onOpenContact={noop}
-        onOpenTutorials={noop}
+        onSignInForSettings={signedIn ? undefined : noop}
       />
       {children}
     </WebPage>
@@ -314,9 +315,6 @@ function board(id: string, title: string, items: readonly Scene[]): Board {
   return { id, title, themes: BOTH, items }
 }
 
-/** 문의 메일 본문의 끝 줄. 배선은 브라우저 정보를 붙이지만, 창에 보이지 않고 캔버스 빌드는 브라우저 밖에서 그려 앞머리만 둔다 */
-const CONTACT_DEVICE_LINE = '웹'
-
 /** 공지 상세 창의 공지. 앱 공지의 맨 앞 `1.0.14 업데이트 안내` 이고, 서버에서 받은 본문은 그림 앞까지의 블록이다 */
 const UPDATE_NOTICE = demoNotice('app')
 
@@ -326,9 +324,7 @@ const ACCOUNTS_VIEW = { hasLogin: true, accounts: [LOGIN_ACCOUNT, SUB_KEY_ACCOUN
 const NOTICE_DETAIL = (): ReactNode => (
   <NoticeDetailModal notice={UPDATE_NOTICE} lookup={{ status: 'found', notice: { ...UPDATE_NOTICE, blocks: [...DEMO_UPDATE_BLOCKS] } }} onClose={noop} />
 )
-const RELEASE_NOTES_WINDOW = (): ReactNode => <ReleaseNotesModal notes={RELEASE_NOTES} onClose={noop} />
-const TUTORIALS = (): ReactNode => <TutorialListModal onSelect={noop} onClose={noop} />
-const CONTACT = (): ReactNode => <ContactModal deviceLine={CONTACT_DEVICE_LINE} onClose={noop} />
+const RELEASE_NOTES_WINDOW = (): ReactNode => <ReleaseNotesModal notes={RELEASE_NOTES} from={null} onClose={noop} />
 const ABOUT = (): ReactNode => <AboutModal version={VERSION} onOpenPrivacy={noop} onSignOut={noop} onClearData={noop} onDeleteAccount={noop} onClose={noop} />
 const THEME = (theme: WebTheme): ReactNode => <ThemeModal current={theme} overFrame={false} onApply={noop} onClose={noop} />
 const TRACKING = (): ReactNode => <TrackingModeModal mode="auto" onApply={saved} onClose={noop} />
@@ -405,8 +401,6 @@ const MODALS: readonly Scene[] = [
   windowScene('MoreModal · 웹 · 소식 전체 · 진행 중인 이벤트', 720, 803, noticeList('event')),
   windowScene('MoreModal · 웹 · 공지 상세', 720, 475, NOTICE_DETAIL),
   windowScene('MoreModal · 웹 · 개발 노트', 720, 905, RELEASE_NOTES_WINDOW),
-  windowScene('MoreModal · 웹 · 튜토리얼 다시 보기', 480, 435, TUTORIALS),
-  windowScene('MoreModal · 웹 · 문의 · 버그 제보', 480, 289, CONTACT),
   windowScene('MoreModal · 웹 · 앱 정보 및 계정', 480, 499, ABOUT),
   windowScene('MoreModal · 웹 · 테마', 480, 405, THEME),
   windowScene('MoreModal · 웹 · 스케줄 관리 방법', 480, 470, TRACKING),
@@ -437,8 +431,9 @@ export const page: CanvasPage = {
   rows: [
     [
       board('web-settings-pages', '더보기 · 설정', [
-        { name: '더보기', width: PAGE_WIDTH, height: 1270, render: (theme) => <MorePage theme={theme} /> },
-        { name: '설정', width: PAGE_WIDTH, height: 954, render: (theme) => <SettingsPage theme={theme} /> },
+        { name: '더보기', width: PAGE_WIDTH, height: 1310, render: (theme) => <MorePage theme={theme} /> },
+        { name: '더보기 · 로그인 전', width: PAGE_WIDTH, height: 1310, render: (theme) => <MorePage theme={theme} signedIn={false} /> },
+        { name: '설정', width: PAGE_WIDTH, height: 879, render: (theme) => <SettingsPage theme={theme} /> },
       ]),
     ],
     [
@@ -451,11 +446,9 @@ export const page: CanvasPage = {
       ]),
     ],
     [
-      board('web-settings-more-windows', '더보기 · 공지 상세 · 개발 노트 · 문의', [
+      board('web-settings-more-windows', '더보기 · 공지 상세 · 개발 노트', [
         overScene('공지 상세', 'more', NOTICE_DETAIL),
         overScene('개발 노트', 'more', RELEASE_NOTES_WINDOW),
-        overScene('튜토리얼 다시 보기', 'more', TUTORIALS),
-        overScene('문의 · 버그 제보', 'more', CONTACT),
       ]),
     ],
     [
@@ -595,11 +588,11 @@ export const page: CanvasPage = {
     ],
     [
       board('web-settings-narrow', '더보기 · 설정 · 좁음 · 중간 폭', [
-        narrowScene('phone', '더보기 · 좁은 폭 390', (theme) => <MorePage theme={theme} />, { height: 1925 }),
-        narrowScene('phone', '설정 · 좁은 폭 390', (theme) => <SettingsPage theme={theme} />, { height: 1423 }),
+        narrowScene('phone', '더보기 · 좁은 폭 390', (theme) => <MorePage theme={theme} />, { height: 2164 }),
+        narrowScene('phone', '설정 · 좁은 폭 390', (theme) => <SettingsPage theme={theme} />, { height: 1361 }),
         narrowScene('phone', '캐릭터 관리 창 · 두 칸을 위아래 한 열로', (theme) => <SettingsPage theme={theme}>{CHARACTERS()}</SettingsPage>),
-        narrowScene('mid', '더보기 · 중간 폭 820', (theme) => <MorePage theme={theme} />, { height: 1562 }),
-        narrowScene('mid', '설정 · 중간 폭 820', (theme) => <SettingsPage theme={theme} />, { height: 1063 }),
+        narrowScene('mid', '더보기 · 중간 폭 820', (theme) => <MorePage theme={theme} />, { height: 1703 }),
+        narrowScene('mid', '설정 · 중간 폭 820', (theme) => <SettingsPage theme={theme} />, { height: 1033 }),
       ]),
     ],
   ],

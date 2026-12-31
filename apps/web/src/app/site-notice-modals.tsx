@@ -13,7 +13,8 @@ import { useNoticeFeed } from '../features/notices/NoticeFeedProvider'
 export interface NoticeModalActions {
   readonly openList: (kind: NoticeKind) => void
   readonly openDetail: (notice: Notice) => void
-  readonly openReleaseNotes: () => void
+  /** 버전을 주면 그 버전부터, `null` 이면 맨 위부터 보인다 */
+  readonly openReleaseNotes: (version: string | null) => void
 }
 
 const SiteReleaseNotes = dynamic(() => import('./site-release-notes').then((module) => module.SiteReleaseNotes), { ssr: false })
@@ -37,7 +38,7 @@ export function NoticeModalProvider({ children }: { readonly children: ReactNode
       .catch((): NoticeLookup => ({ status: 'failed' }))
       .then((lookup) => setOpen((current) => withDetailLookup(current, notice.id, lookup)))
   }, [])
-  const openReleaseNotes = useCallback(() => setOpen({ kind: 'releaseNotes' }), [])
+  const openReleaseNotes = useCallback((version: string | null) => setOpen({ kind: 'releaseNotes', version }), [])
   const actions = useMemo(() => ({ openList, openDetail, openReleaseNotes }), [openList, openDetail, openReleaseNotes])
 
   return (
@@ -47,7 +48,7 @@ export function NoticeModalProvider({ children }: { readonly children: ReactNode
         <NoticeListModal kind={open.noticeKind} feed={feed[open.noticeKind]} onOpenDetail={openDetail} onClose={close} />
       ) : null}
       {open.kind === 'detail' ? <NoticeDetailModal notice={open.notice} lookup={open.lookup} onClose={close} /> : null}
-      {open.kind === 'releaseNotes' ? <SiteReleaseNotes onClose={close} /> : null}
+      {open.kind === 'releaseNotes' ? <SiteReleaseNotes from={open.version} onClose={close} /> : null}
     </NoticeModalContext.Provider>
   )
 }

@@ -12,7 +12,7 @@ export type NoticeModalState =
   | { readonly kind: 'none' }
   | { readonly kind: 'list'; readonly noticeKind: NoticeKind }
   | { readonly kind: 'detail'; readonly notice: Notice; readonly lookup: DetailLookup }
-  | { readonly kind: 'releaseNotes' }
+  | { readonly kind: 'releaseNotes'; readonly version: string | null }
 
 export const CLOSED_NOTICE_MODAL: NoticeModalState = { kind: 'none' }
 

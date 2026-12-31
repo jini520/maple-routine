@@ -63,10 +63,10 @@ function LinkColumn({ title, children }: { readonly title: string; readonly chil
  * 모든 페이지 끝에 붙는 footer. 로고 · 안내와 문의 링크 · 저작 고지와 흩뿌린 단풍잎이다. 좁은 폭은 세 열을 두 열로 접고 로고 아래에 두며,
  * 저작 고지를 두 줄로 쌓는다. 중간 폭은 넓은 폭과 같고, 한 줄에 들어가지 않으면 링크 열을 로고 아래로 내린다.
  *
- * 개발 노트는 페이지가 아니라 창이라 링크가 아닌 단추다. 더보기의 행과 같은 창을 연다.
+ * 개발 노트는 페이지가 아니라 창이라 링크가 아닌 단추다. 더보기의 `개발 노트` 칸과 같은 창을 연다.
  *
  * @example
- * <WebFooter onOpenReleaseNotes={openReleaseNotes} />
+ * <WebFooter onOpenReleaseNotes={() => openReleaseNotes(null)} />
  */
 export function WebFooter({ onOpenReleaseNotes }: { readonly onOpenReleaseNotes: () => void }) {
   return (
