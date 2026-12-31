@@ -219,7 +219,7 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
     expect(slots().map((slot) => slot.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
   })
 
-  it('중간 폭의 판 머리는 판 폭 752(창 폭 800)부터 왼쪽이고, 그보다 좁으면 판 위 한 줄이다. 넓은 폭은 판이 하나뿐이라 넓어도 위다', () => {
+  it('중간 폭의 판 머리는 판 폭 752(창 폭 800)부터 왼쪽이고, 그보다 좁으면 판 위 한 줄이다. 넓은 폭은 판이 넓어도 위다', () => {
     const cards: ContentCardView[] = [
       { key: 'a', head: { kind: 'character', name: '아델', level: 298, imageUrl: null, worldKey: null, unavailable: false }, body: { kind: 'pending' } },
     ]
@@ -246,8 +246,10 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
     const cards: ContentCardView[] = [
       { key: 'a', head: { kind: 'character', name: '아델', level: 298, imageUrl: null, worldKey: null, unavailable: false }, body: { kind: 'list', list } },
     ]
-    show('mid', <ContentSchedulerBody faq={null} caption="" tab="daily" onSelectTab={() => {}} state={{ kind: 'cards', cards }} />)
+    show('mid', <ContentSchedulerBody faq={null} caption="" tab="daily" onSelectTab={() => {}} state={{ kind: 'cards', cards: [...cards, { ...cards[0], key: 'b' }] }} />)
 
+    // 넓은 폭의 줄 나누기는 중간 폭에 걸리지 않는다. 판을 하나씩 쌓는다
+    for (const board of container.querySelectorAll<HTMLElement>('article')) expect(board.parentElement?.style.gridRow).toBe('')
     const grid = container.querySelector<HTMLElement>('article section > .grid')
     expect(grid?.children).toHaveLength(5)
     expect(grid?.style.gridTemplateColumns).toBe('repeat(3, 136px)')

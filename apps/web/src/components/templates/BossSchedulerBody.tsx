@@ -299,12 +299,12 @@ export function BossSchedulerBody({
       {state.kind === 'loading' ? <BossLoading /> : null}
       {state.kind === 'no-characters' ? <BossNoCharacters /> : null}
       {state.kind === 'cards' ? (
-        <ScheduleCards>
-          {state.cards.map((card) => (
-            <ScheduleCard key={card.key} head={<CharacterCardHead {...card.head} />} manageLabel="보스 관리" onManage={() => onManage(card.key)}>
+        <ScheduleCards cards={state.cards} groupsOf={(card) => (card.body.kind === 'list' ? card.body.sections.map((section) => section.rows.length) : [])} stacked>
+          {(card) => (
+            <ScheduleCard head={<CharacterCardHead {...card.head} />} manageLabel="보스 관리" onManage={() => onManage(card.key)}>
               <CardBody body={card.body} onEditBoss={(rowKey) => onEditBoss(card.key, rowKey)} />
             </ScheduleCard>
-          ))}
+          )}
         </ScheduleCards>
       ) : null}
     </div>
