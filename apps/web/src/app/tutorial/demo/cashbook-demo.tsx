@@ -68,13 +68,13 @@ export function CashbookDemo({
 }: {
   readonly scene: CashbookScene
   readonly now: Date
-  /** 가방 단추가 열린 모양인가 */
+  /** 넓은 폭의 가방 단추가 열린 모양인가 */
   readonly inventoryOpen?: boolean
 }) {
   const period = useCashbookPeriod(now)
   const dayRecords = demoIncomeRecords(scene, now).map((record): DayRecord => ({ kind: 'income', record, characterName: KANG_EUNHO.name }))
   return (
-    <DemoPage pathname="/cashbook" inventoryOpen={inventoryOpen}>
+    <DemoPage pathname="/cashbook" inventoryOpen={inventoryOpen} subMenuOpened={scene.subMenu}>
       <CashbookView
         faq={null}
         fetchedAt={now.toISOString()}
@@ -127,7 +127,7 @@ function boardOf(scene: InventoryScene): InventoryBoardProps {
   }
 }
 
-/** 넓음 · 중간 폭에서 가계부 위에 떠 있는 인벤토리 창 */
+/** 넓은 폭에서 가계부 위에 떠 있는 인벤토리 창 */
 export function InventoryWindowDemo({ scene, size }: { readonly scene: InventoryScene; readonly size: ViewportSize }) {
   return (
     <InventoryWindow
@@ -142,11 +142,11 @@ export function InventoryWindowDemo({ scene, size }: { readonly scene: Inventory
   )
 }
 
-/** 좁은 폭에서 본문 자리에 서는 인벤토리 */
+/** 1024 미만의 인벤토리 페이지 */
 export function InventoryPageDemo({ scene }: { readonly scene: InventoryScene }) {
   return (
-    <DemoPage pathname="/cashbook" inventoryOpen>
-      <InventoryPage {...boardOf(scene)} onAdd={noop} onBack={noop} />
+    <DemoPage pathname="/inventory">
+      <InventoryPage {...boardOf(scene)} onAdd={noop} />
     </DemoPage>
   )
 }

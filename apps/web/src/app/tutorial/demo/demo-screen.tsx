@@ -6,6 +6,7 @@ import { useMemo, type CSSProperties, type ReactNode, type Ref } from 'react'
 
 import { SCROLLBAR_GAP_PROPERTY } from '../../../components/organisms/ModalFrame'
 import { ToastList } from '../../../components/organisms/ToastStack'
+import type { FrameKind } from '../../../frame/frame-boot'
 import { useFrame } from '../../../frame/use-frame'
 import { DemoStage } from '../../../lib/demo-stage'
 import type { ViewportSize } from '../../../lib/use-viewport-size'
@@ -36,7 +37,8 @@ interface DemoView {
   readonly over?: ReactNode
 }
 
-function viewOf(scene: DemoScene, phone: boolean, now: Date, size: ViewportSize | null): DemoView {
+function viewOf(scene: DemoScene, frame: FrameKind, now: Date, size: ViewportSize | null): DemoView {
+  const phone = frame === 'phone'
   switch (scene.screen) {
     case 'today':
       return { page: 'today', under: <TodayDemo now={now} />, over: scene.drawer ? <MenuDrawerDemo pathname="/today" /> : null }
@@ -102,7 +104,7 @@ function viewOf(scene: DemoScene, phone: boolean, now: Date, size: ViewportSize 
       }
     case 'inventory': {
       const opened = scene.menu ? <CellMenuDemo /> : null
-      if (phone) return { page: 'inventory', under: <InventoryPageDemo scene={scene} />, over: opened }
+      if (frame !== 'wide') return { page: 'inventory', under: <InventoryPageDemo scene={scene} />, over: opened }
       return {
         page: 'cashbook',
         under: <CashbookDemo scene={cashbook({ sold: true })} now={now} inventoryOpen />,
@@ -148,7 +150,7 @@ export function DemoScreen({
   const frame = useFrame()
   const stage = useMemo(() => ({ nowMs: now.getTime(), size }), [now, size])
   const box = size === null ? null : { ...size, height: size.height - TUTORIAL_EXIT_ROW }
-  const { page, under, over } = viewOf(scene, frame === 'phone', now, box)
+  const { page, under, over } = viewOf(scene, frame, now, box)
   return (
     <div ref={boxRef} data-tutorial-demo="" data-frame={frame} inert className="absolute inset-x-0 bottom-0 isolate" style={BELOW_EXIT_ROW}>
       <div key={page} className={moves ? 'animate-tutorial-page' : undefined}>

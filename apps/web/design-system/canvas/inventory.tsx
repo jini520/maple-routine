@@ -1,8 +1,8 @@
 /**
  * 화면 캔버스의 `Web/인벤토리` 페이지. 칸은 앱 캔버스의 인벤토리처럼 주계정 · 스카니아에 넣은 신념의 연마석 3개 · 1단계 소울 에테르 3개 ·
  * 생명의 연마석 10개 · 솔 에르다 조각 240개와, 데모 장부의 조각에서 센 사냥 조각이다. 창은 셸이 모든 페이지에 띄우는 창이라 가계부 · 보스
- * 수입 페이지를 화면 한 장으로 자르고 그 위에 띄운다. 칸 메뉴가 여는 창은 홀로 그린다. 좁은 폭에서는 창 대신 본문 자리에 서는 페이지라 끝에
- * 따로 그린다
+ * 수입 페이지를 화면 한 장으로 자르고 그 위에 띄운다. 칸 메뉴가 여는 창은 홀로 그린다. 1024 미만에서는 창 대신 `/inventory` 페이지라 끝에 따로
+ * 그린다
  */
 import { useRef, useState, type ReactNode } from 'react'
 
@@ -196,11 +196,11 @@ function useCellMenu(waiting = false) {
   }
 }
 
-/** 좁은 폭에서 창 대신 여는 인벤토리 페이지. 배선처럼 보던 페이지의 본문 자리에 선다 */
+/** 1024 미만의 인벤토리 페이지 */
 function BagPage({ theme }: { readonly theme: WebTheme }): React.JSX.Element {
   const { menuCellKey, onPressCell, menu } = useCellMenu()
   return (
-    <WebPage pathname="/cashbook" theme={theme} bagOpen>
+    <WebPage pathname="/inventory" theme={theme}>
       <InventoryPage
         cells={DATA.cells}
         faces={DATA.faces}
@@ -210,7 +210,6 @@ function BagPage({ theme }: { readonly theme: WebTheme }): React.JSX.Element {
         onPressCell={onPressCell}
         onAdd={noop}
         onFaq={noop}
-        onBack={noop}
       />
       {menu}
     </WebPage>
@@ -383,12 +382,15 @@ export const page: CanvasPage = {
     ],
     [
       board('web-inventory-phone', '인벤토리 · 좁은 폭', [
-        narrowScene('phone', '가방을 누르면 본문 자리에 서는 페이지', (theme) => <BagPage theme={theme} />, { height: 1224 }),
+        narrowScene('phone', '수입·지출 메뉴의 인벤토리 페이지', (theme) => <BagPage theme={theme} />, { height: 1224 }),
         narrowScene('phone', '칸 메뉴', (theme) => (
           <Pressed names={[cellLabelOf(SOUL_ETHER)]}>
             <BagPage theme={theme} />
           </Pressed>
         )),
+      ]),
+      board('web-inventory-mid', '인벤토리 · 중간 폭', [
+        narrowScene('mid', '수입·지출 메뉴의 인벤토리 페이지', (theme) => <BagPage theme={theme} />, { height: 1180 }),
       ]),
     ],
   ],

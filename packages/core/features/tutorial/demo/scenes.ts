@@ -118,6 +118,8 @@ export interface CashbookScene {
   hunted: boolean
   /** 조각을 판 기록이 있나 */
   sold: boolean
+  /** 접힌 페이지 메뉴를 폈나. 웹의 좁은 폭에만 있는 메뉴다 */
+  subMenu: boolean
 }
 
 export interface InventoryScene {
@@ -197,6 +199,7 @@ export const cashbook = (over: Partial<CashbookScene> = {}): CashbookScene => ({
   hunt: 'fragments',
   hunted: true,
   sold: false,
+  subMenu: false,
   ...over,
 })
 

@@ -17,6 +17,7 @@ export const AD_PATHS: readonly string[] = [
   '/cashbook',
   '/cashbook/trades',
   '/stats',
+  '/inventory',
   '/settings',
   '/utility',
   '/utility/boss-profit-calculator',

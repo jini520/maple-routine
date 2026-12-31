@@ -408,7 +408,7 @@ function stateOf(view: ProfitView, phone: boolean): BossProfitBodyState {
 }
 
 /**
- * 보스 수입 페이지 한 장. 머리 줄의 아이템 가격 입력 배지는 이 기간에 값을 매기지 않은 드롭 수다. 좁은 폭의 아이템 가격 입력은 본문 자리에 서는
+ * 보스 수입 페이지 한 장. 아이템 가격 입력 버튼의 배지는 이 기간에 값을 매기지 않은 드롭 수다. 좁은 폭의 아이템 가격 입력은 본문 자리에 서는
  * 페이지라, 배선처럼 `covered` 로 본문을 숨긴다
  */
 export function ProfitPage({
@@ -699,7 +699,7 @@ export const page: CanvasPage = {
       board('web-profit-phone', '보스 수입 · 좁은 폭', [
         narrowScene('phone', '주간 · 강은호 카드를 펼친 뒤', (theme) => <ProfitPage theme={theme} view={WEEKLY} />, { height: 2325 }),
         narrowScene('phone', '월간 · 강은호 카드를 펼친 뒤', (theme) => <ProfitPage theme={theme} view={MONTHLY} />, { height: 1909 }),
-        pricePage('아이템 가격 입력 페이지 · 머리 줄의 버튼을 누르면', 1277),
+        pricePage('아이템 가격 입력 페이지 · 떠 있는 단추를 누르면', 1277),
         pricePage('아이템 가격 입력 · 페이지 위에 뜨는 가격 단계 창', FRAME_SCREENS.phone.height, PRICE_STEPS),
       ]),
       board('web-profit-mid', '보스 수입 · 중간 폭', [

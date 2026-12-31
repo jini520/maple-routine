@@ -29,7 +29,7 @@ export interface ProfitHeadView {
     readonly next: StepperAction
     readonly jumpForward: StepperAction
   }
-  /** 아이템 가격 입력 창을 여는 버튼(`DropPriceButton`) 자리. 주간 탭에만 서고 월간 탭이면 `null` 이다 */
+  /** 아이템 가격 입력 창을 여는 버튼(`DropPriceButton`). 주간 탭에만 서고 월간 탭이면 `null` 이다 */
   readonly dropPrice: ReactNode
 }
 
@@ -95,8 +95,8 @@ function StateBody({ state }: { readonly state: Exclude<BossProfitBodyState, { k
  *
  * 제목 줄은 제목 · 기간 스테퍼 · (빈자리) · 아이템 가격 입력 · 주간/월간 탭이다. 추적 캐릭터가 없으면 제목만 선다. 고를 기간이 없다.
  *
- * 중간 폭은 기간 스테퍼가 제목 아래 줄로 내려가고 레일과 상세가 1 : 2 다. 좁은 폭은 앱의 폰 배치다. 제목 아래로 할 일 줄 · 기간 · 요약 ·
- * 캐릭터 카드가 한 열로 선다.
+ * 1024 미만은 제목 줄에 제목과 탭만 두고 기간 스테퍼가 아래 줄로 내려가며, 아이템 가격 입력은 오른쪽 아래에 떠 있다. 중간 폭은 레일과 상세가
+ * 1 : 2 이고, 좁은 폭은 앱의 폰 배치라 기간 · 요약 · 캐릭터 카드가 한 열로 선다.
  *
  * @example <BossProfitBody faq={faq} caption={caption} head={head} state={state} />
  */
@@ -112,41 +112,26 @@ export function BossProfitBody({
   readonly head: ProfitHeadView
   readonly state: BossProfitBodyState
 }) {
-  const frame = useFrame()
-  const actions = (
-    <>
-      {head.dropPrice}
-      <Segment label="보스 수입 주기" size="md" options={TABS} selected={head.tab} onSelect={head.onSelectTab} labelOf={(tab) => TAB_LABELS[tab]} />
-    </>
-  )
+  const wide = useFrame() === 'wide'
+  const segment = <Segment label="보스 수입 주기" size="md" options={TABS} selected={head.tab} onSelect={head.onSelectTab} labelOf={(tab) => TAB_LABELS[tab]} />
   const stepper = <PeriodStepper size="sm" {...head.period} />
 
   function titleRows() {
     if (state.kind === 'no-characters') return <PageTitleRow title="보스 수입" faq={faq} />
-    if (frame === 'wide') {
+    if (wide) {
       return (
         <PageTitleRow title="보스 수입" faq={faq} caption={caption} lead={stepper}>
-          {actions}
+          {head.dropPrice}
+          {segment}
         </PageTitleRow>
-      )
-    }
-    if (frame === 'mid') {
-      return (
-        <>
-          <PageTitleRow title="보스 수입" faq={faq} caption={caption}>
-            {actions}
-          </PageTitleRow>
-          <div className="flex">{stepper}</div>
-        </>
       )
     }
     return (
       <>
-        <div className="flex flex-col gap-3">
-          <PageTitleRow title="보스 수입" faq={faq} caption={caption} />
-          <div className="flex items-center justify-end gap-2.5">{actions}</div>
-        </div>
-        <div className="flex justify-center">{stepper}</div>
+        <PageTitleRow title="보스 수입" faq={faq} caption={caption}>
+          {segment}
+        </PageTitleRow>
+        <div className="flex phone:justify-center">{stepper}</div>
       </>
     )
   }
@@ -167,6 +152,7 @@ export function BossProfitBody({
       ) : (
         <StateBody state={state} />
       )}
+      {wide || state.kind === 'no-characters' ? null : head.dropPrice}
     </div>
   )
 }

@@ -19,6 +19,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { demoAnchorElements, scrollerOf, seenSpanOf } from '../../src/app/tutorial/demo/demo-anchors'
 import { DemoScreen } from '../../src/app/tutorial/demo/demo-screen'
+import type { FrameKind } from '../../src/frame/frame-boot'
 import { TutorialExit, TutorialIntroBubble, TutorialScene, type TutorialMark } from '../../src/components/organisms/TutorialScene'
 import { NoticeFeedContext } from '../../src/features/notices/NoticeFeedProvider'
 import { ADELE } from '../demo'
@@ -46,8 +47,7 @@ interface Size {
 const WIDE_SCREEN: Size = { width: 1024, height: 768 }
 
 /** 한 줄에 놓는 동작의 수 */
-const WIDE_COLUMNS = 3
-const PHONE_COLUMNS = 9
+const COLUMNS = { wide: 3, mid: 4, phone: 9 } as const
 
 /** 튜토리얼의 첫 화면, 또는 동작 하나와 그 튜토리얼의 동작 전부 */
 interface Shot {
@@ -170,10 +170,9 @@ function Shown({ intro, move, moves, size }: Shot & { readonly size: Size }): Re
 }
 
 /** 동작 여럿을 나란히 놓은 줄 */
-function strip(name: string, shots: readonly Shot[], phone: boolean): Scene {
-  const size = phone ? FRAME_SCREENS.phone : WIDE_SCREEN
-  const columns = phone ? PHONE_COLUMNS : WIDE_COLUMNS
-  const width = columns * (size.width + BOARD_GAP) - BOARD_GAP
+function strip(name: string, shots: readonly Shot[], frame: FrameKind): Scene {
+  const size = frame === 'wide' ? WIDE_SCREEN : FRAME_SCREENS[frame]
+  const width = COLUMNS[frame] * (size.width + BOARD_GAP) - BOARD_GAP
   const render = () => (
     <div className="canvas-page">
       <div className="flex bg-[#f4f4f5]" style={{ gap: BOARD_GAP, height: size.height }}>
@@ -183,7 +182,7 @@ function strip(name: string, shots: readonly Shot[], phone: boolean): Scene {
       </div>
     </div>
   )
-  return phone ? narrowScene('phone', name, render, { width }) : { name, width, height: size.height, render }
+  return frame === 'wide' ? { name, width, height: size.height, render } : narrowScene(frame, name, render, { width })
 }
 
 function chunksOf<T>(items: readonly T[], size: number): T[][] {
@@ -192,8 +191,9 @@ function chunksOf<T>(items: readonly T[], size: number): T[][] {
 
 /** 튜토리얼 일곱의 첫 화면. 한 줄에 놓는 수만큼씩 끊는다 */
 function introScenes(phone: boolean): Scene[] {
-  return chunksOf(TUTORIAL_LIST, phone ? PHONE_COLUMNS : WIDE_COLUMNS).map((row) =>
-    strip(`첫 화면 · ${row.map(({ label }) => label).join(' · ')}`, row.map(({ page }) => introShot(page, phone ? 'narrow' : 'wide')), phone),
+  const frame = phone ? 'phone' : 'wide'
+  return chunksOf(TUTORIAL_LIST, COLUMNS[frame]).map((row) =>
+    strip(`첫 화면 · ${row.map(({ label }) => label).join(' · ')}`, row.map(({ page }) => introShot(page, phone ? 'narrow' : 'wide')), frame),
   )
 }
 
@@ -203,9 +203,9 @@ function wideScenes(title: string, page: TutorialPage): Scene[] {
   const steps = [...new Set(moves.map(({ step }) => step))]
   return steps.flatMap((step, order) => {
     const inStep = moves.filter((move) => move.step === step)
-    return chunksOf(inStep, WIDE_COLUMNS).map((row, line) => {
-      const first = line * WIDE_COLUMNS + 1
-      return strip(`${title} ${order + 1}. ${inStep[0]!.title} · ${first}–${first + row.length - 1}`, row.map((move) => ({ move, moves })), false)
+    return chunksOf(inStep, COLUMNS.wide).map((row, line) => {
+      const first = line * COLUMNS.wide + 1
+      return strip(`${title} ${order + 1}. ${inStep[0]!.title} · ${first}–${first + row.length - 1}`, row.map((move) => ({ move, moves })), 'wide')
     })
   })
 }
@@ -213,10 +213,18 @@ function wideScenes(title: string, page: TutorialPage): Scene[] {
 /** 좁은 폭의 튜토리얼 하나. 단계를 가르지 않고 이어 놓는다 */
 function phoneScenes(title: string, page: TutorialPage): Scene[] {
   const moves = tutorialMovesOf(page, 'narrow')
-  return chunksOf(moves, PHONE_COLUMNS).map((row, line) => {
-    const first = line * PHONE_COLUMNS + 1
-    return strip(`${title} · ${first}–${first + row.length - 1}`, row.map((move) => ({ move, moves })), true)
+  return chunksOf(moves, COLUMNS.phone).map((row, line) => {
+    const first = line * COLUMNS.phone + 1
+    return strip(`${title} · ${first}–${first + row.length - 1}`, row.map((move) => ({ move, moves })), 'phone')
   })
+}
+
+/** 중간 폭의 동작 가운데 넓은 폭과 다른 것. 나머지는 넓은 폭과 같은 문구라 그리지 않는다 */
+function midScenes(title: string, page: TutorialPage): Scene[] {
+  const wide = tutorialMovesOf(page, 'wide')
+  const moves = tutorialMovesOf(page, 'mid')
+  const own = moves.filter((move) => !wide.some((each) => each.step === move.step && each.action === move.action && each.title === move.title && each.text === move.text))
+  return chunksOf(own, COLUMNS.mid).map((row) => strip(`${title} · 넓은 폭과 다른 동작`, row.map((move) => ({ move, moves })), 'mid'))
 }
 
 function board(id: string, title: string, items: readonly Scene[]): Board {
@@ -245,6 +253,7 @@ export const page: CanvasPage = {
         ...phoneScenes('사냥 수입', 'hunt-income'),
         ...phoneScenes('계정 관리', 'accounts'),
       ]),
+      board('mid', '중간 폭 820 · 넓은 폭과 다른 동작', TUTORIAL_LIST.flatMap(({ label, page }) => midScenes(label, page))),
     ],
   ],
 }

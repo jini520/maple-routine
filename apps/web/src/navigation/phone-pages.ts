@@ -31,8 +31,7 @@ export function useBackClosesWindow(opened: boolean, phone: boolean, onBack: () 
  * @param opened 페이지로 서는 것 가운데 겹쳐 연 수
  * @param onBack 뒤로 가기로 닫힐 때 남은 수(페이지 + 그 위의 창)를 받는 함수
  * @param windows 페이지 위에 연 창의 수. 뒤로 가기가 페이지보다 먼저 닫고, 페이지가 뒤에 보여 스크롤은 그대로다
- * @returns `rememberScroll` 은 페이지를 열기 직전에, `scrollToTop` 은 페이지의 단계를 바꿀 때 부른다. 연 채 주소가 바뀌면
- *   `forgetScroll` 을 불러, 닫을 때 옮긴 페이지의 맨 위에 서게 한다
+ * @returns `rememberScroll` 은 페이지를 열기 직전에, `scrollToTop` 은 페이지의 단계를 바꿀 때 부른다
  * @example const { rememberScroll } = usePhonePages(listOpen ? 1 : 0, phone, (left) => closeDownTo(left), stepOpen ? 1 : 0)
  */
 export function usePhonePages(opened: number, phone: boolean, onBack: (left: number) => void, windows = 0) {
@@ -64,9 +63,6 @@ export function usePhonePages(opened: number, phone: boolean, onBack: (left: num
   return {
     rememberScroll: () => {
       scrolls.current[opened] = window.scrollY
-    },
-    forgetScroll: () => {
-      scrolls.current = []
     },
     scrollToTop: () => {
       if (phone) window.scrollTo(0, 0)

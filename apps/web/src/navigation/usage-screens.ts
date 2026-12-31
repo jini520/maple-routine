@@ -11,6 +11,7 @@ export const USAGE_SCREENS: ReadonlyMap<string, string> = new Map([
   ['/cashbook', 'Cashbook'],
   ['/cashbook/trades', 'TradeHistory'],
   ['/content', 'Content'],
+  ['/inventory', 'Inventory'],
   ['/profit', 'Profit'],
   ['/settings', 'Settings'],
   ['/settings/app', 'AppSettings'],

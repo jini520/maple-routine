@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-// 좁음 · 중간 폭의 웹 가계부. 제목 줄 밖으로 내려간 기간과 단추, 날짜 아래에 서는 달력 금액, 좁은 폭에서 수입과 지출이 섞인 한 목록,
+// 좁음 · 중간 폭의 웹 가계부. 제목 줄 밖으로 내려간 기간과 떠 있는 ＋, 날짜 아래에 서는 달력 금액, 좁은 폭에서 수입과 지출이 섞인 한 목록,
 // 가운데 창으로 남는 기록 창과 그 뒤로 가기를 본다. 넓은 폭은 `cashbook.test.tsx` 와 `cashbook-modal.test.tsx` 가 본다.
 import type { DayRecord } from '@maple-routine/core/features/cashbook/records'
 import { MAINTENANCE_PICK_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
@@ -24,7 +24,7 @@ jest.mock('@maple-routine/core/features/settlement/query', () => ({ useSettlemen
 jest.mock('@maple-routine/core/features/ledger/LedgerDataProvider', () => ({
   LedgerDataProvider: ({ children }: { children: React.ReactNode }) => children,
 }))
-jest.mock('@maple-routine/core/features/ledger/useLedgerRecords', () => ({ useLedgerRecords: () => ({ state: 'ready', retry: () => {} }) }))
+jest.mock('@maple-routine/core/features/ledger/useLedgerRecords', () => ({ useLedgerRecords: () => ({ state: mockRecordState, retry: () => {} }) }))
 jest.mock('@maple-routine/core/features/server-sync/scope', () => ({ useRecordGroupReceived: () => true }))
 jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: () => null }))
 jest.mock('@maple-routine/core/features/query/reset-timer', () => ({ useResetBoundaryTick: () => {} }))
@@ -56,6 +56,7 @@ const TODAY = getCurrentKstDateKey(new Date())
 const mockAmounts = { [TODAY]: { incomeMeso: 300_000_000, expenseMeso: 100_000_000 } }
 let mockDay: readonly DayRecord[] = []
 let mockSettling = false
+let mockRecordState: 'ready' | 'failed' = 'ready'
 const ADEL = { ocid: 'ocid-adel', name: '아델', level: 285, worldKey: 'scania' }
 let mockCharacters = [ADEL]
 let mockSave: () => Promise<void> = async () => {}
@@ -124,6 +125,7 @@ beforeAll(() => {
 beforeEach(() => {
   resetNexonMaintenanceForTest()
   mockSettling = false
+  mockRecordState = 'ready'
   mockCharacters = [ADEL]
   window.history.replaceState({ at: 'cashbook' }, '', '/cashbook')
   mockDay = [income('in-1', `${TODAY}T01:00:00Z`)]
@@ -219,20 +221,28 @@ describe('넥슨 점검 · 결산', () => {
 })
 
 describe('제목 줄', () => {
-  /** 제목 · 기록 추가 · 이전 기간이 `주간 · 월간` 과 같은 줄에 있는가 */
-  const inLine = () => {
-    const line = container.querySelector('[role="radiogroup"][aria-label="가계부 보기"]')!.parentElement!
-    return { title: line.contains(title()), add: line.contains(button('기록 추가')), period: line.contains(button('이전 주')) }
-  }
+  it('두 폭 모두 제목 줄에는 `주간 · 월간` 만 있다. 기간은 아래 줄로 내려가고, 기록은 처음부터 떠 있는 ＋ 로 더한다', async () => {
+    for (const frame of ['phone', 'mid'] as const) {
+      await show(frame)
+      const line = title().closest(':has([role="radiogroup"])')!
+      expect(line.contains(button('기록 추가'))).toBe(false)
+      expect(line.contains(button('이전 주'))).toBe(false)
+      expect(buttons('기록 추가')).toHaveLength(1)
+      expect(button('기록 추가').closest('[data-fab]')).not.toBeNull()
+    }
+  })
 
-  // 폭 820 에서는 제목 줄에 기간까지 들지 않고, 390 에서는 두 단추도 들지 않는다.
-  it('중간 폭은 기간만, 좁은 폭은 두 단추까지 제목 줄에서 아래로 내려간다', async () => {
-    await show('mid')
+  it('넓은 폭은 제목 줄에서 기록을 더하고, 떠 있는 ＋ 는 제목 줄이 안 보일 때만 선다', async () => {
+    await show('wide')
     expect(title().closest(':has([role="radiogroup"])')!.contains(button('기록 추가'))).toBe(true)
-    expect(inLine().period).toBe(false)
+    expect(container.querySelector('[data-fab]')).toBeNull()
+  })
 
+  // 전 기간의 조각 보유량을 모르는 채 적으면 안 된다. 넓은 폭도 같은 때 숨긴다.
+  it('기록을 받지 못했으면 떠 있는 ＋ 도 없다', async () => {
+    mockRecordState = 'failed'
     await show('phone')
-    expect(inLine()).toEqual({ title: false, add: true, period: false })
+    expect(buttons('기록 추가')).toHaveLength(0)
   })
 })
 
@@ -273,8 +283,20 @@ describe('고른 날', () => {
     mockDay = []
     await show('phone')
     expect(container.textContent?.match(/기록이 없어요/g)).toHaveLength(1)
-    expect(container.textContent).toContain('‘＋ 기록 추가’ 를 눌러 적어 보세요')
     expect(container.querySelector('[data-day-total]')).toBeNull()
+  })
+})
+
+describe('빈 안내', () => {
+  // 1024 미만에는 `＋ 기록 추가` 라는 버튼이 없다.
+  it.each([
+    ['phone', '아래 ＋ 를 눌러 적어 보세요'],
+    ['mid', '아래 ＋ 를 눌러 적어 보세요'],
+    ['wide', '‘＋ 기록 추가’ 를 눌러 적어 보세요'],
+  ] as const)('%s 는 그 폭에 있는 버튼을 가리킨다', async (frame, hint) => {
+    mockDay = []
+    await show(frame)
+    expect(container.textContent).toContain(hint)
   })
 })
 

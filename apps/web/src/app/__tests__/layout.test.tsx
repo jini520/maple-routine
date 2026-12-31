@@ -17,7 +17,6 @@ jest.mock('../web-shell', () => ({
   ),
 }))
 jest.mock('../../components/templates/PageFrame', () => ({ PageFrame: ({ children }: { children: ReactNode }) => children }))
-jest.mock('../inventory/inventory-page-slot', () => ({ InventoryPageSlot: ({ children }: { children: ReactNode }) => children }))
 jest.mock('../site-top-bar', () => ({ SiteTopBar: () => null }))
 jest.mock('../site-notice-bar', () => ({ SiteNoticeBar: () => null }))
 jest.mock('../site-footer', () => ({ SiteFooter: () => null }))

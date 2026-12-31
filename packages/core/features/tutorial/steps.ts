@@ -39,10 +39,10 @@ export interface TutorialIntro {
 }
 
 /**
- * 버튼이 놓인 모양. 앱은 보스 수입과 계산기가 캐릭터 목록을 왼쪽에 따로 두는 태블릿이면 `tablet` 이고, 웹은 폭에 따라 `wide`(중간 폭도 든다)와
- * `narrow` 로 갈린다
+ * 버튼이 놓인 모양. 앱은 보스 수입과 계산기가 캐릭터 목록을 왼쪽에 따로 두는 태블릿이면 `tablet` 이고, 웹은 폭에 따라 `wide` · `mid` ·
+ * `narrow` 로 갈린다. `mid` 는 메뉴와 창이 `wide` 와 같고, 떠 있는 단추와 인벤토리 페이지는 `narrow` 와 같다
  */
-export type TutorialLayout = 'app' | 'tablet' | 'wide' | 'narrow'
+export type TutorialLayout = 'app' | 'tablet' | 'wide' | 'mid' | 'narrow'
 
 /** 가리키는 곳의 이름. 화면이 이 이름으로 버튼이나 줄을 등록한다 */
 export type TutorialAnchor =
@@ -145,6 +145,8 @@ interface ActionRow {
   on?: readonly TutorialLayout[]
   /** 이 동작의 제목과 설명. 비우면 단계의 것이다. `webText` 는 버튼이나 화면이 앱과 다른 웹의 설명이다 */
   says?: readonly [title: string, text: string, webText?: string]
+  /** 버튼이 앱 · 웹의 1024 미만과 다른 웹 넓은 폭의 설명 */
+  wideText?: string
   /** 단계의 시작. `anchor` 옆에 서지만 밝히지 않는다 */
   isStart?: boolean
 }
@@ -157,15 +159,19 @@ interface StepRow {
   actions: readonly ActionRow[]
 }
 
-type ActionOptions = Pick<ActionRow, 'on' | 'says' | 'isStart'>
+type ActionOptions = Pick<ActionRow, 'on' | 'says' | 'wideText' | 'isStart'>
 
 const press = (anchor: TutorialAnchor, scene: DemoScene, options: ActionOptions = {}): ActionRow => ({ anchor, advance: 'press', scene, ...options })
 const look = (anchor: TutorialAnchor, scene: DemoScene, options: ActionOptions = {}): ActionRow => ({ anchor, advance: 'look', scene, ...options })
 const start = (anchor: TutorialAnchor, scene: DemoScene, options: ActionOptions = {}): ActionRow => look(anchor, scene, { ...options, isStart: true })
 
 const APP_ONLY: ActionOptions = { on: ['app', 'tablet'] }
-const WEB_ONLY: ActionOptions = { on: ['wide', 'narrow'] }
 const WIDE_ONLY: ActionOptions = { on: ['wide'] }
+const MID_ONLY: ActionOptions = { on: ['mid'] }
+/** 웹의 위 메뉴와 그 아래 페이지 줄이 있는 폭 */
+const TOP_MENU_ONLY: ActionOptions = { on: ['wide', 'mid'] }
+/** 메뉴 서랍이 없는 모양 */
+const NOT_NARROW: ActionOptions = { on: ['app', 'tablet', 'wide', 'mid'] }
 const NARROW_ONLY: ActionOptions = { on: ['narrow'] }
 /** 웹의 중간 · 넓은 폭에서는 처음부터 보이는 것 */
 const NOT_WIDE: ActionOptions = { on: ['app', 'tablet', 'narrow'] }
@@ -190,9 +196,15 @@ const SCHEDULE_PAGES = [
   '스케줄러에는 네 페이지가 있어요',
   '‘파티 스케줄’에서 파티 시간을, ‘컨텐츠’에서 일일 · 주간 컨텐츠를, ‘보스’에서 이번 주 보스를 확인해요. ‘보스 관리’에서는 보스마다 난이도와 파티 인원을 정해요.',
 ] as const
+/** 웹의 넓은 폭. 인벤토리가 페이지가 아니라 떠 있는 창이다 */
 const LEDGER_PAGES = [
   '수입·지출에는 네 페이지가 있어요',
   '‘보스 수입’에서 결정석과 드롭 수입을, ‘가계부’에서 날짜별 수입과 지출을 확인해요. ‘거래 내역’에서는 사고판 아이템을, ‘통계’에서는 기간별 합계를 볼 수 있어요.',
+] as const
+/** 웹의 1024 미만 */
+const LEDGER_PAGES_WITH_INVENTORY = [
+  '수입·지출에는 다섯 페이지가 있어요',
+  '‘보스 수입’에서 결정석과 드롭 수입을, ‘가계부’에서 날짜별 수입과 지출을 확인해요. ‘거래 내역’에서는 사고판 아이템을, ‘통계’에서는 기간별 합계를, ‘인벤토리’에서는 아직 팔지 않은 아이템을 볼 수 있어요.',
 ] as const
 
 /** 첫 화면의 설명. 둘째 글은 웹의 것이고 비우면 앱과 같다 */
@@ -217,7 +229,7 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       actions: [
         start('menu-schedule', today()),
         press('menu-schedule', today(), {
-          on: ['app', 'tablet', 'wide'],
+          ...NOT_NARROW,
           says: [
             '‘스케줄러’를 눌러 보세요',
             '화면 아래의 메뉴예요. 메뉴를 누르면 그 안에 있는 페이지가 나와요.',
@@ -232,7 +244,7 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
           ...APP_ONLY,
           says: ['스케줄러에는 세 페이지가 있어요', '‘파티 스케줄’에서 파티 시간을, ‘컨텐츠’에서 일일 · 주간 컨텐츠를, ‘보스’에서 이번 주 보스를 확인해요.'],
         }),
-        look('schedule-pages', appointments(), { ...WIDE_ONLY, says: SCHEDULE_PAGES }),
+        look('schedule-pages', appointments(), { ...TOP_MENU_ONLY, says: SCHEDULE_PAGES }),
         look('schedule-pages', DRAWER, { ...NARROW_ONLY, says: SCHEDULE_PAGES }),
         press('menu-back', appointments(), {
           ...APP_ONLY,
@@ -245,7 +257,7 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       text: '보스와 사냥으로 번 메소와 사용한 메소를 모아 보는 메뉴예요.',
       actions: [
         start('menu-schedule', appointments({ barRoot: true }), APP_ONLY),
-        start('ledger-pages', LEDGER, WIDE_ONLY),
+        start('ledger-pages', LEDGER, TOP_MENU_ONLY),
         start('ledger-pages', DRAWER, NARROW_ONLY),
         look('ledger-pages', LEDGER, {
           ...APP_ONLY,
@@ -255,21 +267,22 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
           ],
         }),
         look('ledger-pages', LEDGER, { ...WIDE_ONLY, says: LEDGER_PAGES }),
-        look('ledger-pages', DRAWER, { ...NARROW_ONLY, says: LEDGER_PAGES }),
+        look('ledger-pages', DRAWER, { ...NARROW_ONLY, says: LEDGER_PAGES_WITH_INVENTORY }),
         look('menu-inventory', LEDGER, {
-          ...WEB_ONLY,
+          ...WIDE_ONLY,
           says: ['인벤토리는 오른쪽 아래에 있어요', '가방을 누르면 아직 팔지 않은 아이템을 볼 수 있어요. 어느 페이지에서나 열 수 있어요.'],
         }),
+        look('ledger-pages', LEDGER, { ...MID_ONLY, says: LEDGER_PAGES_WITH_INVENTORY }),
       ],
     },
     {
       title: '유틸리티를 둘러볼게요',
       text: '메이플을 하면서 필요한 시세와 계산기를 모아 둔 메뉴예요.',
       actions: [
-        start('utility-pages', { screen: 'utility' }, { on: ['app', 'tablet', 'wide'] }),
+        start('utility-pages', { screen: 'utility' }, NOT_NARROW),
         start('utility-pages', DRAWER, NARROW_ONLY),
         look('utility-pages', { screen: 'utility' }, {
-          on: ['app', 'tablet', 'wide'],
+          ...NOT_NARROW,
           says: ['유틸리티에는 도구 세 개가 있어요', '‘MASPI’에서 아이템 시세를, ‘판매 분배금 계산기’에서 파티원과 나눌 금액을, ‘주간 보스 수입 계산기’에서 한 주 예상 수입을 확인해요.'],
         }),
         look('utility-pages', DRAWER, {
@@ -610,7 +623,8 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       actions: [
         start('cashbook-add', cashbook()),
         press('cashbook-add', cashbook(), {
-          says: ['기록을 추가해 보세요', '＋를 누르면 수입과 지출 가운데 고를 수 있어요.', '‘기록 추가’를 누르면 수입과 지출 가운데 고를 수 있어요.'],
+          says: ['기록을 추가해 보세요', '＋를 누르면 수입과 지출 가운데 고를 수 있어요.'],
+          wideText: '‘기록 추가’를 누르면 수입과 지출 가운데 고를 수 있어요.',
         }),
         press('cashbook-income', cashbook({ dial: true }), {
           says: ['‘수입’을 골라 보세요', '사냥과 아이템 판매로 번 메소는 수입에 적어요.'],
@@ -630,8 +644,8 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
       title: '인벤토리에서도 판매해 볼게요',
       text: '보관한 조각과 코어는 인벤토리에서 바로 판매할 수도 있어요.',
       actions: [
-        start('menu-inventory', cashbook({ sold: true })),
-        press('menu-inventory', cashbook({ sold: true }), {
+        start('menu-inventory', cashbook({ sold: true, subMenu: true })),
+        press('menu-inventory', cashbook({ sold: true, subMenu: true }), {
           says: ['인벤토리를 열어 보세요', '보관한 조각과 코어, 아직 팔지 않은 드롭 아이템이 모여 있어요.'],
         }),
         press('inventory-fragment', inventory(), {
@@ -702,12 +716,13 @@ export function tutorialMovesOf(page: TutorialPage, layout: TutorialLayout): Tut
     actions.flatMap((action, index): Omit<TutorialMove, 'turn' | 'turns'>[] => {
       if (action.on?.includes(layout) === false) return []
       const [heading, body, webBody] = action.says ?? [title, text, webText]
+      const wideBody = layout === 'wide' ? action.wideText : undefined
       return [
         {
           step: step + 1,
           action: index + 1,
           title: heading,
-          text: isAppLayout(layout) ? body : (webBody ?? body),
+          text: isAppLayout(layout) ? body : (wideBody ?? webBody ?? body),
           anchor: action.anchor,
           advance: action.advance,
           scene: action.scene,

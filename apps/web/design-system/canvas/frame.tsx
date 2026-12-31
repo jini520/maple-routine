@@ -1,6 +1,6 @@
 /**
  * 웹 페이지 장면의 틀. 웹 레이아웃(`src/app/layout.tsx`)처럼 `PageFrame` 에 상단 바 · 공지 줄 · 바닥글을 달고, 가방 배선(`inventory-host.tsx`)
- * 처럼 오른쪽 아래에 인벤토리 가방을 띄운다. 배선이 스토어 · 쿼리에서 읽는 값은 데모 값으로 넣는다. 광고는 광고 단위 ID 가 없는 빌드처럼
+ * 처럼 넓은 폭의 오른쪽 아래에 인벤토리 가방을 띄운다. 배선이 스토어 · 쿼리에서 읽는 값은 데모 값으로 넣는다. 광고는 광고 단위 ID 가 없는 빌드처럼
  * 자리째 두지 않는다
  */
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
@@ -16,6 +16,7 @@ import { WebFooter } from '../../src/components/organisms/WebFooter'
 import { WebNoticeBar } from '../../src/components/organisms/WebNoticeBar'
 import { WebTopBar } from '../../src/components/organisms/WebTopBar'
 import { PageFrame } from '../../src/components/templates/PageFrame'
+import { useFrame } from '../../src/frame/use-frame'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { ADELE } from '../demo'
 import { DEMO_NOTICES } from '../notices'
@@ -57,8 +58,8 @@ export function AtNow({ children }: { readonly children: ReactNode }): React.JSX
 
 /**
  * 웹 페이지 한 장. 테마는 칸 상자가 고르고, 상단 바의 다크 모드 단추가 그 반대를 그리도록 `theme` 을 함께 받는다. `canvas-page` 상자가
- * 창 높이에서 센 본문 최소 높이를 걷는다. 비로그인 장면은 웹 셸처럼 가방을 띄우지 않는다. 가계부의 떠 있는 ＋ 가 선 장면은 가방 배선처럼
- * 가방이 그 위로 비킨다(`bagRaised`)
+ * 창 높이에서 센 본문 최소 높이를 걷고, 떠 있는 단추가 있으면 문서 끝의 여백을 대신 든다(`design-canvas.mjs`). 비로그인 장면은 웹 셸처럼
+ * 가방을 띄우지 않는다. 가계부의 떠 있는 ＋ 가 선 넓은 폭의 장면은 가방 배선처럼 가방이 그 위로 비킨다(`bagRaised`)
  * @example <WebPage pathname="/today" theme="dark"><TodayBody … /></WebPage>
  */
 export function WebPage({
@@ -77,6 +78,7 @@ export function WebPage({
   readonly bagOpen?: boolean
   readonly children: ReactNode
 }): React.JSX.Element {
+  const wide = useFrame() === 'wide'
   return (
     <AtNow>
       <div className="canvas-page">
@@ -101,7 +103,7 @@ export function WebPage({
           {children}
         </PageFrame>
       </div>
-      {signedIn ? (
+      {signedIn && wide ? (
         <div data-inventory-toggle className={`fixed right-7 z-30 ${bagRaised ? 'bottom-[92px]' : 'bottom-7'}`}>
           <InventoryButton open={bagOpen} onPress={noop} />
         </div>

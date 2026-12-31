@@ -10,7 +10,8 @@ import type { SubMenuRow } from '../../navigation/menu'
  * 상단 바 둘째 줄의 2차 메뉴. 묶음 이름 뒤에 하위 페이지를 밑줄 메뉴로 둔다. 고른 칸만 굵은 `accent-ink` 글자와 밑줄이다. 고르지 않은
  * 칸은 커서를 올리거나 초점이 오면 글자만 `accent-ink` 로 바뀐다. 굵기와 밑줄은 고른 칸만 가져 둘이 갈린다.
  *
- * 좁은 폭에서는 숨고 `SubTabsFold` 가 선다.
+ * 좁은 폭에서는 숨고 `SubTabsFold` 가 선다. 1024 미만에서만 페이지인 칸(`narrowOnly`)은 넓은 폭에서 숨긴다. 구운 HTML 의 첫 그림부터
+ * 맞게 CSS 로 가른다.
  *
  * @example
  * <SubTabs row={{ group, selected: '/boss' }} />
@@ -29,7 +30,7 @@ export function SubTabs({ row }: { readonly row: SubMenuRow }) {
             key={sub.path}
             href={sub.path}
             aria-current={selected ? 'page' : undefined}
-            className={`flex flex-col items-center gap-1 px-2.5 pt-1.5 text-sm whitespace-nowrap ${
+            className={`${sub.narrowOnly ? 'hidden mid:flex' : 'flex'} flex-col items-center gap-1 px-2.5 pt-1.5 text-sm whitespace-nowrap ${
               selected ? 'font-bold text-accent-ink' : 'font-normal text-text hover:text-accent-ink focus-visible:text-accent-ink'
             }`}
           >
@@ -48,13 +49,14 @@ export function SubTabs({ row }: { readonly row: SubMenuRow }) {
  *
  * `SubTabs` 와 함께 그리고 CSS 의 구간 변형으로 하나만 보인다. 구운 HTML 의 첫 그림부터 그 구간의 줄이 보이게 하려는 것이다.
  *
+ * @param props.opened 편 채로 그리는가. 튜토리얼의 데모 화면이 준다
  * @example
  * <SubTabsFold row={{ group, selected: '/utility/maspi' }} />
  */
-export function SubTabsFold({ row }: { readonly row: SubMenuRow }) {
+export function SubTabsFold({ row, opened = false }: { readonly row: SubMenuRow; readonly opened?: boolean }) {
   // 편 때의 지금 페이지. 다른 하위 페이지로 옮기면 지금 페이지가 달라져 접힌다.
   const [openAt, setOpenAt] = useState<string | null>(null)
-  const open = openAt !== null && openAt === row.selected
+  const open = opened || (openAt !== null && openAt === row.selected)
   const current = row.group.subs.find((sub) => sub.path === row.selected)
   const Chevron = open ? ChevronUp : ChevronDown
   return (
