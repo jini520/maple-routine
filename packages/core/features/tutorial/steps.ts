@@ -518,7 +518,7 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
           says: ['고른 보스를 추가해 보세요', '‘1개 추가’를 누르면 파티에 발드릭스가 들어가요.'],
         }),
         look('party-boss-row', appointments({ sheet: { picked: true } }), {
-          says: ['추가한 보스도 제거할 수 있어요', '보스 오른쪽의 ✕를 누르면 파티에서 빠져요.'],
+          says: ['추가한 보스도 제거할 수 있어요', '보스 오른쪽 위의 ✕를 누르면 파티에서 빠져요.'],
         }),
         press('sheet-save', appointments({ sheet: { picked: true } }), {
           says: ['파티를 저장해 보세요', '저장하면 고른 요일과 시간에 스케줄이 생겨요.'],
