@@ -172,6 +172,10 @@ ms 안에 끝나기 때문이다. 이 값이 `applying` 화면이 떠 있는 최
 번들 표시까지 비우므로 완료 안내의 `확인` · 배경 탭 · `자세히 보기` 는 `dismissUpdated` 만 부른다. 스토어 업데이트가
 필요하면(`store-required`) 닫을 수 없는 모달이 완료 모달을 대신한다.
 
+부팅에 함께 뜰 수 있는 MVP 등급 창(`MvpGradeHost`)과 기록 시작일 창(`DataStartDateHost`)은 완료 안내를 닫은 뒤에 그린다(Claude 가 정함
+2026-12-31). iOS 는 창이 떠 있는 동안 다른 창을 띄우지 못하고, 그 창이 닫힌 뒤에도 못 띄운 창을 다시 띄우지 않는다. 함께 그리면
+목요일에 OTA 를 받은 아이폰이 그 실행 동안 등급을 묻지 못한다. 시뮬레이터에서 재현하고, 닫은 뒤에 뜨는 것을 확인했다(#1896).
+
 ### 결정 11. 업데이트 모달은 스플래시가 걷힌 뒤에만 뜬다 (사용자 지정 2026-10-30)
 
 확인이 빨리 끝나면 업데이트 모달이 주황 스플래시 위에 떴다(이슈 #803). `BootSplash` 는 트리 안의 `View` 이고 모달은 따로 창을
@@ -341,6 +345,7 @@ RN `Modal` 을 모두 `visible={false}` 로 바꾸고, iOS 가 닫았다고 알�
 | | 결정 4: `store-required` 에 닫을 방법이 없고 버전 배지가 없는지 본다 |
 | | 결정 10: 완료 안내의 `확인` · `자세히 보기` 가 `dismissUpdated` 만 부르는지, 받아 둔 업데이트가 있어도 완료 안내가 먼저인지, 스토어 업데이트가 필요하면 스토어 모달이 이기는지 본다 |
 | | `update-available` 의 `자세히 보기` 가 핵심 목록을 펼치고 접는지, 목록이 없으면 버튼이 없는지, 화살표가 접힘과 펼침 두 상태 모두 transform 을 갖는지(NativeWind 가 첫 렌더에 transform 이 없으면 메모리를 다 쓰고 죽는다) 본다. `updated` 의 `자세히 보기` 가 개발 노트로 이동하는지 본다([[ADR-052]]) |
+| `app/mvp-grade/__tests__/MvpGradeHost.test.tsx` · `app/data-start-date/__tests__/DataStartDate.test.tsx` | 결정 10: MVP 등급 창과 기록 시작일 창이 완료 안내를 닫은 뒤에 뜨는지 본다 |
 | `app/settings/__tests__/AppUpdateSection.test.tsx` | 결정 9: `업데이트 확인` 이 `check` 를 부르는지, 진행 중에 버튼이 대기 상태로 막히는지, 지원하지 않는 환경이면 버튼을 숨기는지, 지금 버전이 없으면 넘겨받은 기본값을 쓰는지 본다. 모든 상태 문구에 한 글자 말줄임표 `…` 가 없는지 본다 |
 | `storage/sqlite/__tests__/db.spec.ts` | 결정 8: 닫기가 응답하지 않아도 5초 안에 던지지 않고 끝나는지, 그 뒤 다음 `getBossProfitDb` 가 새로 여는지 본다 |
 | `native/__tests__/live-update.spec.ts` | 결정 6 · 13: `applyLiveUpdate` 가 DB 닫기, 모달 닫기, 커버, 재시작 순서로 부르는지, 모달이 다 닫히기 전에는 재시작하지 않는지 본다 |

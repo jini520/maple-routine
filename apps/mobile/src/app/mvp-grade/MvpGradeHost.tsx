@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useLiveUpdateStore } from '@maple-routine/core/features/live-update/store'
 import { useMvpAskStore, type MvpAskResult } from '@maple-routine/core/features/mvp-grade/flow-store'
 import { useTaskRunnerStore } from '@maple-routine/core/features/resumable-task/store'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
@@ -18,6 +19,8 @@ export function MvpGradeHost(): React.JSX.Element | null {
   const isReady = useAppEntryStore((state) => state.stage === 'ready')
   // 끝나지 않은 작업이 먼저다. 등급 모달의 답이 새 작업을 만들어 줄이 꼬인다.
   const tasksIdle = useTaskRunnerStore((state) => state.checked && !state.running && state.resume === null)
+  // 업데이트 완료 안내가 먼저다. iOS 는 창이 떠 있는 동안 다른 창을 못 띄우고, 그 창이 닫혀도 다시 띄우지 않는다.
+  const justUpdated = useLiveUpdateStore((state) => state.justUpdated)
   const ask = useMvpAskStore((state) => state.ask)
   const accounts = useMvpAskStore((state) => state.accounts)
   const weeklyOff = useMvpAskStore((state) => state.weeklyOff)
@@ -30,7 +33,7 @@ export function MvpGradeHost(): React.JSX.Element | null {
   useEffect(evaluate, [evaluate])
   useReturnToForeground(evaluate)
 
-  if (!isReady || ask === null) return null
+  if (!isReady || justUpdated || ask === null) return null
 
   async function done(result: MvpAskResult): Promise<void> {
     setBusy(true)
