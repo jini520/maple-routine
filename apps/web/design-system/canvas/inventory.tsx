@@ -382,7 +382,7 @@ export const page: CanvasPage = {
     ],
     [
       board('web-inventory-phone', '인벤토리 · 좁은 폭', [
-        narrowScene('phone', '수입·지출 메뉴의 인벤토리 페이지', (theme) => <BagPage theme={theme} />, { height: 1316 }),
+        narrowScene('phone', '수입·지출 메뉴의 인벤토리 페이지', (theme) => <BagPage theme={theme} />, { height: 1380 }),
         narrowScene('phone', '칸 메뉴', (theme) => (
           <Pressed names={[cellLabelOf(SOUL_ETHER)]}>
             <BagPage theme={theme} />
@@ -390,7 +390,7 @@ export const page: CanvasPage = {
         )),
       ]),
       board('web-inventory-mid', '인벤토리 · 중간 폭', [
-        narrowScene('mid', '수입·지출 메뉴의 인벤토리 페이지', (theme) => <BagPage theme={theme} />, { height: 1237 }),
+        narrowScene('mid', '수입·지출 메뉴의 인벤토리 페이지', (theme) => <BagPage theme={theme} />, { height: 1301 }),
       ]),
     ],
   ],

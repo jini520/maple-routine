@@ -18,6 +18,13 @@ describe('광고를 띄우는 페이지', () => {
     expect(['/', '/today', '/boss', '/settings', '/utility/maspi', '/cashbook/trades'].filter((path) => !showsAds(path))).toEqual([])
   })
 
+  // 글을 읽는 페이지라 더보기와 같다. 글 주소는 빌드할 때 받은 글마다 하나씩이라 주소의 모양으로 가린다.
+  it('공지 · 개발 노트 · FAQ 의 목록 주소와 그 아래 글 주소에 띄운다', () => {
+    const paths = ['/settings/notices', '/settings/notices/notice-1', '/settings/release-notes/1.1.0', '/settings/faq', '/settings/faq/today']
+    expect(paths.filter((path) => !showsAds(path))).toEqual([])
+    expect(['/settings/notices/notice-1/more', '/settings/faq/'].filter(showsAds)).toEqual([])
+  })
+
   // 없는 주소는 같은 레이아웃의 404 페이지가 받는다. AdSense 는 오류 페이지의 광고를 금지한다
   it('적지 않은 주소에는 띄우지 않는다. 없는 주소의 404 페이지가 그렇다', () => {
     expect(['/_not-found', '/no-such-page', '/settings/apps', '/today/'].filter(showsAds)).toEqual([])

@@ -3,6 +3,7 @@ import { emptyNoticeText, NOTICE_KIND_LABELS, noticeDisplayTitle } from '@maple-
 import type { Notice, NoticeKind } from '@maple-routine/core/types/notice'
 
 import { latestNotices, NOTICE_FAILED_TEXT, type KindFeed, type NoticeFeed } from '../../features/notices/notice-feed'
+import { NOTICE_LIST_PATH } from '../../navigation/post-paths'
 import { NEWS_LINE_CLASS, NewsColumn, NewsLine } from '../molecules/NewsColumn'
 import { NoticeLink } from '../molecules/NoticeLink'
 
@@ -20,6 +21,8 @@ export interface LandingNoticesProps {
 
 /**
  * 비로그인 홈의 공지 블록. NOTICE · 공지 사항 · 업데이트를 한 줄에 세 칸으로 두고 칸마다 최근 글 세 줄까지 보인다.
+ *
+ * NOTICE 의 `전체` 는 NOTICE 페이지로 가는 링크이고, 넥슨 분류의 `전체` 는 목록 창을 연다. 넥슨 공지는 다른 사이트의 글이라 페이지로 내지 않는다.
  *
  * @example
  * <LandingNotices feed={feed} onOpenDetail={openDetail} onOpenList={openList} />
@@ -47,7 +50,12 @@ function NoticeColumn({
 }) {
   const label = NOTICE_KIND_LABELS[kind]
   return (
-    <NewsColumn label={label} busy={feed.status === 'loading'} onOpenAll={() => onOpenList(kind)}>
+    <NewsColumn
+      label={label}
+      busy={feed.status === 'loading'}
+      allHref={kind === 'app' ? NOTICE_LIST_PATH : undefined}
+      onOpenAll={kind === 'app' ? undefined : () => onOpenList(kind)}
+    >
       <ColumnBody label={label} feed={feed} onOpenDetail={onOpenDetail} />
     </NewsColumn>
   )

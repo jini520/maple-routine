@@ -1,7 +1,7 @@
 # 공지
 
 운영자가 쓰는 앱 공지와 넥슨이 올리는 게임 공지를 보여 준다. 앱은 today 배너 · 더보기 첫 화면 · 알림 탭 세 곳에서,
-웹은 모든 페이지의 공지 줄과 비로그인 홈에서 공지를 연다. 왜 이렇게 만들었는지는 [[ADR-057]] 에 있다. 공지 알림의 구독과 권한은
+웹은 모든 페이지의 공지 줄과 비로그인 홈 · 더보기에서 공지를 열고, 운영자 공지는 글마다 페이지로 낸다. 왜 이렇게 만들었는지는 [[ADR-057]] 에 있다. 공지 알림의 구독과 권한은
 [notifications.md](./notifications.md) 에 있다.
 
 ## 관련 소스
@@ -42,17 +42,19 @@
 | 파일 | 하는 일 |
 |---|---|
 | `features/notices/NoticeFeedProvider.tsx` | 다섯 분류를 서버에서 한 번 받아 모든 페이지와 튜토리얼의 데모가 함께 읽는 `useNoticeFeed`. 이벤트 · 캐시샵은 끝난 글을 빼고 넘긴다. 더보기에 보일 최근 개발 노트(`useLatestReleaseNotes`)도 나눠 준다 |
-| `app/site-notice-modals.tsx` | 목록 · 상세 창 하나를 여닫는 `useNoticeModal`. 공지 줄과 비로그인 홈이 같은 창을 연다 |
+| `app/site-notice-modals.tsx` | 목록 · 상세 창 하나를 여닫는 `useNoticeModal`. 공지 줄과 비로그인 홈이 같은 창을 연다. 상세 창은 빌드 뒤에 올린 앱 공지만 연다 |
+| `app/settings/notices/page.tsx` · `app/settings/notices/[id]/page.tsx` | NOTICE 페이지와 공지마다의 페이지. 빌드할 때 받은 공지로 굽는다. 놓는 법은 `features/settings.md` 의 `### 공지 · 개발 노트 · 자주 묻는 질문 페이지` |
+| `scripts/fetch-posts.mjs` · `features/posts/post-sources.ts` | 빌드 앞에서 최근 앱 공지 100건과 글마다의 본문, FAQ 표를 서버에서 한 번 받아 `.posts/posts.json` 에 적는 스크립트와, 페이지가 그 파일을 읽는 곳. 받지 못하거나 계약을 어긴 값이 있으면 빌드를 멈춘다 |
 | `features/notices/notice-modal.ts` | 열린 창의 상태. 늦게 온 본문은 그 공지의 상세 창이 열려 있을 때만 넣는다(`withDetailLookup`) |
 | `features/notices/notice-feed.ts` | 분류마다의 받는 중 · 받음 · 실패(`KindFeed`), 최근순 `latestNotices`, 끝난 이벤트를 빼는 `ongoingBanners` |
-| `features/notices/notice-open.ts` | 공지를 누르면 상세 창을 열지 넥슨 페이지를 열지 고르는 `noticeOpenTarget` |
+| `features/notices/notice-open.ts` | 공지를 누르면 공지 페이지 · 상세 창 · 넥슨 페이지 가운데 무엇을 열지 고르는 `noticeOpenTarget` |
 | `features/notices/notice-detail.ts` | 상세 창이 그릴 본문(블록 · 평문 · 안내)을 고르는 `detailBody`, 이어진 그림을 두 장씩 묶는 `groupNoticeBlocks` |
 | `app/site-notice-bar.tsx` · `components/organisms/WebNoticeBar.tsx` | 모든 페이지의 공지 줄(MASPI 칩 · 최근 앱 공지) |
 | `components/atoms/SparkLine.tsx` · `lib/spark-path.ts` | MASPI 칩의 작은 꺾은선과 그 경로 |
 | `components/organisms/LandingNotices.tsx` · `LandingBanners.tsx` | 비로그인 홈의 공지 세 칸 · 이벤트 · 캐시샵 배너 |
 | `components/molecules/NewsColumn.tsx` | 공지 세 칸과 더보기의 튜토리얼 · 개발 노트 · 문의가 함께 쓰는 칸(제목 · `전체` · 글 한 줄) |
 | `components/organisms/WebModal.tsx` · `NoticeListModal.tsx` · `NoticeDetailModal.tsx` | 가운데 창의 틀 · 분류별 목록 창 · 앱 공지 상세 창 |
-| `components/molecules/NoticeLink.tsx` · `NoticeBlocks.tsx` · `NoticeLine.tsx` · `NoticeBannerCard.tsx` | 공지를 누르는 자리(상세 창 단추 · 넥슨 페이지 링크) · 상세 본문 블록 · 목록 줄 · 목록 카드 |
+| `components/molecules/NoticeLink.tsx` · `NoticeBlocks.tsx` · `NoticeLine.tsx` · `NoticeBannerCard.tsx` | 공지를 누르는 자리(공지 페이지 링크 · 상세 창 단추 · 넥슨 페이지 링크) · 상세 본문 블록 · 목록 줄 · 목록 카드 |
 
 서버(`maple-routine-server`)
 
@@ -194,8 +196,9 @@ today 의 다른 위젯은 [[ADR-058]] 에 있다.
 
 | 언제 | 받는 것 |
 |---|---|
+| 웹을 빌드할 때 | 최근 앱 공지 100건과 글마다의 본문. 공지 페이지로 굽는다(`### 공지 페이지`) |
 | 사이트를 처음 열 때 | 다섯 분류를 분류마다 20건. 페이지를 옮겨도 다시 받지 않는다 |
-| 앱 공지의 상세 창을 열 때 | 그 공지의 본문(`GET /v1/notices/:id`) |
+| 빌드 뒤에 올린 앱 공지의 상세 창을 열 때 | 그 공지의 본문(`GET /v1/notices/:id`) |
 
 | 분류의 조회 결과 | 화면 |
 |---|---|
@@ -210,7 +213,7 @@ today 의 다른 위젯은 [[ADR-058]] 에 있다.
 | 칸 | 보이는 것 | 누르면 |
 |---|---|---|
 | MASPI 칩 | `MASPI` · `beta` · 최근 30일 꺾은선 · 종가 · 전일 대비 화살표 | `/utility/maspi` |
-| 공지 | 확성기 · `새 공지` · 제목 · 본문 첫 줄 · 발행일 · `›` | 그 공지의 상세 창 |
+| 공지 | 확성기 · `새 공지` · 제목 · 본문 첫 줄 · 발행일 · `›` | 그 공지의 페이지. 빌드 뒤에 올린 공지는 상세 창 |
 
 - 공지 칸은 today 배너처럼 앱 공지만 본다(`pickBannerNotice`). 넥슨 공지는 매일 들어와서, 분류를 가리지 않으면 운영자가 쓴 공지가 이
   자리에 닿지 못한다.
@@ -221,13 +224,13 @@ today 의 다른 위젯은 [[ADR-058]] 에 있다.
 
 ### 비로그인 홈 · 더보기의 소식
 
-비로그인 홈(`/`)과 더보기(`/settings`)의 공지 블록과 이벤트 · 캐시샵 블록이다. 두 페이지가 같은 부품으로 같은 창을 연다. 홈의 배치는
+비로그인 홈(`/`)과 더보기(`/settings`)의 공지 블록과 이벤트 · 캐시샵 블록이다. 두 페이지가 같은 부품으로 같은 페이지 · 창을 연다. 홈의 배치는
 [app-entry.md](./app-entry.md) 의 `## 웹` 에, 더보기의 배치는 [settings.md](./settings.md) 의 `## 웹` 에 있다.
 
 | 블록 | 보이는 것 | 누르면 |
 |---|---|---|
-| NOTICE · 공지 사항 · 업데이트 | 한 줄에 세 칸. 칸마다 최근 글 3줄(제목 · 발행일) | 앱 공지는 상세 창, 넥슨 공지는 넥슨 페이지를 새 탭으로 |
-| 칸 머리의 `전체` | | 그 분류의 목록 창 |
+| NOTICE · 공지 사항 · 업데이트 | 한 줄에 세 칸. 칸마다 최근 글 3줄(제목 · 발행일) | 앱 공지는 그 공지의 페이지(빌드 뒤에 올린 공지는 상세 창), 넥슨 공지는 넥슨 페이지를 새 탭으로 |
+| 칸 머리의 `전체` | | NOTICE 는 NOTICE 페이지(`/settings/notices`), 공지 사항 · 업데이트는 그 분류의 목록 창 |
 | 진행 중인 이벤트 · 캐시샵 업데이트 | 배너 한 장과 그 제목 · 기간. 머리의 `‹` · `›` 로 넘긴다 | 배너는 넥슨 페이지를 새 탭으로, `전체` 는 목록 창 |
 
 - 배너는 서버가 준 차례(최근 게시순)로 한 장씩 보인다. 첫 장에서는 `‹`, 끝 장에서는 `›` 를 누를 수 없고 바탕을 칠하지 않는다.
@@ -243,9 +246,11 @@ today 의 다른 위젯은 [[ADR-058]] 에 있다.
 
 | 창 | 내용 |
 |---|---|
-| NOTICE · 공지 사항 · 업데이트 목록 | 받은 20건을 줄마다 제목 · 발행일로 |
+| 공지 사항 · 업데이트 목록 | 받은 20건을 줄마다 제목 · 발행일로 |
 | 진행 중인 이벤트 · 캐시샵 업데이트 목록 | 두 열 카드. 그림 · 제목 · 기간 |
-| 앱 공지 상세 | 제목 · 발행일 · 본문 블록 |
+| 빌드 뒤에 올린 앱 공지 상세 | 제목 · 발행일 · 본문 블록 |
+
+- 앱 공지는 목록 창이 없고 NOTICE 페이지로 간다. 상세 창은 마지막 웹 배포 뒤에 올라와 페이지가 아직 없는 공지만 연다(`### 공지 페이지`).
 
 - 넥슨 공지는 웹에 상세 창이 없고 넥슨 페이지를 새 탭으로 연다. 서버는 썬데이 메이플 밖의 넥슨 본문을 받지 않고([[ADR-057]] 결정 11),
   키 없는 웹은 넥슨을 부르지 않기 때문이다. 목록 창의 넥슨 줄 · 카드도 같다.
@@ -253,3 +258,18 @@ today 의 다른 위젯은 [[ADR-058]] 에 있다.
   캡처라 창 폭을 다 채우면 한 장이 화면보다 커진다. 링크는 새 탭으로 열고, 넓은 표는 표만 가로로 밀린다.
 - 본문을 받는 동안과 받지 못했을 때는 목록에서 받은 평문(`body`)을 그린다. 그것도 비었으면 `본문을 받는 중이에요` · `본문을 받지 못했습니다`
   다. 서버가 없다고 답하면 `공지를 찾을 수 없습니다` 다.
+
+### 공지 페이지
+
+운영자 공지는 글마다 로그인 없이 읽는 페이지(`/settings/notices/<id>`)가 있고, `/settings/notices` 는 NOTICE 페이지다. 검색엔진과
+AdSense 의 크롤러가 공지를 읽게 하려는 것이다. 크롤러는 단추로 여는 창을 읽지 못한다([[ADR-416]] 결정 5). 놓는 법은 개발 노트 · FAQ
+페이지와 같아서 [settings.md](./settings.md) 의 `### 공지 · 개발 노트 · 자주 묻는 질문 페이지` 에 함께 적는다.
+
+- 웹을 빌드할 때 서버 `GET /v1/notices?kind=app&limit=100` 과 글마다의 본문을 받아 HTML 로 굽는다. 100 은 서버가 한 번에 주는 가장
+  많은 수이고, 목록은 다음 쪽이 없다. 그보다 오래된 공지는 페이지가 없어 상세 창으로 연다. 받지 못하면 빌드를 멈춘다.
+  `pnpm deploy:web` 은 `--delete` 로 올려서, 공지 없이 빌드한 웹을 올리면 운영의 공지 페이지가 지워진다.
+- 서버에는 빌드 앞에서 `scripts/fetch-posts.mjs` 가 한 번만 묻고 본문은 하나씩 차례로 받는다. 페이지마다 물으면 Next 가 나눠 굽는 작업
+  프로세스마다 같은 글을 받아, 운영 nginx 의 공지 API 제한(IP 마다 초당 10건)을 넘어 503 을 받는다.
+- 마지막 배포 뒤에 올린 공지는 페이지가 없다. 그 공지는 공지 줄 · NOTICE 칸에서 지금처럼 상세 창으로 열고, NOTICE 페이지의 목록에는
+  사이트를 열 때 받은 소식에서 맨 위에 더한다. 배포 뒤에 지운 공지는 다음 배포까지 페이지가 남는다.
+- 본문은 상세 창과 같은 블록(`NoticeBlocks`)이다. 그림을 두 장씩 놓고 링크를 새 탭으로 여는 것도 같다.

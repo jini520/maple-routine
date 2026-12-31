@@ -31,7 +31,6 @@ export function MoreDemo() {
         onOpenDetail={noop}
         onOpenList={noop}
         onPlayTutorial={noop}
-        onOpenReleaseNotes={noop}
       />
     </DemoPage>
   )

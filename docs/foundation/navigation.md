@@ -213,12 +213,16 @@ iOS 는 누르면 알약이 누른 칸으로 바로 가고, 하위가 있는 그
 | `apps/web/src/app/site-top-bar.tsx` | 지금 주소 · 접근 · 테마로 상단 바를 그리는 자리. 다크 모드 단추가 테마를 바꾸고, 얼굴을 꽂는다. 모든 페이지의 틀(`app/layout.tsx`)이 쓴다 |
 | `apps/web/src/navigation/access.ts` | 접근(`webAccessOf`)과 주소마다 보낼 곳(`guardRoute`). 셸(`app/web-shell.tsx`)이 주소를 막는다 |
 | `apps/web/src/navigation/seo.ts` | 페이지마다의 검색 정보(`pageMetadata`)와 검색에 내보내는 주소(`INDEXED_PATHS`). 로그인해야 쓰는 페이지는 `noindex` 다([[ADR-307]] 결정 15) |
+| `apps/web/src/navigation/post-paths.ts` · `route-pattern.ts` | 공지 · 개발 노트 · 자주 묻는 질문의 목록 주소와 글 주소를 만드는 함수, `[id]` 칸이 든 라우트와 주소를 맞추는 `matchesRoute` |
 | `apps/web/src/app/**/page.tsx` | 페이지. 폴더 경로가 주소다 |
 
 ### 주소
 
 웹 페이지의 주소는 앱 경로 표(`navigation/routes.ts` 의 `ROUTE_TABLE`)의 `path` 와 같다. 같은 화면을 앱과 웹이 같은 이름으로 부르게
-하려는 것이다. 앱 경로 표에 없는 웹 주소는 비로그인 홈 `/` 와 넥슨 로그인에서 돌아오는 `/auth/nexon` 둘이다. 웹 페이지의 종류는
+하려는 것이다. 앱 경로 표에 없는 웹 주소는 비로그인 홈 `/`, 넥슨 로그인에서 돌아오는 `/auth/nexon`, 자주 묻는 질문 페이지
+`/settings/faq` 와 공지 · 개발 노트 · 자주 묻는 질문의 글 주소(`/settings/notices/<id>` · `/settings/release-notes/<버전>` ·
+`/settings/faq/<묶음>`)다. 글 주소는 크롤러가 글을 읽도록 웹에만 둔 페이지다(`features/settings.md` 의 `### 공지 · 개발 노트 · 자주 묻는 질문
+페이지`). 이 페이지들은 더보기 묶음이고 footer 의 `안내` 칸에서 들어간다. 웹 페이지의 종류는
 주소 표 `apps/web/src/navigation/screen-kinds.ts` 의 `SCREEN_KINDS` 에 있고, 웹 셸(`web-shell.tsx`)이 지금 주소의 종류를 넣는다. 루트의
 `__tests__/web-routes.test.ts` 가 페이지마다 종류가 있고 앱 경로 표의 같은 주소와 같은지 본다([[ADR-575]] 결정 1). 페이지는 정적 HTML 로 구워 내보낸다([[ADR-307]] 결정 2).
 

@@ -1,5 +1,5 @@
 // 비로그인 홈의 머리와 소식 블록. 스토어 QR 이 가는 곳, 줄바꿈을 숨기는 폭에서 머리 설명의 낱말이 붙지 않는지, 칸마다 줄 수, 받는 중 · 빈 목록 ·
-// 실패의 갈림, 공지를 누르면 어디로 가는지, 배너 넘기기를 막는 자리를 본다.
+// 실패의 갈림, 페이지가 없는 공지를 누르면 어디로 가는지, 배너 넘기기를 막는 자리를 본다.
 import { APP_STORE_QR_URL, APP_STORE_URL, PLAY_STORE_URL } from '@maple-routine/core/constants/links'
 import type { Notice, NoticeKind } from '@maple-routine/core/types/notice'
 import jsQR from 'jsqr'
@@ -114,8 +114,8 @@ describe('LandingNotices', () => {
     expect(failed).toContain('불러오지 못했습니다')
   })
 
-  // 서버는 썬데이 밖의 넥슨 본문을 받지 않아 웹에 넥슨 상세가 없다. 앱 공지만 상세 창을 연다.
-  it('앱 공지는 상세 창을 여는 단추, 넥슨 공지는 넥슨 페이지를 새 탭으로 여는 링크다', () => {
+  // 서버는 썬데이 밖의 넥슨 본문을 받지 않아 웹에 넥슨 상세가 없다. 구운 앱 공지가 글 주소로 가는 것은 `notice-links.test.tsx` 가 본다.
+  it('페이지가 없는 앱 공지는 상세 창을 여는 단추, 넥슨 공지는 넥슨 페이지를 새 탭으로 여는 링크다', () => {
     const link = 'https://maplestory.nexon.com/News/Notice/1'
     const html = renderToStaticMarkup(
       <LandingNotices

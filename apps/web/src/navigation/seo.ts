@@ -14,7 +14,10 @@ export const SITE_ORIGIN = 'https://mapleroutine.store'
 /** 제목 뒤와 공유 미리보기에 붙는 사이트 이름 */
 export const SITE_NAME = '메이플 루틴'
 
-/** 검색에 내보내는 페이지. 로그인 없이 여는 페이지 전부이고, 사이트맵이 이 차례로 적는다 */
+/**
+ * 검색에 내보내는 페이지. 로그인 없이 여는 페이지 가운데 공지 · 개발 노트 · 자주 묻는 질문(`post-paths.ts`) 밖의 전부이고, 사이트맵이 이 차례로
+ * 적는다. 그 세 페이지는 사이트맵이 빌드할 때 받은 글마다의 주소를 더한다
+ */
 export const INDEXED_PATHS = [
   '/',
   '/utility',
@@ -66,14 +69,16 @@ export function toolDescription(id: ToolCardId): string {
  * @param path 페이지 주소
  * @param title 제목. 레이아웃이 뒤에 사이트 이름을 붙인다
  * @param description 검색 결과와 공유 미리보기의 설명
+ * @param canonical 대표 주소. 다른 주소의 글을 그대로 펴는 페이지(공지 · 개발 노트 · 자주 묻는 질문의 목록 주소)가 그 글의 주소를 준다
  * @example export const metadata: Metadata = pageMetadata('/utility/maspi', menuTitle('/utility/maspi'), toolDescription('maspi'))
+ * @example pageMetadata(NOTICE_LIST_PATH, 'NOTICE', undefined, noticePath(latest.id))
  */
-export function pageMetadata(path: string, title: string | null, description?: string): Metadata {
+export function pageMetadata(path: string, title: string | null, description?: string, canonical = path): Metadata {
   return {
     title,
     description,
-    alternates: { canonical: path },
-    openGraph: { ...SHARED_OPEN_GRAPH, url: path, title: title === null ? SITE_NAME : `${title} · ${SITE_NAME}`, description },
+    alternates: { canonical },
+    openGraph: { ...SHARED_OPEN_GRAPH, url: canonical, title: title === null ? SITE_NAME : `${title} · ${SITE_NAME}`, description },
     ...(excludedFromSearch(path) ? { robots: { index: false, follow: false } } : {}),
   }
 }

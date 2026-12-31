@@ -1,17 +1,19 @@
-'use client'
-
 import { RELEASE_NOTE_CATEGORY_LABELS, RELEASE_NOTE_CATEGORY_ORDER } from '@maple-routine/core/constants/release-notes'
 import type { ReleaseNote } from '@maple-routine/core/types/release-notes'
-import { useLayoutEffect, useRef, type Ref } from 'react'
 
-import { WebModal } from './WebModal'
-
-/** 버전 하나. 버전 줄 아래에 변경 · 기능 · 개선 · 버그 차례로 묶음을 쌓고, 항목이 없는 묶음은 제목째 감춘다 */
-function NoteCard({ note, cardRef }: { readonly note: ReleaseNote; readonly cardRef?: Ref<HTMLElement> }) {
+/**
+ * 개발 노트 한 버전. 버전 줄 아래에 변경 · 기능 · 개선 · 버그 차례로 묶음을 쌓고, 항목이 없는 묶음은 제목째 감춘다.
+ *
+ * 앱 화면의 `사용 중` 배지는 없다. 웹은 사용자가 쓰는 앱 버전을 모른다. 1024 미만에서는 버전을 감추고 날짜만 둔다. 그 폭의 글 페이지는
+ * 제목 줄이 버전이다.
+ *
+ * @example <ReleaseNoteCard note={note} />
+ */
+export function ReleaseNoteCard({ note }: { readonly note: ReleaseNote }) {
   return (
-    <section ref={cardRef} className="flex flex-col gap-1.5">
+    <section className="flex flex-col gap-1.5">
       <div className="flex items-center gap-2 px-1 pb-1">
-        <h3 className="min-w-0 flex-1 text-sm font-bold text-text">{note.version}</h3>
+        <h2 className="min-w-0 flex-1 text-sm font-bold text-text mid:hidden phone:hidden">{note.version}</h2>
         <p className="shrink-0 text-xs text-text-subtle tabular-nums">{note.date}</p>
       </div>
       {RELEASE_NOTE_CATEGORY_ORDER.map((category) => {
@@ -40,38 +42,5 @@ function NoteCard({ note, cardRef }: { readonly note: ReleaseNote; readonly card
         )
       })}
     </section>
-  )
-}
-
-/**
- * `개발 노트` 창(720). 받은 노트를 받은 차례(최신이 먼저)로 늘어놓는다. 더보기와 footer 가 같은 창을 연다.
- *
- * 앱 화면의 `사용 중` 배지는 없다. 웹은 사용자가 쓰는 앱 버전을 모른다.
- *
- * @example <ReleaseNotesModal notes={RELEASE_NOTES} from="1.0.14" onClose={close} />
- */
-export function ReleaseNotesModal({
-  notes,
-  from,
-  onClose,
-}: {
-  readonly notes: readonly ReleaseNote[]
-  /** 열 때 맨 위에 보일 버전. `null` 이면 굴리지 않는다 */
-  readonly from: string | null
-  readonly onClose: () => void
-}) {
-  const first = useRef<HTMLElement>(null)
-  // 창이 화면에 나오기 전에 굴린다. 나온 뒤에 굴리면 맨 위 버전이 잠깐 보인다.
-  useLayoutEffect(() => {
-    first.current?.scrollIntoView({ block: 'start' })
-  }, [])
-  return (
-    <WebModal title="개발 노트" width={720} onClose={onClose}>
-      <div className="flex flex-col gap-3">
-        {notes.map((note) => (
-          <NoteCard key={note.version} note={note} cardRef={note.version === from ? first : undefined} />
-        ))}
-      </div>
-    </WebModal>
   )
 }

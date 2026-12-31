@@ -5,8 +5,6 @@
     "site-top-bar.tsx",
     "site-notice-bar.tsx",
     "site-notice-modals.tsx",
-    "site-release-notes.tsx",
-    "site-footer.tsx",
     "site-ads.tsx",
     "status-strips-host.tsx",
     "ads.txt/route.ts",

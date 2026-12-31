@@ -615,7 +615,7 @@ export const page: CanvasPage = {
           {
             name: 'today',
             width: PAGE_WIDTH,
-            height: 1923,
+            height: 1987,
             render: (theme) => <TodayPage theme={theme} />,
           },
           {
@@ -700,7 +700,7 @@ export const page: CanvasPage = {
         title: 'today · 좁은 폭',
         themes: ['light', 'dark'],
         items: [
-          narrowScene('phone', 'today · 폭 390', (theme) => <TodayPage theme={theme} />, { height: 2972 }),
+          narrowScene('phone', 'today · 폭 390', (theme) => <TodayPage theme={theme} />, { height: 3036 }),
           narrowScene('phone', '결산과 넥슨 점검이 겹칠 때의 띠 둘', (theme) => <TodayPage theme={theme} strips={BOTH_STRIPS} />),
           narrowScene('phone', '상단 바의 메뉴 단추를 누르면 오른쪽에서 나오는 메뉴', (theme) => (
             <Pressed names={['메뉴 열기']}>
@@ -714,7 +714,7 @@ export const page: CanvasPage = {
         title: 'today · 중간 폭',
         themes: ['light', 'dark'],
         items: [
-          narrowScene('mid', 'today · 폭 820', (theme) => <TodayPage theme={theme} />, { height: 2681 }),
+          narrowScene('mid', 'today · 폭 820', (theme) => <TodayPage theme={theme} />, { height: 2745 }),
           narrowScene('mid', '결산과 넥슨 점검이 겹칠 때의 띠 둘', (theme) => <TodayPage theme={theme} strips={BOTH_STRIPS} />),
         ],
       },

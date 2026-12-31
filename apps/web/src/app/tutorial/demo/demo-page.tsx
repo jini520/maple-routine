@@ -46,7 +46,7 @@ export function DemoPage({
             <WebTopBar pathname={pathname} signedIn theme={theme} onToggleTheme={noop} onSignInPress={noop} accountActions={FACE} subMenuOpened={subMenuOpened} />
           }
           noticeBar={null}
-          footer={<WebFooter onOpenReleaseNotes={noop} />}
+          footer={<WebFooter />}
         >
           {children}
         </PageFrame>

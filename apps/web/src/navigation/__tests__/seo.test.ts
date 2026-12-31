@@ -1,5 +1,12 @@
+import { RELEASE_NOTES } from '@maple-routine/core/constants/release-notes'
+
 import sitemap from '../../app/sitemap'
 import { INDEXED_PATHS, SITE_ORIGIN, homeMetadata, pageMetadata } from '../seo'
+
+jest.mock('../../features/posts/post-sources', () => ({
+  noticePosts: async () => [{ id: 'notice-1', kind: 'app', title: '공지', body: '', publishedAt: '2026-12-26T00:00:00.000Z' }],
+  faqPosts: async () => [{ key: 'today', title: 'today', items: [] }],
+}))
 
 describe('페이지 정보', () => {
   it('로그인해야 쓰는 페이지와 넥슨 로그인에서 돌아오는 주소만 검색에서 뺀다', () => {
@@ -39,11 +46,24 @@ describe('페이지 정보', () => {
 })
 
 describe('사이트맵', () => {
-  it('검색에 내보내는 주소를 대표 주소로 적는다', () => {
-    const urls = sitemap().map((entry) => entry.url)
-    expect(urls).toHaveLength(INDEXED_PATHS.length)
+  it('검색에 내보내는 주소를 대표 주소로 적는다', async () => {
+    const urls = (await sitemap()).map((entry) => entry.url)
+    expect(urls.filter((url) => INDEXED_PATHS.some((path) => url === `${SITE_ORIGIN}${path}`))).toHaveLength(INDEXED_PATHS.length)
     expect(urls).toContain(`${SITE_ORIGIN}/`)
     expect(urls).toContain(`${SITE_ORIGIN}/utility/maspi`)
     expect(urls.every((url) => url.startsWith('https://mapleroutine.store/'))).toBe(true)
+  })
+
+  // 목록 주소는 넓은 폭에서 가장 최근 글을 펴서 대표 주소가 그 글이다. 사이트맵에 적으면 대표 주소가 다른 주소를 알리게 된다.
+  it('공지 · 개발 노트 · FAQ 는 글 주소를 모두 적고 목록 주소는 적지 않는다', async () => {
+    const urls = (await sitemap()).map((entry) => entry.url)
+    expect(urls).toEqual(
+      expect.arrayContaining([
+        `${SITE_ORIGIN}/settings/notices/notice-1`,
+        ...RELEASE_NOTES.map(({ version }) => `${SITE_ORIGIN}/settings/release-notes/${version}`),
+        `${SITE_ORIGIN}/settings/faq/today`,
+      ]),
+    )
+    expect(urls.filter((url) => ['/settings/notices', '/settings/release-notes', '/settings/faq'].some((path) => url === `${SITE_ORIGIN}${path}`))).toEqual([])
   })
 })

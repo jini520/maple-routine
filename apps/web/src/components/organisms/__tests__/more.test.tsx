@@ -1,5 +1,5 @@
 // 웹 더보기. 소식 블록은 비로그인 홈과 같은 부품이라 그쪽 시험이 본다. 여기서는 더보기가 정한 것을 본다. 제목 줄의 톱니가 설정
-// 페이지로 가는지, 튜토리얼 · 개발 노트 · 문의 세 칸에 무엇이 서는지, 개발 노트 창의 묶음 차례와 배지다. 누르면 하는 일은 `more-host.test.tsx`
+// 페이지로 가는지, 튜토리얼 · 개발 노트 · 문의 세 칸에 무엇이 서는지, 개발 노트 카드의 묶음 차례와 배지다. 누르면 하는 일은 `more-host.test.tsx`
 // 가 본다.
 import { OPEN_CHAT_WEB_URL } from '@maple-routine/core/constants/links'
 import type { ReleaseNote } from '@maple-routine/core/types/release-notes'
@@ -7,8 +7,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import { LOADING_FEED } from '../../../features/notices/notice-feed'
 import { latestReleaseNotes } from '../../../features/notices/release-note-heads'
+import { ReleaseNoteCard } from '../../molecules/ReleaseNoteCard'
 import { MoreBody } from '../../templates/MoreBody'
-import { ReleaseNotesModal } from '../ReleaseNotesModal'
 
 const noop = () => {}
 
@@ -28,7 +28,6 @@ function more({ onPlayTutorial }: { onPlayTutorial?: () => void } = {}): string 
       onOpenDetail={noop}
       onOpenList={noop}
       onPlayTutorial={onPlayTutorial}
-      onOpenReleaseNotes={noop}
     />,
   )
 }
@@ -44,11 +43,11 @@ describe('더보기', () => {
     expect(more()).toMatch(/<a [^>]*href="\/settings\/app"[^>]*aria-label="설정"|<a [^>]*aria-label="설정"[^>]*href="\/settings\/app"/)
   })
 
-  // 노트 원본은 커서 창을 열 때만 받는다. 페이지에 굽는 줄에 본문이 섞이면 모든 페이지가 그만큼 무거워진다.
+  // 노트의 글은 버전마다 그 버전의 페이지에만 굽는다. 모든 페이지가 받는 줄에 본문이 섞이면 모든 페이지가 그만큼 무거워진다.
   it('개발 노트 칸은 최근 세 버전의 버전과 날짜를 새 것부터 적고 본문은 싣지 않는다', () => {
     const notes = column(more(), '개발 노트')!
 
-    expect(notes.match(/1\.0\.\d/g)).toEqual(['1.0.9', '1.0.8', '1.0.7'])
+    expect([...notes.matchAll(/>(1\.0\.\d)</g)].map(([, version]) => version)).toEqual(['1.0.9', '1.0.8', '1.0.7'])
     expect(notes).toContain('2026. 9. 4.')
     expect(JSON.stringify(latestReleaseNotes(NOTES))).not.toContain('고친 것')
   })
@@ -64,7 +63,7 @@ describe('더보기', () => {
   })
 })
 
-describe('개발 노트 창', () => {
+describe('개발 노트 카드', () => {
   const notes: ReleaseNote[] = [
     {
       version: '1.0.9',
@@ -78,9 +77,9 @@ describe('개발 노트 창', () => {
     },
     { version: '1.0.8', date: '2026-08-20', items: [{ category: 'fix', text: '지난 고침' }], highlights: ['지난 고침'] },
   ]
-  const html = renderToStaticMarkup(<ReleaseNotesModal notes={notes} from={null} onClose={noop} />)
+  const html = notes.map((note) => renderToStaticMarkup(<ReleaseNoteCard note={note} />)).join('')
 
-  // 노트를 쓰는 사람이 어떤 차례로 적든 창은 같은 차례여야 한다. 비어 있는 묶음은 제목째 감춘다.
+  // 노트를 쓰는 사람이 어떤 차례로 적든 카드는 같은 차례여야 한다. 비어 있는 묶음은 제목째 감춘다.
   it('데이터의 차례와 상관없이 기능 · 개선 · 버그 차례로 묶고 빈 묶음은 감춘다', () => {
     const first = html.slice(html.indexOf('1.0.9'), html.indexOf('1.0.8'))
 

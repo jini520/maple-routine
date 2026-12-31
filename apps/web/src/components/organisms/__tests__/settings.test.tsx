@@ -65,7 +65,6 @@ describe('더보기의 톱니', () => {
         contactDeviceLine="웹"
         onOpenDetail={noop}
         onOpenList={noop}
-        onOpenReleaseNotes={noop}
         onSignInForSettings={noop}
       />,
     )

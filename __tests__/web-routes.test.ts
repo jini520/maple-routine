@@ -15,12 +15,22 @@ import { ROUTE_TABLE } from '../apps/mobile/src/navigation/routes'
 import { WEB_MENU } from '../apps/web/src/navigation/menu'
 import { SCREEN_KINDS, screenKindOfPath } from '../apps/web/src/navigation/screen-kinds'
 import { USAGE_SCREENS } from '../apps/web/src/navigation/usage-screens'
+import { POST_LIST_PATHS, POST_ROUTES } from '../apps/web/src/navigation/post-paths'
 import { INDEXED_PATHS, excludedFromSearch } from '../apps/web/src/navigation/seo'
+import type { ScreenKind } from '../packages/core/features/screen-kind/kind'
 
 const APP_DIR = join(__dirname, '..', 'apps', 'web', 'src', 'app')
 
-/** 앱 경로 표에 없어도 되는 웹 주소. `/` 는 웹의 비로그인 홈이고, 넥슨 로그인에서 돌아오는 주소는 웹에만 있다 */
-const WEB_ONLY = new Set(['/', '/auth/nexon'])
+/**
+ * 앱 경로 표에 없어도 되는 웹 주소와 그 화면 종류. `/` 는 웹의 비로그인 홈이고, 넥슨 로그인에서 돌아오는 주소는 웹에만 있다. 공지 · 개발
+ * 노트 · FAQ 의 글 주소와 FAQ 목록은 웹만 글마다 HTML 을 굽는 주소이고, 더보기와 같이 읽기만 하는 페이지다
+ */
+const WEB_ONLY = new Map<string, ScreenKind>([
+  ['/', 'entry'],
+  ['/auth/nexon', 'entry'],
+  ['/settings/faq', 'other'],
+  ...POST_ROUTES.map((route): [string, ScreenKind] => [route, 'other']),
+])
 
 /** 앱 박스 nginx 가 웹보다 먼저 받는 주소와, 웹에 없으면 안내 사이트 폴더에서 내는 주소. 서버 API · 그림 · OTA 파일과 안내 사이트다 */
 const RESERVED = ['/v1', '/assets', '/ota/files', '/privacy', '/support', '/api-key', '/app-ads.txt', '/images']
@@ -62,7 +72,7 @@ describe('웹 페이지 주소', () => {
 
   it('검색에 내보내는 주소는 로그인 없이 여는 페이지 전부다', () => {
     const open = pages.filter((path) => !excludedFromSearch(path))
-    expect([...INDEXED_PATHS].sort()).toEqual(open.sort())
+    expect([...INDEXED_PATHS, ...POST_LIST_PATHS, ...POST_ROUTES].sort()).toEqual(open.sort())
     expect(open).not.toContain('/today')
     expect(open).not.toContain('/auth/nexon')
   })
@@ -73,14 +83,18 @@ describe('웹 페이지 주소', () => {
     expect([...USAGE_SCREENS].sort()).toEqual(expected.sort())
   })
 
-  it('화면 종류는 모든 페이지에 있고, 앱 경로 표의 같은 주소의 종류다. 웹에만 있는 주소는 구분 밖이다', () => {
+  it('화면 종류는 모든 페이지에 있고, 앱 경로 표의 같은 주소의 종류다. 웹에만 있는 주소는 위 표의 종류다', () => {
     const appKinds = new Map(ROUTE_TABLE.map((row) => [row.path, row.screenKind]))
-    const expected = pages.map((path) => [path, WEB_ONLY.has(path) ? 'entry' : appKinds.get(path)])
+    const expected = pages.map((path) => [path, WEB_ONLY.get(path) ?? appKinds.get(path)])
     expect([...SCREEN_KINDS].sort()).toEqual(expected.sort())
   })
 
   // 정적으로 구운 페이지는 주소 끝에 `/` 가 붙어 열리기도 한다.
   it('주소 끝의 `/` 는 떼고 찾고, 페이지가 없는 주소는 종류가 없다', () => {
     expect([screenKindOfPath('/content/'), screenKindOfPath('/'), screenKindOfPath('/no-such-page')]).toEqual(['record', 'entry', null])
+  })
+
+  it('글 주소는 글마다의 주소도 그 페이지의 종류다', () => {
+    expect(['/settings/notices/notice-1', '/settings/release-notes/1.1.0/', '/settings/faq/today'].map(screenKindOfPath)).toEqual(['other', 'other', 'other'])
   })
 })

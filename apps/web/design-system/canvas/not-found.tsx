@@ -43,8 +43,8 @@ export const page: CanvasPage = {
         title: '없는 주소 · 좁음 · 중간 폭',
         themes: ['light', 'dark'],
         items: [
-          narrowScene('phone', '없는 주소 · 좁은 폭 390', (theme) => <MissingPage theme={theme} minHeight={FRAME_SCREENS.phone.height - 478} />, { height: 1038 }),
-          narrowScene('mid', '없는 주소 · 중간 폭 820', (theme) => <MissingPage theme={theme} minHeight={FRAME_SCREENS.mid.height - 300} />, { height: 1526 }),
+          narrowScene('phone', '없는 주소 · 좁은 폭 390', (theme) => <MissingPage theme={theme} minHeight={FRAME_SCREENS.phone.height - 478} />, { height: 1102 }),
+          narrowScene('mid', '없는 주소 · 중간 폭 820', (theme) => <MissingPage theme={theme} minHeight={FRAME_SCREENS.mid.height - 300} />, { height: 1590 }),
         ],
       },
     ],

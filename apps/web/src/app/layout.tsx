@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 
 import { AnimatedCursor } from '../components/atoms/AnimatedCursor'
+import { WebFooter } from '../components/organisms/WebFooter'
 import { PageFrame } from '../components/templates/PageFrame'
 import { SIGNED_IN_BOOT_SCRIPT } from '../features/session/signed-in-boot'
 import { AD_CONFIG } from '../features/ads/ad-config'
@@ -10,10 +11,10 @@ import { FRAME_BOOT_SCRIPT } from '../frame/frame-boot'
 import { IOS_VIEWPORT_SCRIPT } from '../frame/ios-viewport'
 import { NoticeFeedProvider } from '../features/notices/NoticeFeedProvider'
 import { latestReleaseNotes } from '../features/notices/release-note-heads'
+import { noticePosts } from '../features/posts/post-sources'
 import { SEARCH_VERIFICATION, SHARED_OPEN_GRAPH, SITE_NAME, SITE_ORIGIN } from '../navigation/seo'
 import { THEME_BOOT_SCRIPT } from '../theme/theme-boot'
 import { SiteAdBanner, SiteAdEnd, SiteAdRails, SiteAdScript } from './site-ads'
-import { SiteFooter } from './site-footer'
 import { SiteNoticeBar } from './site-notice-bar'
 import { NoticeModalProvider } from './site-notice-modals'
 import { SiteTopBar } from './site-top-bar'
@@ -37,7 +38,8 @@ export const metadata: Metadata = {
  * 셸 밖에 하나 서서 모든 페이지와 창 위를 따라다닌다.
  *
  * 공지는 여기서 한 번 받아 공지 줄 · 비로그인 홈 · 더보기 · 소식 창이 함께 쓴다. 레이아웃은 페이지를 옮겨도 다시 그려지지 않아 다시 받지 않는다.
- * 나눠 주는 자리(`NoticeFeedProvider`)는 셸 밖이다. 셸이 페이지 옆에 그리는 튜토리얼도 더보기를 데모로 보여 준다.
+ * 나눠 주는 자리(`NoticeFeedProvider`)는 셸 밖이다. 셸이 페이지 옆에 그리는 튜토리얼도 더보기를 데모로 보여 준다. 빌드할 때 페이지로 구운
+ * 앱 공지의 id 도 함께 나눠 준다. 그 공지는 창이 아니라 페이지로 간다.
  *
  * 맨 위 · 본문 끝 광고 자리는 그 자리의 광고 단위 ID 를 넣고 빌드했을 때만 둔다. 광고를 띄우지 않는 페이지도 맨 위 자리는 비워 둔다.
  *
@@ -46,7 +48,8 @@ export const metadata: Metadata = {
  * `<head>` 에 끼워 넣는 스크립트 때문이다. React 가 그것을 이 스크립트들의 자리로 잡아 내용이 다르다고 경고한다. 스크립트는 한 번 돌고 다시
  * 그려지지 않아 짝이 어긋나도 동작은 같다.
  */
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const posted = (await noticePosts()).map(({ id }) => id)
   return (
     <html lang="ko" suppressHydrationWarning>
       <head>
@@ -57,13 +60,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <SiteAdScript />
-        <NoticeFeedProvider releaseNotes={latestReleaseNotes(RELEASE_NOTES)}>
+        <NoticeFeedProvider releaseNotes={latestReleaseNotes(RELEASE_NOTES)} postedNoticeIds={posted}>
           <WebShell>
             <NoticeModalProvider>
               <PageFrame
                 topBar={<SiteTopBar />}
                 noticeBar={<SiteNoticeBar />}
-                footer={<SiteFooter />}
+                footer={<WebFooter />}
                 banner={AD_CONFIG.slots.top === null ? undefined : <SiteAdBanner />}
                 rails={<SiteAdRails />}
                 endBanner={AD_CONFIG.slots.end === null ? undefined : <SiteAdEnd />}

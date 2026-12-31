@@ -47,7 +47,7 @@ export const USAGE = {
   'settlement-ink': '본문 맨 위 결산 · 점검 띠의 굵은 첫 줄.',
   'settlement-ink-muted': '결산 · 점검 띠의 둘째 줄과 X.',
   'settlement-mark': '결산 · 점검 띠의 아이콘.',
-  'third-ink': '개발 노트 창의 `스토어 업데이트 필요` 배지 글자.',
+  'third-ink': '개발 노트 카드의 `스토어 업데이트 필요` 배지 글자.',
 }
 
 /** 조각 차례로 이름을 이어 붙이는 색 묶음과 테마 창 미리보기 색의 쓰임 */

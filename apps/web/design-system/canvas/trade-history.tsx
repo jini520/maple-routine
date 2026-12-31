@@ -191,17 +191,17 @@ function board(id: string, title: string, items: readonly Scene[]): Board {
 export const page: CanvasPage = {
   name: 'Web/거래 내역',
   rows: [
-    [board('web-trades-list', '거래 내역 · 목록', [pageScene('8월 26일 ~ 11월 26일 · 전체', 1430, TRADE_DATA)])],
+    [board('web-trades-list', '거래 내역 · 목록', [pageScene('8월 26일 ~ 11월 26일 · 전체', 1494, TRADE_DATA)])],
     [board('web-trades-detail-drop', '거래 내역 · 상세 · 보스 드롭 판매', [detailScene('리스트레인트 링 Lv.4', RING_KEY)])],
     [board('web-trades-detail-buy', '거래 내역 · 상세 · 아이템 구매', [detailScene('아케인셰이드 아처글러브', GLOVES_KEY)])],
-    [board('web-trades-loading', '거래 내역 · 불러오는 중', [pageScene('불러오는 중', 810, null)])],
-    [board('web-trades-failed', '거래 내역 · 불러오기 실패', [pageScene('불러오지 못했을 때', 810, null, true)])],
-    [board('web-trades-empty', '거래 내역 · 기록 없음', [pageScene('기록 없음', 810, { ...TRADE_DATA, rows: [], owners: [] })])],
+    [board('web-trades-loading', '거래 내역 · 불러오는 중', [pageScene('불러오는 중', 874, null)])],
+    [board('web-trades-failed', '거래 내역 · 불러오기 실패', [pageScene('불러오지 못했을 때', 874, null, true)])],
+    [board('web-trades-empty', '거래 내역 · 기록 없음', [pageScene('기록 없음', 874, { ...TRADE_DATA, rows: [], owners: [] })])],
     [
       board('web-trades-narrow', '거래 내역 · 좁음 · 중간 폭', [
-        narrowScene('phone', '좁은 폭 390', (theme) => <TradesPage theme={theme} data={TRADE_DATA} />, { height: 1730 }),
-        narrowScene('mid', '중간 폭 820 · 필터가 왼쪽', (theme) => <TradesPage theme={theme} data={TRADE_DATA} />, { height: 1484 }),
-        narrowScene('mid', '중간 폭 600 · 필터가 위', (theme) => <TradesPage theme={theme} data={TRADE_DATA} />, { width: 600, height: 1702 }),
+        narrowScene('phone', '좁은 폭 390', (theme) => <TradesPage theme={theme} data={TRADE_DATA} />, { height: 1794 }),
+        narrowScene('mid', '중간 폭 820 · 필터가 왼쪽', (theme) => <TradesPage theme={theme} data={TRADE_DATA} />, { height: 1548 }),
+        narrowScene('mid', '중간 폭 600 · 필터가 위', (theme) => <TradesPage theme={theme} data={TRADE_DATA} />, { width: 600, height: 1766 }),
       ]),
     ],
   ],

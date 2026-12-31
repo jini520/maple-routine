@@ -7,8 +7,10 @@ import {
   PRIVACY_URL,
 } from '@maple-routine/core/constants/links'
 import { Mail } from 'lucide-react'
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 
+import { FAQ_LIST_PATH, NOTICE_LIST_PATH, RELEASE_NOTE_LIST_PATH } from '../../navigation/post-paths'
 import { KakaoTalkIcon, MapleLeaf } from '../atoms/icons'
 import { BrandLogo } from '../molecules/BrandLogo'
 
@@ -34,16 +36,21 @@ const LEAVES = [
   { x: 880, y: 6, size: 12, turn: -45, opacity: 0.25 },
 ] as const
 
-/** 링크 하나. 바깥 주소는 새 탭에서 열어 웹을 떠나지 않게 한다 */
+const LINK_CLASS = 'flex items-center gap-1.5 text-sm whitespace-nowrap text-text-muted hover:text-text'
+
+/** 링크 하나. 바깥 주소는 새 탭에서 열어 웹을 떠나지 않게 하고, 웹의 페이지는 같은 탭에서 페이지만 바꾼다 */
 function FooterLink({ href, icon, children }: { readonly href: string; readonly icon?: ReactNode; readonly children: ReactNode }) {
+  if (href.startsWith('/')) {
+    return (
+      <Link href={href} className={LINK_CLASS}>
+        {icon}
+        {children}
+      </Link>
+    )
+  }
   const external = href.startsWith('http')
   return (
-    <a
-      href={href}
-      target={external ? '_blank' : undefined}
-      rel={external ? 'noopener noreferrer' : undefined}
-      className="flex items-center gap-1.5 text-sm whitespace-nowrap text-text-muted hover:text-text"
-    >
+    <a href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined} className={LINK_CLASS}>
       {icon}
       {children}
     </a>
@@ -63,12 +70,12 @@ function LinkColumn({ title, children }: { readonly title: string; readonly chil
  * 모든 페이지 끝에 붙는 footer. 로고 · 안내와 문의 링크 · 저작 고지와 흩뿌린 단풍잎이다. 좁은 폭은 세 열을 두 열로 접고 로고 아래에 두며,
  * 저작 고지를 두 줄로 쌓는다. 중간 폭은 넓은 폭과 같고, 한 줄에 들어가지 않으면 링크 열을 로고 아래로 내린다.
  *
- * 개발 노트는 페이지가 아니라 창이라 링크가 아닌 단추다. 더보기의 `개발 노트` 칸과 같은 창을 연다.
+ * `안내` 칸의 개발 노트 · NOTICE · 자주 묻는 질문은 웹의 페이지다. 모든 페이지에 서는 이 링크를 따라 크롤러가 세 페이지를 찾는다.
  *
  * @example
- * <WebFooter onOpenReleaseNotes={() => openReleaseNotes(null)} />
+ * <WebFooter />
  */
-export function WebFooter({ onOpenReleaseNotes }: { readonly onOpenReleaseNotes: () => void }) {
+export function WebFooter() {
   return (
     <footer className="flex w-full flex-col gap-6 phone:px-4">
       <div className="h-px bg-line" />
@@ -79,9 +86,9 @@ export function WebFooter({ onOpenReleaseNotes }: { readonly onOpenReleaseNotes:
         </div>
         <div className="flex items-start gap-16 phone:grid phone:grid-cols-2 phone:gap-x-4 phone:gap-y-6">
           <LinkColumn title="안내">
-            <button type="button" onClick={onOpenReleaseNotes} className="text-sm whitespace-nowrap text-text-muted hover:text-text">
-              개발 노트
-            </button>
+            <FooterLink href={RELEASE_NOTE_LIST_PATH}>개발 노트</FooterLink>
+            <FooterLink href={NOTICE_LIST_PATH}>NOTICE</FooterLink>
+            <FooterLink href={FAQ_LIST_PATH}>자주 묻는 질문</FooterLink>
             <FooterLink href={GUIDE_URL}>API 키 발급</FooterLink>
             <FooterLink href={PRIVACY_URL}>개인정보 처리방침</FooterLink>
           </LinkColumn>

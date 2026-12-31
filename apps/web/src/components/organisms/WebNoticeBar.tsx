@@ -7,6 +7,7 @@ import Link from 'next/link'
 
 import { TONE_TEXT } from '../../lib/market-tone'
 import { SparkLine } from '../atoms/SparkLine'
+import { NoticeLink } from '../molecules/NoticeLink'
 
 export interface WebNoticeBarProps {
   /** 받지 못했으면 `null`. 칩은 사라지지 않고 `0.00` 과 평평한 선을 그린다 */
@@ -17,7 +18,8 @@ export interface WebNoticeBarProps {
 }
 
 /**
- * 모든 페이지의 상단 바 아래 공지 줄. 왼쪽은 MASPI 칩, 오른쪽은 가장 최근 앱 공지다.
+ * 모든 페이지의 상단 바 아래 공지 줄. 왼쪽은 MASPI 칩, 오른쪽은 가장 최근 앱 공지다. 공지는 그 공지의 페이지로 가고, 빌드 뒤에 올라와
+ * 페이지가 없는 공지만 `onNoticePress` 로 상세 창을 연다.
  *
  * 높이는 늘 54 다. 공지가 없어도 줄의 자리를 지켜 본문이 위로 올라오지 않는다.
  *
@@ -63,9 +65,9 @@ function firstLine(body: string): string {
 
 function NoticePill({ notice, onPress }: { readonly notice: Notice; readonly onPress: (notice: Notice) => void }) {
   return (
-    <button
-      type="button"
-      onClick={() => onPress(notice)}
+    <NoticeLink
+      notice={notice}
+      onOpenDetail={onPress}
       className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full bg-panel py-2 pr-[18px] pl-[11px] text-left hover:bg-field"
     >
       <span className="flex h-[30px] w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
@@ -81,6 +83,6 @@ function NoticePill({ notice, onPress }: { readonly notice: Notice; readonly onP
       <span className="flex-1" />
       <span className="shrink-0 text-xs text-text-muted">{formatNoticeDate(notice.publishedAt)}</span>
       <ChevronRight size={14} strokeWidth={2} className="shrink-0 text-text-subtle" aria-hidden="true" />
-    </button>
+    </NoticeLink>
   )
 }
