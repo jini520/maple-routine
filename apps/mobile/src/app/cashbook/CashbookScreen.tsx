@@ -24,7 +24,6 @@ import { Image, Pressable, View } from 'react-native'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 
 import {
-  Badge,
   Button,
   CalendarIcon,
   ChevronDownIcon,
@@ -37,18 +36,17 @@ import {
 } from '../../components/atoms'
 import { CalendarGrid } from '../../components/molecules/CalendarGrid/CalendarGrid'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
-import { BossPortrait } from '../../components/molecules/BossPortrait/BossPortrait'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { ErrorState } from '../../components/molecules/ErrorState/ErrorState'
 import { PeriodStepper } from '../../components/molecules/PeriodStepper/PeriodStepper'
 import { Segment } from '../../components/molecules/Segment/Segment'
+import { bossRingBox } from '../../components/organisms/BossRingPortrait/boss-ring-box'
+import { BossRingPortrait } from '../../components/organisms/BossRingPortrait/BossRingPortrait'
 import { SpeedDial } from '../../components/organisms/SpeedDial/SpeedDial'
 import { FAB_SPACE_PX } from '../../lib/fab-metrics'
 import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 import { TutorialAnchor } from '../../lib/tutorial-anchor'
 import { AMOUNT_COLUMN_MAX_SCALE } from '@maple-routine/core/lib/text-size'
-import { PORTRAIT_SHADOW, boxShadowOf } from '@maple-routine/core/lib/shadow'
-import { useThemeAppearance } from '../../theme/context'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
@@ -259,102 +257,63 @@ function PeriodSummary(props: {
   )
 }
 
+/** 보스 고리의 초상 한 변. 파티 스케줄 보드 · today 의 남은 보스와 같다 */
+const BOSS_PORTRAIT_PX = 32
+/** 고리 사이의 최소 폭과 줄 사이 */
+const BOSS_TILE_MIN_GAP_PX = 4
+/** 난이도 배지 글자 배수의 상한. 넘으면 옆 고리의 배지와 겹친다 */
+const BOSS_BADGE_MAX_SCALE = 1.1
+
 /**
- * 그날 목록의 한 줄. 누를 수 있어 보여야 한다.
+ * 한 줄에 드는 만큼 놓고 남은 폭을 똑같이 나눈 고리 사이. 첫 고리와 끝 고리가 판의 양 끝에 닿는다.
  *
- * 글자 둘(이름 · 금액)만 놓으면 줄이 목록이 아니라 요약으로 보인다. 바로 위 두 줄
- * (수입/지출 합계)이 정확히 그 모양이라 눈이 같은 것으로 묶는다. 셋으로 가른다.
- *
- * ① 줄마다 카드 하나. 합계도 카드 한 줄이지만 왼쪽이 색 점이라 표식 · 화살촉이 있는 줄과 갈린다.
- * ② 왼쪽에 수입 · 지출 표식. 수입은 `ProfitIcon`, 지출은 `ShoppingCartIcon`.
- * ③ 오른쪽에 화살촉. 눌러서 들어가는 줄에 이 저장소가 쓰는 표식 그대로다.
- *
- * 캐시로 낸 지출만 원으로 적는다. 환산을 안 하므로 메소로 적을 값이 없다.
- *
- * 자동 줄(보스 결정석 · 아이템 판매)도 여기서 못 고치는데 같은 카드를 쓴다. 셋 다 눌러서
- * 무언가가 일어나는 줄이기 때문이다. 일어나는 일은 화살촉이 미리 말한다. `›`(간다) 대
- * `⌄`/`⌃`(편다). 읽어 주는 이름도 함께 갈린다(`고치기` · `펼치기`/`접기` · `보스 수익에서 보기`).
- * 아이콘은 자동 줄 둘 다 수익이라 `ProfitIcon` 이다. 둘을 가르는 것은 그림이 아니라 이름이다.
+ * 0.01 을 뺀다. 고리와 사이의 합이 판 폭과 똑같으면 소수 오차로 끝 고리가 다음 줄로 넘어간다.
  */
-/** 초상 한 변 · 칸 폭 · 칸 사이. 여섯 칸(44 × 6 + 6 × 5 = 294)이 가장 좁은 줄 카드 안에 들어가는 값이다. */
-const BOSS_PORTRAIT_PX = 40
-export const BOSS_SLOT_PX = 44
-export const BOSS_SLOT_GAP_PX = 6
-
-/** 한 줄에 서는 마리 수. 레이아웃의 결과가 아니라 여기서 정한다. */
-const BOSSES_PER_ROW = 6
-
-function chunkBosses(bosses: readonly DefeatedBoss[]): DefeatedBoss[][] {
-  const rows: DefeatedBoss[][] = []
-  for (let index = 0; index < bosses.length; index += BOSSES_PER_ROW) {
-    rows.push(bosses.slice(index, index + BOSSES_PER_ROW))
-  }
-  return rows
+function bossTileGapOf(width: number): number {
+  const ring = bossRingBox(BOSS_PORTRAIT_PX).width
+  const columns = Math.floor((width + BOSS_TILE_MIN_GAP_PX) / (ring + BOSS_TILE_MIN_GAP_PX))
+  return columns < 2 ? BOSS_TILE_MIN_GAP_PX : (width - columns * ring) / (columns - 1) - 0.01
 }
 
 /**
- * 펼친 결정석 줄의 타일 판. 그날 잡은 보스를 초상으로 편다.
- *
- * 칸 모양은 파티 스케줄의 보스 선택 줄(`BossPickerTray`)과 같다. 원형 초상이 옅은 그림자로 뜨고, 그 아래에 난이도
- * 이름 전부를 적은 배지가 선다. 같은 보스 묶음이 두 화면에서 다르게 생기지 않게 하려는 것이다.
+ * 펼친 결정석 줄의 타일 판. 그날 잡은 보스를 난이도 고리와 배지를 두른 초상으로 편다.
  *
  * 마리당 금액은 안 적는다. 줄 머리가 합계를 이미 들고 있고, 마리당 금액은 파티원 수·정가와
  * 함께 봐야 뜻이 생긴다. 여기서 답하는 질문은 얼마 가 아니라 무엇 이다.
  *
- * 한 줄에 여섯이고, 여섯씩 끊은 배열을 줄마다 그린다. 줄 묶음은 가운데에 서서 넓은 기기에서도 칸 사이가 6 이다.
+ * 줄바꿈 상자의 사이를 판 폭에서 계산해, 줄이 폭을 채우고 덜 찬 줄도 앞줄과 같은 열에 왼쪽부터 선다. 판 폭을 재기 전에는 숨긴다.
+ * 재기 전의 사이로 보였다가 벌어지면 보스가 옆으로 튄다. 한 줄에 드는 수는 같아서 높이는 바뀌지 않는다.
  *
  * 이름은 없고 그 자리를 접근성 이름이 받는다(난이도 + 보스).
  */
 function DefeatedBossTiles(props: { rowKey: string; bosses: readonly DefeatedBoss[] }): React.JSX.Element {
-  const { definition } = useThemeAppearance()
-  const shadow = boxShadowOf(definition.shadowColor, PORTRAIT_SHADOW)
+  const [width, setWidth] = useState<number | null>(null)
   return (
-    <View
-      testID={`cashbook-row-bosses-${props.rowKey}`}
-      className="mx-2.5 mb-2.5 gap-y-2.5 rounded-[10px] bg-card-inset pb-2.5 pt-3"
-    >
-      {chunkBosses(props.bosses).map((row, rowIndex) => (
-        <View
-          key={`${row[0].bossKey}|${row[0].difficulty}`}
-          testID={`cashbook-boss-row-${rowIndex}`}
-          className="flex-row justify-center"
-          style={{ gap: BOSS_SLOT_GAP_PX }}
-        >
-          {row.map((boss) => (
-            <View
-              key={`${boss.bossKey}|${boss.difficulty}`}
-              testID={`cashbook-boss-slot-${boss.bossKey}|${boss.difficulty}`}
-              className="items-center"
-              style={{ width: BOSS_SLOT_PX }}
-            >
-              <View testID={`cashbook-boss-tile-${boss.bossKey}|${boss.difficulty}`} className="items-center gap-1">
-                <View style={{ borderRadius: BOSS_PORTRAIT_PX / 2, boxShadow: shadow }}>
-                  <BossPortrait
-                    portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)}
-                    // 이름 줄이 없으므로 그 정보는 여기서만 말한다.
-                    label={`${DIFFICULTY_NAME[boss.difficulty]} ${boss.bossName}`}
-                    size={BOSS_PORTRAIT_PX}
-                  />
-                </View>
-                {/* 배지 줄은 칸 사이까지 쓴다. 칸 폭(44)에 가두면 `익스트림`(약 49)이 두 줄로 꺾인다. 이웃 배지와는 겹치지 않는다. */}
-                <View
-                  testID={`cashbook-boss-badge-${boss.bossKey}|${boss.difficulty}`}
-                  className="items-center"
-                  style={{ width: BOSS_SLOT_PX + BOSS_SLOT_GAP_PX, marginHorizontal: -BOSS_SLOT_GAP_PX / 2 }}
-                >
-                  <Badge variant={boss.difficulty} size="xs">
-                    {DIFFICULTY_NAME[boss.difficulty]}
-                  </Badge>
-                </View>
-              </View>
-            </View>
-          ))}
-          {/* 덜 찬 줄을 빈 칸으로 채운다. 안 채우면 남은 칸이 가운데로 모여 앞줄과 격자가 안 맞는다. */}
-          {Array.from({ length: BOSSES_PER_ROW - row.length }, (_, index) => (
-            <View key={`empty-${index}`} testID={`cashbook-boss-slot-empty-${index}`} style={{ width: BOSS_SLOT_PX }} />
-          ))}
-        </View>
-      ))}
+    <View testID={`cashbook-row-bosses-${props.rowKey}`} className="mx-2.5 mb-2.5 rounded-[10px] bg-card-inset p-2.5">
+      <View
+        testID="cashbook-boss-grid"
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          rowGap: BOSS_TILE_MIN_GAP_PX,
+          columnGap: width === null ? BOSS_TILE_MIN_GAP_PX : bossTileGapOf(width),
+          ...(width === null ? { opacity: 0 } : {}),
+        }}
+      >
+        {props.bosses.map((boss) => (
+          <BossRingPortrait
+            key={`${boss.bossKey}|${boss.difficulty}`}
+            testID={`cashbook-boss-tile-${boss.bossKey}|${boss.difficulty}`}
+            portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)}
+            // 이름 줄이 없으므로 그 정보는 여기서만 말한다.
+            label={`${DIFFICULTY_NAME[boss.difficulty]} ${boss.bossName}`}
+            difficulty={boss.difficulty}
+            portraitSize={BOSS_PORTRAIT_PX}
+            badgeMaxScale={BOSS_BADGE_MAX_SCALE}
+          />
+        ))}
+      </View>
     </View>
   )
 }
@@ -613,6 +572,23 @@ function RowHeader(props: {
   )
 }
 
+/**
+ * 그날 목록의 한 줄. 누를 수 있어 보여야 한다.
+ *
+ * 글자 둘(이름 · 금액)만 놓으면 줄이 목록이 아니라 요약으로 보인다. 바로 위 두 줄
+ * (수입/지출 합계)이 정확히 그 모양이라 눈이 같은 것으로 묶는다. 셋으로 가른다.
+ *
+ * ① 줄마다 카드 하나. 합계도 카드 한 줄이지만 왼쪽이 색 점이라 표식 · 화살촉이 있는 줄과 갈린다.
+ * ② 왼쪽에 수입 · 지출 표식. 수입은 `ProfitIcon`, 지출은 `ShoppingCartIcon`.
+ * ③ 오른쪽에 화살촉. 눌러서 들어가는 줄에 이 저장소가 쓰는 표식 그대로다.
+ *
+ * 캐시로 낸 지출만 원으로 적는다. 환산을 안 하므로 메소로 적을 값이 없다.
+ *
+ * 자동 줄(보스 결정석 · 아이템 판매)도 여기서 못 고치는데 같은 카드를 쓴다. 셋 다 눌러서
+ * 무언가가 일어나는 줄이기 때문이다. 일어나는 일은 화살촉이 미리 말한다. `›`(간다) 대
+ * `⌄`/`⌃`(편다). 읽어 주는 이름도 함께 갈린다(`고치기` · `펼치기`/`접기`).
+ * 아이콘은 자동 줄 둘 다 수익이라 `ProfitIcon` 이다. 둘을 가르는 것은 그림이 아니라 이름이다.
+ */
 function DayRecordRow(props: {
   entry: DayRecord
   expanded: boolean

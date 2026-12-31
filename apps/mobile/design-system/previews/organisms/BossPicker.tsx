@@ -1,16 +1,17 @@
-import type { PickerTile } from '@maple-routine/core/features/party-appointments/boss-picker'
+import { pickedDifficultyOf, type PickerTile } from '@maple-routine/core/features/party-appointments/boss-picker'
 import { bossPortraitAssetIdOf, bossShortNameOf, supportedDifficultiesOf } from '@maple-routine/core/lib/boss/bosses'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 
 import { cardWidth, type Cards } from '../../card'
 import { DESIGN_SCREEN_LAYOUT } from '../../device'
 import { ITEM_PORTRAIT } from '../../../src/components/organisms/BossPicker/picker-metrics'
+import { bossRingBox } from '../../../src/components/organisms/BossRingPortrait/boss-ring-box'
 import { ADELE } from '../../demo'
 import { View } from '../../native'
 import { Text } from '../../parts/atoms/Text'
-import { BossPortrait } from '../../parts/molecules/BossPortrait'
 import { CharacterAvatar } from '../../parts/molecules/CharacterAvatar'
 import { BossDifficultyPopover, BossPickerBody, BossPickerTray } from '../../parts/organisms/BossPicker'
+import { BossRingPortrait } from '../../parts/organisms/BossRingPortrait'
 
 function noop(): void {}
 
@@ -24,8 +25,8 @@ const PICKED: PartyAppointmentBoss[] = TILES.slice(0, 2).map((tile) => ({ bossKe
 /** `등록됨` 이 붙는 보스 */
 const REGISTERED = 'lotus'
 /** 난이도 캡슐을 연 칸. 장면 상자 기준 자리다 */
-const EDITING = { bossKey: 'lotus', difficulty: 'hard' }
-const ANCHOR = { left: 174, top: 84, width: ITEM_PORTRAIT, height: ITEM_PORTRAIT }
+const EDITING = { bossKey: 'lotus', difficulty: 'hard' } as const
+const ANCHOR = { left: 170, top: 74, ...bossRingBox(ITEM_PORTRAIT) }
 
 function Label(props: { children: string }): React.JSX.Element {
   return <span className="px-4 text-xs text-text-muted">{props.children}</span>
@@ -71,7 +72,7 @@ export const cards: Cards = {
         <BossPickerBody
           character={<CharacterPill />}
           groups={[{ key: 'scheduler', label: '스케줄러', tiles: TILES }]}
-          isSelected={(tile) => PICKED.some((boss) => boss.bossKey === tile.bossKey)}
+          selectedDifficulty={(tile) => pickedDifficultyOf(PICKED, ADELE.ocid, tile.bossKey)}
           isRegistered={(tile) => tile.bossKey === REGISTERED}
           onPressTile={noop}
         />
@@ -81,7 +82,12 @@ export const cards: Cards = {
         <Label>BossDifficultyPopover</Label>
         <div className="relative" style={{ height: 140 }}>
           <View style={{ position: 'absolute', ...ANCHOR }}>
-            <BossPortrait portraitAssetId={bossPortraitAssetIdOf(EDITING.bossKey)} label={bossShortNameOf(EDITING.bossKey, EDITING.bossKey)} size={ITEM_PORTRAIT} />
+            <BossRingPortrait
+              portraitAssetId={bossPortraitAssetIdOf(EDITING.bossKey)}
+              label={bossShortNameOf(EDITING.bossKey, EDITING.bossKey)}
+              difficulty={EDITING.difficulty}
+              portraitSize={ITEM_PORTRAIT}
+            />
           </View>
           <BossDifficultyPopover bossKey={EDITING.bossKey} difficulty={EDITING.difficulty} anchor={ANCHOR} onSelect={noop} onRemove={noop} onClose={noop} />
         </div>

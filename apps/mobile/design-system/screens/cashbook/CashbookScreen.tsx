@@ -42,9 +42,9 @@ import {
 } from '@maple-routine/core/lib/calendar'
 import { formatMesoCompact, formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
-import { PORTRAIT_SHADOW, boxShadowOf } from '@maple-routine/core/lib/shadow'
 import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 
+import { bossRingBox } from '../../../src/components/organisms/BossRingPortrait/boss-ring-box'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import { FAB_SPACE_PX } from '../../../src/lib/fab-metrics'
 import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
@@ -52,7 +52,6 @@ import { useSceneNow } from '../../clock'
 import { useDesignLayout } from '../../device'
 import { imageUri } from '../../image'
 import { Pressable, View } from '../../native'
-import { Badge } from '../../parts/atoms/Badge'
 import { Button } from '../../parts/atoms/Button'
 import {
   CalendarIcon,
@@ -64,17 +63,16 @@ import {
   StickyNoteIcon,
 } from '../../parts/atoms/Icon'
 import { Text } from '../../parts/atoms/Text'
-import { BossPortrait } from '../../parts/molecules/BossPortrait'
 import { CalendarGrid } from '../../parts/molecules/CalendarGrid'
 import { EmptyState } from '../../parts/molecules/EmptyState'
 import { ErrorState } from '../../parts/molecules/ErrorState'
 import { PeriodStepper } from '../../parts/molecules/PeriodStepper'
 import { Segment } from '../../parts/molecules/Segment'
+import { BossRingPortrait } from '../../parts/organisms/BossRingPortrait'
 import { FaqButton } from '../../parts/organisms/FaqSheet'
 import { SpeedDial } from '../../parts/organisms/SpeedDial'
 import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader'
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
-import { useThemeAppearance } from '../../theme'
 import { NexonMaintenanceBanner } from '../NexonMaintenanceBanner'
 import { SettlementBanner } from '../SettlementBanner'
 
@@ -139,46 +137,37 @@ export function PeriodSummary(props: { incomeMeso: number; expenseMeso: number }
   )
 }
 
-/** 초상 한 변 · 칸 폭 · 칸 사이. 여섯 칸이 가장 좁은 줄 카드 안에 들어가는 값이다 */
-const BOSS_PORTRAIT_PX = 40
-const BOSS_SLOT_PX = 44
-const BOSS_SLOT_GAP_PX = 6
-const BOSSES_PER_ROW = 6
+/** 보스 고리의 초상 한 변 · 고리 사이의 최소 폭과 줄 사이 · 배지 글자 배수의 상한 */
+const BOSS_PORTRAIT_PX = 32
+const BOSS_TILE_MIN_GAP_PX = 4
+const BOSS_BADGE_MAX_SCALE = 1.1
 
-function chunkBosses(bosses: readonly DefeatedBoss[]): DefeatedBoss[][] {
-  const rows: DefeatedBoss[][] = []
-  for (let index = 0; index < bosses.length; index += BOSSES_PER_ROW) rows.push(bosses.slice(index, index + BOSSES_PER_ROW))
-  return rows
-}
-
-/** 펼친 결정석 줄의 타일 판. 그날 잡은 보스를 초상과 난이도 배지로 한 줄에 여섯씩 편다 */
+/**
+ * 펼친 결정석 줄의 타일 판. 그날 잡은 보스를 난이도 고리와 배지를 두른 초상으로 펴고, 한 줄에 드는 만큼 놓아 판의 폭을 채운다. 앱은 판 폭을
+ * 재서 사이를 계산하고, 브라우저 판은 CSS 격자가 같은 자리에 놓는다
+ */
 function DefeatedBossTiles(props: { rowKey: string; bosses: readonly DefeatedBoss[] }): React.JSX.Element {
-  const { definition } = useThemeAppearance()
-  const shadow = boxShadowOf(definition.shadowColor, PORTRAIT_SHADOW)
   return (
-    <View testID={`cashbook-row-bosses-${props.rowKey}`} className="mx-2.5 mb-2.5 gap-y-2.5 rounded-[10px] bg-card-inset pb-2.5 pt-3">
-      {chunkBosses(props.bosses).map((row) => (
-        <View key={`${row[0].bossKey}|${row[0].difficulty}`} className="flex-row justify-center" style={{ gap: BOSS_SLOT_GAP_PX }}>
-          {row.map((boss) => (
-            <View key={`${boss.bossKey}|${boss.difficulty}`} className="items-center" style={{ width: BOSS_SLOT_PX }}>
-              <View className="items-center gap-1">
-                <View style={{ borderRadius: BOSS_PORTRAIT_PX / 2, boxShadow: shadow }}>
-                  <BossPortrait portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)} label={`${DIFFICULTY_NAME[boss.difficulty]} ${boss.bossName}`} size={BOSS_PORTRAIT_PX} />
-                </View>
-                {/* 배지 줄은 칸 사이까지 쓴다. 칸 폭에 가두면 `익스트림` 이 두 줄로 꺾인다 */}
-                <View className="items-center" style={{ width: BOSS_SLOT_PX + BOSS_SLOT_GAP_PX, marginLeft: -BOSS_SLOT_GAP_PX / 2, marginRight: -BOSS_SLOT_GAP_PX / 2 }}>
-                  <Badge variant={boss.difficulty} size="xs">
-                    {DIFFICULTY_NAME[boss.difficulty]}
-                  </Badge>
-                </View>
-              </View>
-            </View>
-          ))}
-          {Array.from({ length: BOSSES_PER_ROW - row.length }, (_, index) => (
-            <View key={`empty-${index}`} style={{ width: BOSS_SLOT_PX }} />
-          ))}
-        </View>
-      ))}
+    <View testID={`cashbook-row-bosses-${props.rowKey}`} className="mx-2.5 mb-2.5 rounded-[10px] bg-card-inset p-2.5">
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(auto-fill, ${bossRingBox(BOSS_PORTRAIT_PX).width}px)`,
+          justifyContent: 'space-between',
+          gap: BOSS_TILE_MIN_GAP_PX,
+        }}
+      >
+        {props.bosses.map((boss) => (
+          <BossRingPortrait
+            key={`${boss.bossKey}|${boss.difficulty}`}
+            portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)}
+            label={`${DIFFICULTY_NAME[boss.difficulty]} ${boss.bossName}`}
+            difficulty={boss.difficulty}
+            portraitSize={BOSS_PORTRAIT_PX}
+            badgeMaxScale={BOSS_BADGE_MAX_SCALE}
+          />
+        ))}
+      </div>
     </View>
   )
 }

@@ -29,7 +29,6 @@ import { AppointmentsScreen } from '../screens/party-appointments/AppointmentsSc
 import { AppointmentSummaryTiles } from '../screens/party-appointments/AppointmentSummaryTiles'
 import { AppointmentTimeBand } from '../screens/party-appointments/AppointmentTimeBand'
 import { AppointmentWeekdayTile } from '../screens/party-appointments/AppointmentWeekdayTile'
-import { CharacterGroupHeader } from '../screens/party-appointments/CharacterGroupHeader'
 import { OccurrenceCard } from '../screens/party-appointments/OccurrenceCard'
 import { OccurrenceCharacterCells } from '../screens/party-appointments/OccurrenceCharacterCells'
 import { OccurrenceExtras } from '../screens/party-appointments/OccurrenceExtras'
@@ -312,7 +311,6 @@ const PARTS_ITEMS: readonly PartItem[] = [
   )),
   sheetPart('AppointmentBossList · 수정', 228, () => <AppointmentBossList bosses={SATURDAY_BOSSES} names={NAMES} faces={FACES} onChange={noop} onAdd={noop} />),
   sheetPart('AppointmentBossList · 상세', 174, () => <AppointmentBossList readOnly bosses={SATURDAY_BOSSES} names={NAMES} faces={FACES} onChange={noop} onAdd={noop} />),
-  part('CharacterGroupHeader', 120, 20, () => <CharacterGroupHeader name={CHEONGMYO.name} imageUrl={CHEONGMYO.imageUrl} count={2} />),
   sheetPart('AppointmentAlarmField · 켬', 93, () => <AppointmentAlarmField alarmOn leadMinutes={10} onToggle={noop} onChangeLead={noop} />),
   sheetPart('AppointmentAlarmField · 끔', 93, () => <AppointmentAlarmField alarmOn={false} leadMinutes={10} onToggle={noop} onChangeLead={noop} />),
   sheetPart('AppointmentSummaryTiles', 89, () => <AppointmentSummaryTiles leadMinutes={30} repeats weekday="토" />),

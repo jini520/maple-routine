@@ -68,7 +68,7 @@ import { AppointmentSummaryTiles } from './AppointmentSummaryTiles'
 import { AppointmentTimeBand } from './AppointmentTimeBand'
 import { BossDifficultyPopover } from '../../components/organisms/BossPicker/BossDifficultyPopover'
 import { BossPickerBody } from '../../components/organisms/BossPicker/BossPickerBody'
-import { isPicked, scheduledBossKeys } from '@maple-routine/core/features/party-appointments/boss-picker'
+import { pickedDifficultyOf, scheduledBossKeys } from '@maple-routine/core/features/party-appointments/boss-picker'
 import { PickerCharacterSelect } from './PickerCharacterSelect'
 import { BossPickerTray } from '../../components/organisms/BossPicker/BossPickerTray'
 import { useBossPicker } from './useBossPicker'
@@ -585,7 +585,7 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
         { key: 'scheduler', label: '스케줄러', tiles: picker.sections.scheduler },
         { key: 'all', label: '모든 보스', tiles: picker.sections.all, onlyWithAll: true },
       ]}
-      isSelected={(tile) => isPicked(picker.picked, picker.ocid, tile.bossKey)}
+      selectedDifficulty={(tile) => pickedDifficultyOf(picker.picked, picker.ocid, tile.bossKey)}
       isRegistered={(tile) => registeredBossKeys?.has(tile.bossKey) === true}
       onPressTile={picker.pressTile}
     />

@@ -99,7 +99,7 @@ export function CalculatorBossPickerSheet(props: {
             { key: 'scheduler', label: '스케줄러', tiles: sections.scheduler },
             { key: 'all', label: '모든 보스', tiles: sections.all, onlyWithAll: true },
           ]}
-          isSelected={(tile) => picked.some((boss) => boss.bossKey === tile.bossKey)}
+          selectedDifficulty={(tile) => picked.find((boss) => boss.bossKey === tile.bossKey)?.difficulty ?? null}
           isLocked={(tile) => isPickLocked(picked, tile)}
           onPressTile={pressTile}
         />
