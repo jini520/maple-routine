@@ -73,7 +73,8 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
 ├── .env.example  광고 환경 변수 목록. .env.local 로 복사해 채운다(features/ads.md)
 ├── deploy/       앱 박스 nginx 가 루트에서 웹을 내는 설정(mapleroutine-web.conf). 올리기는 루트 scripts/deploy-web.sh(pnpm deploy:web)
-├── scripts/      내보낸 파일 검사(check-export.mjs. pnpm build:web 이 빌드 뒤에 돌린다) · 웹 디자인 시스템 아티팩트에 올릴 부품 묶음 · 카드 ·
+├── scripts/      빌드 · 개발 서버 앞에서 공지 · FAQ 를 서버에서 받아 .posts/posts.json 에 적기(fetch-posts.mjs) ·
+│                 내보낸 파일 검사(check-export.mjs. pnpm build:web 이 빌드 뒤에 돌린다) · 웹 디자인 시스템 아티팩트에 올릴 부품 묶음 · 카드 ·
 │                 토큰 만들기(design-system.mjs. 토큰은 design-tokens.mjs) · 올린 때의 해시 기록(design-record.json)
 ├── design-system/  웹 디자인 시스템의 미리보기 카드. previews/ 가 components/ 와 같은 경로의 카드 소스이고, demo.ts 가 카드의 데모 값,
 │                 notices.ts 가 카드의 운영 공지, setup.ts 가 카드를 그리기 전에 거는 그림 주소 · 메이플 ID 이름이다. 웹 빌드에는 들지 않는다
@@ -87,7 +88,8 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
     ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수(menu.ts) · 로그인 상태로 주소를 막는 함수(access.ts) ·
     │                 넥슨 연동에서 돌아와 계정 관리 창을 여는 주소(settings-links.ts) · 그 주소의 꼬리를 읽고 지우는 훅(location-hash.ts) ·
     │                 좁은 폭에서 연 페이지와 창을 뒤로 가기로 닫는 훅(back-closes-page.ts · phone-pages.ts) ·
-    │                 사용 로그에 적을 앱 화면 이름(usage-screens.ts) · 주소마다의 화면 종류(screen-kinds.ts)
+    │                 사용 로그에 적을 앱 화면 이름(usage-screens.ts) · 주소마다의 화면 종류(screen-kinds.ts) ·
+    │                 공지 · 개발 노트 · 자주 묻는 질문 페이지의 주소(post-paths.ts)와 `[id]` 칸이 든 라우트 맞추기(route-pattern.ts)
     ├── theme/        첫 그림 전에 라이트 · 다크를 거는 스크립트
     ├── frame/        페이지 틀의 폭 구간(좁음 · 중간 · 넓음)과, 첫 그림 전에 그 구간을 `<html data-frame>` 에 거는 스크립트(frame-boot.ts) ·
     │                 지금 구간을 읽는 훅(use-frame.ts)
@@ -96,7 +98,8 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
     │                 브라우저가 저장소를 막았는지) ·
     │                 cashbook/(거래 내역의 `거래로 이동` 이 가계부에 넘기는 기록) · inventory/(인벤토리 창의 열림 · 접힘 · 옮긴 자리와
     │                 화면 안에 가둔 창의 자리) · ads/(광고 환경 변수 · 광고를 띄우는 페이지 · 여백 광고와 폭 구간마다의 맨 위 · 본문 끝 광고 크기) ·
-    │                 usage-log/(웹의 방문 · 화면을 사용 로그에 적는 훅)
+    │                 usage-log/(웹의 방문 · 화면을 사용 로그에 적는 훅) · posts/(빌드할 때 받아 둔 공지 · FAQ 를 읽는 곳과 FAQ 페이지에 둘
+    │                 묶음 고르기. 읽는 파일은 기기 저장소가 아니라 빌드 앞에서 scripts/fetch-posts.mjs 가 적은 것이고, 빌드할 때만 읽는다)
     ├── lib/          범용 함수와 훅. 꺾은선 경로(spark-path.ts) · 게임 데이터 그림의 주소(image-ref.ts) · 그림 자르기(image-crop.ts) ·
     │                 남은 시간 숫자(countdown.ts) · 쪽 나누기(paging.ts) · 일정 간격으로 도는 시계(use-now.ts) · 팝오버를 붙일 자리(use-popover-anchor.ts) ·
     │                 이름 칸 줄 나누기(name-lines.ts) · 화면 크기(use-viewport-size.ts)
