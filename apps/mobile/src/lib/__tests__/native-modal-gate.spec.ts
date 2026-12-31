@@ -205,3 +205,46 @@ describe('혼자 서는 모달', () => {
     expect(closing.settled).toBe(true)
   })
 })
+
+// iOS 에서 다른 창을 띄운 창에게 닫으라고 하면 위의 창만 닫히고 그 창은 내용 없이 남는다. 남은 창이 터치를 모두 막고 다음 창도 못 뜬다.
+describe('모달 안에서 연 모달', () => {
+  it('iOS 는 안쪽이 닫혔다고 알린 뒤에 바깥을 닫고, 그 뒤에 혼자 서는 모달이 뜬다', async () => {
+    const outer = await renderHook(() => useNativeModalGate(true))
+    const inner = await renderHook(() => useNativeModalGate(true))
+    const alone = await renderHook(() => useNativeModalGate(true, true))
+    expect([outer, inner, alone].map((one) => one.result.current.visible)).toEqual([true, false, false])
+
+    await act(async () => {
+      inner.result.current.onDismiss()
+    })
+    expect([outer, inner, alone].map((one) => one.result.current.visible)).toEqual([false, false, false])
+
+    await act(async () => {
+      outer.result.current.onDismiss()
+    })
+    expect([outer, inner, alone].map((one) => one.result.current.visible)).toEqual([false, false, true])
+  })
+
+  it('앱을 다시 띄우려고 모두 닫을 때도 안쪽부터 닫고, 바깥까지 닫힌 뒤에 끝난다', async () => {
+    const outer = await renderHook(() => useNativeModalGate(true))
+    const inner = await renderHook(() => useNativeModalGate(true))
+
+    let closing = { settled: false }
+    await act(async () => {
+      closing = track(closeNativeModals())
+    })
+    expect([outer, inner].map((one) => one.result.current.visible)).toEqual([true, false])
+
+    await act(async () => {
+      inner.result.current.onDismiss()
+    })
+    expect(outer.result.current.visible).toBe(false)
+    expect(closing.settled).toBe(false)
+
+    await act(async () => {
+      outer.result.current.onDismiss()
+    })
+    await flush()
+    expect(closing.settled).toBe(true)
+  })
+})

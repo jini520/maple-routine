@@ -273,7 +273,7 @@ status 가 401 · 403 일 때다. 그 밖의 401 · 403 은 `NexonAuthError` 다
 | `features/auth/__tests__/use-api-key-notice.spec.tsx` | 결정 6: 세 원인만 넘기는지, 이미 넘긴 오류 객체는 다시 마운트해도 넘기지 않는지, 새 오류 객체는 다시 넘기는지 본다 |
 | `server/__tests__/session-rejected.spec.ts` | 결정 12: 세션을 실은 요청의 401 만 알리는지, 다른 상태 코드 · 연결 실패 · 세션 없는 요청 · 앱이 거둔 세션은 알리지 않는지 본다 |
 | `features/auth/__tests__/session-rejected.spec.ts` | 결정 12: 지금 저장된 로그인의 세션일 때만 로그인 만료를 알리는지 본다 |
-| `lib/__tests__/native-modal-gate.spec.ts` (혼자 서는 모달) | 결정 12: iOS 는 떠 있던 모달이 닫혔다고 알린 뒤에 뜨는지, 알림이 없어도 1.5초에 뜨는지, 그 뒤에 그린 모달은 뜨지 않는지, 내려가면 다른 모달이 돌아오는지 본다 |
+| `lib/__tests__/native-modal-gate.spec.ts` (혼자 서는 모달) | 결정 12: iOS 는 떠 있던 모달이 닫혔다고 알린 뒤에 뜨는지, 알림이 없어도 1.5초에 뜨는지, 그 뒤에 그린 모달은 뜨지 않는지, 내려가면 다른 모달이 돌아오는지, 모달 안에서 연 모달이 있어도 안쪽부터 닫고 뜨는지 본다 |
 | `__tests__/boot-order.test.tsx` | 결정 12: 처음 동기화 잠금 위에도 로그인 만료 모달이 서는지 본다 |
 | `nexon/__tests__/key-stage.spec.ts` | 결정 3: 20건이 키의 초당 상한을 거치지 않고 동시에 나가는지, 429 가 하나라도 있으면 개발 단계인지, 다른 실패는 판정하지 않고 던지지도 않는지 본다 |
 | `nexon/__tests__/is-invalid-api-key-error.spec.ts` | 결정 2: 401 · 403 · 400 `OPENAPI00005` · `OPENAPI00006` 만 무효 키인지 본다 |
