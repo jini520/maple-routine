@@ -116,6 +116,15 @@ describe('AppointmentBossList: 한 줄에 카드 둘', () => {
     for (const slot of slots) expect(slot).toMatchObject({ flexGrow: 1, minWidth: '50%', maxWidth: '100%' })
   })
 
+  // `flex: 1` 은 기준 크기가 0 이라, 보스를 빼거나 더해 다시 배치할 때 카드가 0 높이로 접힌다.
+  it('짝의 높이에 맞춰 늘어나는 카드도 기준 높이는 내용이다', async () => {
+    const view = await renderAtom(<AppointmentBossList {...props()} />)
+
+    const card = flattenStyle(view.getAllByTestId('appointment-boss-card')[0]!.props.style)
+    expect(card).toMatchObject({ flexGrow: 1 })
+    expect([card.flex, card.flexBasis]).toEqual([undefined, undefined])
+  })
+
   it.each([
     // 폰의 시트는 화면 양옆에서 10 씩 들어간다.
     ['폭 390 의 폰', 370, 2],
