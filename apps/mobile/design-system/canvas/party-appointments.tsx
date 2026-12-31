@@ -309,8 +309,8 @@ const PARTS_ITEMS: readonly PartItem[] = [
       <AppointmentWeekdayTile weekday={0} weekStart={THIS_WEEK} todayKey="2026-11-28" endsNextDay={false} onChange={noop} />
     </div>
   )),
-  sheetPart('AppointmentBossList · 수정', 198, () => <AppointmentBossList bosses={SATURDAY_BOSSES} names={NAMES} faces={FACES} onChange={noop} onAdd={noop} />),
-  sheetPart('AppointmentBossList · 상세', 142, () => <AppointmentBossList readOnly bosses={SATURDAY_BOSSES} names={NAMES} faces={FACES} onChange={noop} onAdd={noop} />),
+  sheetPart('AppointmentBossList · 수정', 176, () => <AppointmentBossList bosses={SATURDAY_BOSSES} names={NAMES} faces={FACES} onChange={noop} onAdd={noop} />),
+  sheetPart('AppointmentBossList · 상세', 120, () => <AppointmentBossList readOnly bosses={SATURDAY_BOSSES} names={NAMES} faces={FACES} onChange={noop} onAdd={noop} />),
   sheetPart('AppointmentAlarmField · 켬', 93, () => <AppointmentAlarmField alarmOn leadMinutes={10} onToggle={noop} onChangeLead={noop} />),
   sheetPart('AppointmentAlarmField · 끔', 93, () => <AppointmentAlarmField alarmOn={false} leadMinutes={10} onToggle={noop} onChangeLead={noop} />),
   sheetPart('AppointmentSummaryTiles', 89, () => <AppointmentSummaryTiles leadMinutes={30} repeats weekday="토" />),
@@ -335,15 +335,15 @@ function FaqOf(): React.JSX.Element | null {
 
 /** 시트 칸의 높이. 시트 높이에 아래 여백 10 을 더한 장면 상자다 */
 const SHEET_HEIGHTS: Readonly<Record<string, number>> = {
-  상세: 650,
-  수정: 782,
+  상세: 582,
+  수정: 713,
   '반복 추가': 602,
   '반복 추가 · 매주 시간 정하기': 602,
-  추가: 673,
+  추가: 605,
   '보스 추가': 715,
   '시간 정하기 · 시간 미정': 564,
   '시간 정하기 · 정함': 482,
-  '파티 수정': 722,
+  '파티 수정': 705,
 }
 
 const LAYER_ITEMS: readonly PartItem[] = [
