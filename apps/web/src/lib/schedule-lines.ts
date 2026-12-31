@@ -26,10 +26,10 @@ export const BOARD_PADDING = 32
 /** 타일이 줄어드는 바닥. 이보다 좁으면 말줄임표로 잘리는 보스 이름이 는다 */
 const TILE_MIN = 128
 const TILE_HEIGHT = 74
-/** 판 안쪽 여백과 머리 줄 45, 머리와 묶음 사이 12 */
-const BOARD_HEAD_HEIGHT = BOARD_PADDING + 57
-/** 묶음 제목과 그 아래 타일까지 */
-const GROUP_HEADER_HEIGHT = 22
+/** 판 안쪽 여백과 머리 줄 44, 머리와 묶음 사이 12 */
+const BOARD_HEAD_HEIGHT = BOARD_PADDING + 56
+/** 묶음 제목 줄 17 과 그 아래 타일까지의 사이 6 */
+const GROUP_HEADER_HEIGHT = 23
 const GROUP_GAP_X = 20
 const GROUP_GAP_Y = 12
 /** 안내 한 칸. 설명이 한 줄일 때다 */

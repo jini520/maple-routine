@@ -2,8 +2,8 @@
  * @jest-environment jsdom
  */
 // 좁음 · 중간 폭의 웹 컨텐츠 스케줄러. 좁은 폭에서 판 대신 앱 화면의 짜임(제목 줄 아래 줄 · 초상화 레일 · 고른 캐릭터의 두 열 타일)이 서는지,
-// `관리` 가 창 대신 연 관리 페이지와 그 뒤로 가기 · 확인 창, 중간 폭 판 머리의 자리와 타일 폭, 지하 수로 · 무릉도장이 끝난 모양을 본다. 넓은 폭은
-// `content-scheduler.test.tsx` 가 본다.
+// `관리` 가 창 대신 연 관리 페이지와 그 뒤로 가기 · 확인 창, 중간 폭 판 머리의 자리와 타일 폭, 자리가 바뀐 판이 그대로
+// 남는 것, 지하 수로 · 무릉도장이 끝난 모양을 본다. 넓은 폭은 `content-scheduler.test.tsx` 가 본다.
 import { characterContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
 import { useContentSchedulerStore } from '@maple-routine/core/features/content-scheduler/store'
 import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/views'
@@ -253,6 +253,37 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
     const grid = container.querySelector<HTMLElement>('article section > .grid')
     expect(grid?.children).toHaveLength(5)
     expect(grid?.style.gridTemplateColumns).toBe('repeat(3, 136px)')
+  })
+
+  // 판이 새로 만들어지면 닫힌 관리 창이 초점을 돌려줄 버튼이 사라진다
+  it('탭이나 창 폭이 바뀌어 판의 자리가 달라져도 판은 그대로 남는다', () => {
+    const cardsOf = (counts: readonly number[]): ContentCardView[] =>
+      counts.map((count, index) => ({
+        key: `c${index}`,
+        head: { kind: 'character', name: `캐릭터 ${index}`, level: 298, imageUrl: null, worldKey: null, unavailable: false },
+        body: {
+          kind: 'list',
+          list: characterContentList(character(`c${index}`, `캐릭터 ${index}`, 298, Array.from({ length: count }, (_, item) => quest(`item_${item}`, 0))), 'daily', {
+            manualItems: [],
+            mode: 'auto',
+            weeklyPeriodKey: '2026-12-17',
+          }),
+        },
+      }))
+    const page = (counts: readonly number[]) => (
+      <ContentSchedulerBody faq={null} caption="" tab="daily" onSelectTab={() => {}} state={{ kind: 'cards', cards: cardsOf(counts) }} onManage={() => {}} />
+    )
+    const boards = () => [...container.querySelectorAll('article')]
+    const rows = () => boards().map((board) => board.parentElement?.style.gridRow)
+
+    show('wide', page([2, 4, 1]))
+    const before = boards()
+    expect(rows()).toEqual(['1 / span 1', '1 / span 1', '1 / span 1'])
+    show('wide', page([18, 2, 1]))
+    expect(rows()).toEqual(['1 / span 2', '1 / span 1', '2 / span 1'])
+    expect(boards().map((board) => before.indexOf(board))).toEqual([0, 1, 2])
+    show('mid', page([18, 2, 1]))
+    expect(boards().map((board) => before.indexOf(board))).toEqual([0, 1, 2])
   })
 
   // 점수와 층수는 상한이 없어 다 했다는 뜻의 흐림과 `CLEAR` 가 맞지 않는다. 그 주에 참여했으면 완료로 센다.

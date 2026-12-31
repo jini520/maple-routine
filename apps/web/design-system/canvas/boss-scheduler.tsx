@@ -375,7 +375,7 @@ function board(id: string, title: string, items: readonly Scene[]): Board {
 export const page: CanvasPage = {
   name: 'Web/보스 스케줄러',
   rows: [
-    [board('web-boss-page', '보스 스케줄러 · 페이지', [pageScene('전체', 1545, (theme) => <BossPage theme={theme} state={cards(MANUAL)} />)])],
+    [board('web-boss-page', '보스 스케줄러 · 페이지', [pageScene('전체', 1463, (theme) => <BossPage theme={theme} state={cards(MANUAL)} />)])],
     [board('web-boss-manage-page', '보스 관리 · 페이지', [pageScene('수동 모드 · 아델 고름', 1754, (theme) => <ManagePage theme={theme} schedule={MANUAL} />)])],
     [
       board('web-boss-windows', '보스 스케줄러 · 창 · 토스트', [
