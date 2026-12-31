@@ -141,3 +141,67 @@ describe('reopenNativeModals', () => {
     expect(closing.settled).toBe(true)
   })
 })
+
+// iOS 는 창이 떠 있는 동안 다른 창을 띄우지 못하고, 안드로이드는 나중에 뜬 창이 위에 선다. 둘 다 혼자 서야 하는 모달이 가려질 수 있다.
+describe('혼자 서는 모달', () => {
+  it('iOS 는 먼저 떠 있던 모달이 닫혔다고 알린 뒤에 뜨고, 내려가면 그 모달이 돌아온다', async () => {
+    const other = await renderHook(() => useNativeModalGate(true))
+    const alone = await renderHook(() => useNativeModalGate(true, true))
+    expect(other.result.current.visible).toBe(false)
+    expect(alone.result.current.visible).toBe(false)
+
+    await act(async () => {
+      other.result.current.onDismiss()
+    })
+    expect(alone.result.current.visible).toBe(true)
+
+    await alone.unmount()
+    expect(other.result.current.visible).toBe(true)
+  })
+
+  it('iOS 에서 닫혔다는 알림이 오지 않아도 상한에서 뜬다', async () => {
+    await renderHook(() => useNativeModalGate(true))
+    const alone = await renderHook(() => useNativeModalGate(true, true))
+
+    await act(async () => {
+      jest.advanceTimersByTime(NATIVE_MODAL_CLOSE_CAP_MS)
+    })
+
+    expect(alone.result.current.visible).toBe(true)
+  })
+
+  it('떠 있던 모달이 없으면 바로 뜨고, 그 뒤에 그린 모달은 뜨지 않는다', async () => {
+    const alone = await renderHook(() => useNativeModalGate(true, true))
+    expect(alone.result.current.visible).toBe(true)
+
+    const later = await renderHook(() => useNativeModalGate(true))
+    expect(later.result.current.visible).toBe(false)
+    expect(alone.result.current.visible).toBe(true)
+  })
+
+  it('안드로이드는 다른 모달을 내리면서 바로 뜬다', async () => {
+    Platform.OS = 'android'
+    const other = await renderHook(() => useNativeModalGate(true))
+    const alone = await renderHook(() => useNativeModalGate(true, true))
+
+    expect(other.result.current.visible).toBe(false)
+    expect(alone.result.current.visible).toBe(true)
+  })
+
+  it('앱을 다시 띄우려고 모두 닫으면 혼자 서던 모달도 닫고 기다린다', async () => {
+    const alone = await renderHook(() => useNativeModalGate(true, true))
+
+    let closing = { settled: false }
+    await act(async () => {
+      closing = track(closeNativeModals())
+    })
+    expect(alone.result.current.visible).toBe(false)
+    expect(closing.settled).toBe(false)
+
+    await act(async () => {
+      alone.result.current.onDismiss()
+    })
+    await flush()
+    expect(closing.settled).toBe(true)
+  })
+})

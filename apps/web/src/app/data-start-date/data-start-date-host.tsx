@@ -1,6 +1,7 @@
 'use client'
 
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { useDataStartChoice } from '@maple-routine/core/features/data-start-date/choice'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
 import { useMvpAskStore } from '@maple-routine/core/features/mvp-grade/flow-store'
@@ -21,6 +22,8 @@ import { DataStartAskModal } from '../../components/organisms/DataStartDateModal
  */
 export function DataStartDateHost() {
   const isReady = useAppEntryStore((state) => state.stage === 'ready')
+  // 로그인이 만료되면 저장이 거절되어 이 창을 닫을 수 없다. 만료 창만 세운다.
+  const signInExpired = useAuthStore((state) => state.apiKeyNotice?.kind === 'signInRequired')
   const pulledToEnd = useServerPullStore((state) => state.pulledToEnd)
   const asking = useDataStartDateStore((state) => state.asking)
   const mvpAsking = useMvpAskStore((state) => state.ask !== null)
@@ -29,7 +32,7 @@ export function DataStartDateHost() {
     if (isReady && pulledToEnd) void useDataStartDateStore.getState().evaluateAsk()
   }, [isReady, pulledToEnd])
 
-  if (!isReady || !asking || mvpAsking) return null
+  if (!isReady || signInExpired || !asking || mvpAsking) return null
   return <AskWindow />
 }
 

@@ -1,3 +1,4 @@
+import { noticeRejectedSession } from '@maple-routine/core/features/auth/session-rejected'
 import { startDeviceConversion } from '@maple-routine/core/features/device-conversion/run'
 import { useDropEffectStore } from '@maple-routine/core/features/drop-effect/store'
 import { useFigureMotionStore } from '@maple-routine/core/features/figure-motion/store'
@@ -41,6 +42,7 @@ import {
 import { setFriendsStream, setMaintenanceReporter, setNexonProxy } from '@maple-routine/core/nexon/http'
 import { streamFriends } from '@maple-routine/core/server/friends-stream'
 import { requestNexonViaServer } from '@maple-routine/core/server/nexon-proxy'
+import { setSessionRejectedReporter } from '@maple-routine/core/server/session-rejected'
 import { setAssetFilesPort, setPreferencesPort, setSqlitePort } from '@maple-routine/core/storage/ports'
 
 import {
@@ -78,7 +80,7 @@ import { browserSqlitePort } from './storage/adapters/web-sqlite'
  * 앱의 `installPorts` 와 같이 한 함수에 모은다. 하나라도 빠지면 그 기능만 던지고 나머지는 돌아 늦게 발견되기 때문이다. 브라우저에
  * 없는 기능은 아무 일도 하지 않는 포트(`web-absent.ts`)를 꽂는다.
  *
- * 포트는 아니지만 방향을 뒤집는 셋도 여기서 꽂는다. 로그인 자격의 프렌즈 조회는 서버의 스트림으로, 프렌즈 밖 조회는 서버가 대신
+ * 포트는 아니지만 방향을 뒤집는 것도 여기서 꽂는다. 로그인 자격의 프렌즈 조회는 서버의 스트림으로, 프렌즈 밖 조회는 서버가 대신
  * 부르는 길로 간다. 웹에는 앱의 개발자 키를 두지 않기 때문이다. 점검 응답을 받으면 점검 배너를 세운다.
  */
 export function installPorts(): void {
@@ -111,6 +113,8 @@ export function installPorts(): void {
   setFriendsStream(streamFriends)
   setNexonProxy(requestNexonViaServer)
   setMaintenanceReporter(nexonMaintenanceReporter)
+  // 우리 서버가 세션을 401 로 거절하면 어느 화면에서든 로그인 만료를 알린다.
+  setSessionRejectedReporter((session) => void noticeRejectedSession(session))
   // 저장 실행기가 동기화를 직접 가져오면 import 가 한 바퀴 돈다. 거절된 저장 뒤의 받기와 화면 다시 읽기를 이 함수들로 부른다.
   setManualSaveSync(serverSyncForManualSave)
 }

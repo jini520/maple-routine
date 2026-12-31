@@ -1,6 +1,7 @@
 'use client'
 
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import { useMvpAskStore, type MvpAskResult } from '@maple-routine/core/features/mvp-grade/flow-store'
 import { useTaskRunnerStore } from '@maple-routine/core/features/resumable-task/store'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
@@ -25,6 +26,8 @@ function evaluateNow(): void {
  */
 export function MvpGradeHost() {
   const isReady = useAppEntryStore((state) => state.stage === 'ready')
+  // 로그인이 만료되면 저장이 거절되어 이 창을 닫을 수 없다. 만료 창만 세운다.
+  const signInExpired = useAuthStore((state) => state.apiKeyNotice?.kind === 'signInRequired')
   const tasksIdle = useTaskRunnerStore((state) => state.checked && !state.running && state.resume === null)
   const ask = useMvpAskStore((state) => state.ask)
   const accounts = useMvpAskStore((state) => state.accounts)
@@ -39,7 +42,7 @@ export function MvpGradeHost() {
     })
   }, [isReady, tasksIdle])
 
-  if (!isReady || ask === null) return null
+  if (!isReady || signInExpired || ask === null) return null
 
   const done = async (result: MvpAskResult) => {
     setBusy(true)

@@ -35,6 +35,7 @@ import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
 import { findDropItem } from '@maple-routine/core/lib/drop/drop-items'
 import { DROP_EFFECT_BACKDROP, DROP_EFFECT_ITEM } from '@maple-routine/tokens/drop-effect'
 
+import { useNativeModalGate } from '../../../lib/native-modal-gate'
 import { AnimatedView, Svg } from '../../../lib/nativewind-interop'
 import { Text } from '../../atoms'
 import { DROP_EFFECT_HINT, DROP_EFFECT_HINT_STYLE } from './drop-effect-hint'
@@ -125,6 +126,7 @@ export function DropEffectOverlay(props: DropEffectOverlayProps): React.JSX.Elem
   const itemUrl = dropItemIconOf(props.itemKey)
   const reduceMotion = useReducedMotion()
   const { width: viewportW, height: viewportH } = useWindowDimensions()
+  const gate = useNativeModalGate(true)
 
   const counts: DropEffectFrameCounts = useMemo(() => {
     const frames = dropEffectFrames()
@@ -209,7 +211,8 @@ export function DropEffectOverlay(props: DropEffectOverlayProps): React.JSX.Elem
   return (
     <Modal
       testID="drop-effect-overlay-modal"
-      visible
+      visible={gate.visible}
+      onDismiss={gate.onDismiss}
       transparent
       animationType="none"
       statusBarTranslucent
