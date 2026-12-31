@@ -77,7 +77,11 @@ core 소스(`packages/core/`)
 | `app/settings/notices/` · `app/settings/release-notes/` · `app/settings/faq/` | 공지 · 개발 노트 · 자주 묻는 질문의 목록 주소와 글 주소(`[id]` · `[version]` · `[sheet]`) 페이지. 빌드할 때 받은 글로 굽는다 |
 | `components/templates/PostPageBody.tsx` | 세 페이지의 본문. 제목 줄 · 왼쪽 목록 · 오른쪽 글이고, 1024 미만은 목록이나 글 하나다 |
 | `components/molecules/ReleaseNoteCard.tsx` | 개발 노트의 버전 카드. 버전 · 날짜와 변경 → 기능 → 개선 → 버그 묶음 |
-| `features/posts/post-sources.ts` | 빌드할 때 앱 공지 전부와 본문, FAQ 묶음을 서버에서 받는다. 받지 못하면 빌드를 멈춘다 |
+| `scripts/fetch-posts.mjs` · `features/posts/post-sources.ts` | 빌드 앞에서 최근 앱 공지 100건과 본문, FAQ 표를 서버에서 한 번 받아 파일에 적고, 페이지가 그 파일을 읽는다. 받지 못하면 빌드를 멈춘다(`features/notice.md` 의 `### 공지 페이지`) |
+| `features/posts/faq-posts.ts` | FAQ 페이지에 둘 묶음을 고르는 `faqPostsOf`. 앱이 쓰는 묶음 가운데 문항이 있는 것만 서버 표의 차례로 둔다 |
+| `app/settings/post-page-host.tsx` | 세 페이지의 배선. 제목 줄의 물음표를 사이트를 연 뒤 받은 FAQ 표에서 읽는다 |
+| `app/settings/notices/later-notice-rows.tsx` | NOTICE 목록 맨 위에 더하는, 마지막 배포 뒤에 올린 공지의 줄. 누르면 상세 창 |
+| `components/molecules/NoticeDetailBody.tsx` · `components/molecules/FaqItems.tsx` | 공지 본문(상세 창과 공지 페이지)과 FAQ 묶음의 질문과 답(FAQ 창과 FAQ 페이지) |
 
 ## 릴리스 노트를 쓰는 방법
 
@@ -261,7 +265,7 @@ core 소스(`packages/core/`)
 
 운영자 공지 · 개발 노트 · FAQ 를 로그인 없이 읽는 페이지다. 글마다 주소가 있다. 검색엔진과 AdSense 의 크롤러가 글을 읽게 하려는 것이다.
 크롤러는 단추로 여는 창을 읽지 못한다([[ADR-416]] 결정 5). footer 의 `안내` 칸에서 들어가고, 칸은 `개발 노트` · `NOTICE` · `자주 묻는 질문` ·
-`API 키 발급` · `개인정보 처리방침` 다섯 줄이다. 넓은 폭의 그림은 화면 캔버스의 `Web/더보기` 에 있다.
+`API 키 발급` · `개인정보 처리방침` 다섯 줄이다. 그림은 화면 캔버스의 `Web/더보기` 에 있다.
 
 | 주소 | 넓은 폭(1024 이상) | 좁음 · 중간 폭(1024 미만) |
 |---|---|---|
@@ -278,7 +282,8 @@ core 소스(`packages/core/`)
 - 목록의 줄은 글 주소로 가는 링크다. 넓은 폭의 목록 주소는 가장 최근 글을 펴므로, 그 대표 주소(`canonical`)는 그 글의 주소다.
 - 중간 폭은 좁은 폭과 같이 목록과 글을 다른 주소로 나눈다. 폭 360 목록을 두면 창 폭 832 아래에서 글 열이 400 보다 좁아진다.
 - 좁은 폭의 개발 노트 글 페이지는 제목 줄이 버전이라 버전 카드의 버전 줄을 빼고 날짜와 묶음만 둔다.
-- 글은 웹을 빌드할 때 받아 굽는다. 공지는 서버의 앱 공지 전부와 본문, FAQ 는 서버 게임 데이터의 `faqs` 표에서 문항이 있는 묶음만 표의
+- 1024 미만의 목록 주소는 고른 줄을 칠하지 않는다. 그 폭에는 편 글이 없어서, 칠하면 누르지 않은 글이 골라져 보인다.
+- 글은 웹을 빌드할 때 받아 굽는다. 공지는 서버의 최근 앱 공지 100건과 본문, FAQ 는 서버 게임 데이터의 `faqs` 표에서 문항이 있는 묶음만 표의
   차례로, 개발 노트는 core `constants/release-notes.ts` 다. 서버에서 받지 못하면 빌드를 멈춘다. 공지의 빌드 뒤 글은 `features/notice.md`
   의 `### 공지 페이지` 에 있다.
 - 제목 줄의 물음표는 앱의 같은 화면의 FAQ(공지는 `settings-notices` · `settings-notice-detail`, 개발 노트는 `settings-release-notes`)이고

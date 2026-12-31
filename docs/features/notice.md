@@ -44,7 +44,7 @@
 | `features/notices/NoticeFeedProvider.tsx` | 다섯 분류를 서버에서 한 번 받아 모든 페이지와 튜토리얼의 데모가 함께 읽는 `useNoticeFeed`. 이벤트 · 캐시샵은 끝난 글을 빼고 넘긴다. 더보기에 보일 최근 개발 노트(`useLatestReleaseNotes`)도 나눠 준다 |
 | `app/site-notice-modals.tsx` | 목록 · 상세 창 하나를 여닫는 `useNoticeModal`. 공지 줄과 비로그인 홈이 같은 창을 연다. 상세 창은 빌드 뒤에 올린 앱 공지만 연다 |
 | `app/settings/notices/page.tsx` · `app/settings/notices/[id]/page.tsx` | NOTICE 페이지와 공지마다의 페이지. 빌드할 때 받은 공지로 굽는다. 놓는 법은 `features/settings.md` 의 `### 공지 · 개발 노트 · 자주 묻는 질문 페이지` |
-| `features/posts/post-sources.ts` | 빌드할 때 앱 공지 전부와 글마다의 본문을 서버에서 받는다. 받지 못하면 빌드를 멈춘다 |
+| `scripts/fetch-posts.mjs` · `features/posts/post-sources.ts` | 빌드 앞에서 최근 앱 공지 100건과 글마다의 본문, FAQ 표를 서버에서 한 번 받아 `.posts/posts.json` 에 적는 스크립트와, 페이지가 그 파일을 읽는 곳. 받지 못하거나 계약을 어긴 값이 있으면 빌드를 멈춘다 |
 | `features/notices/notice-modal.ts` | 열린 창의 상태. 늦게 온 본문은 그 공지의 상세 창이 열려 있을 때만 넣는다(`withDetailLookup`) |
 | `features/notices/notice-feed.ts` | 분류마다의 받는 중 · 받음 · 실패(`KindFeed`), 최근순 `latestNotices`, 끝난 이벤트를 빼는 `ongoingBanners` |
 | `features/notices/notice-open.ts` | 공지를 누르면 공지 페이지 · 상세 창 · 넥슨 페이지 가운데 무엇을 열지 고르는 `noticeOpenTarget` |
@@ -196,7 +196,7 @@ today 의 다른 위젯은 [[ADR-058]] 에 있다.
 
 | 언제 | 받는 것 |
 |---|---|
-| 웹을 빌드할 때 | 앱 공지 전부와 글마다의 본문. 공지 페이지로 굽는다(`### 공지 페이지`) |
+| 웹을 빌드할 때 | 최근 앱 공지 100건과 글마다의 본문. 공지 페이지로 굽는다(`### 공지 페이지`) |
 | 사이트를 처음 열 때 | 다섯 분류를 분류마다 20건. 페이지를 옮겨도 다시 받지 않는다 |
 | 빌드 뒤에 올린 앱 공지의 상세 창을 열 때 | 그 공지의 본문(`GET /v1/notices/:id`) |
 
@@ -265,8 +265,11 @@ today 의 다른 위젯은 [[ADR-058]] 에 있다.
 AdSense 의 크롤러가 공지를 읽게 하려는 것이다. 크롤러는 단추로 여는 창을 읽지 못한다([[ADR-416]] 결정 5). 놓는 법은 개발 노트 · FAQ
 페이지와 같아서 [settings.md](./settings.md) 의 `### 공지 · 개발 노트 · 자주 묻는 질문 페이지` 에 함께 적는다.
 
-- 웹을 빌드할 때 서버 `GET /v1/notices?kind=app` 의 모든 쪽과 글마다의 본문을 받아 HTML 로 굽는다. 받지 못하면 빌드를 멈춘다.
+- 웹을 빌드할 때 서버 `GET /v1/notices?kind=app&limit=100` 과 글마다의 본문을 받아 HTML 로 굽는다. 100 은 서버가 한 번에 주는 가장
+  많은 수이고, 목록은 다음 쪽이 없다. 그보다 오래된 공지는 페이지가 없어 상세 창으로 연다. 받지 못하면 빌드를 멈춘다.
   `pnpm deploy:web` 은 `--delete` 로 올려서, 공지 없이 빌드한 웹을 올리면 운영의 공지 페이지가 지워진다.
+- 서버에는 빌드 앞에서 `scripts/fetch-posts.mjs` 가 한 번만 묻고 본문은 하나씩 차례로 받는다. 페이지마다 물으면 Next 가 나눠 굽는 작업
+  프로세스마다 같은 글을 받아, 운영 nginx 의 공지 API 제한(IP 마다 초당 10건)을 넘어 503 을 받는다.
 - 마지막 배포 뒤에 올린 공지는 페이지가 없다. 그 공지는 공지 줄 · NOTICE 칸에서 지금처럼 상세 창으로 열고, NOTICE 페이지의 목록에는
   사이트를 열 때 받은 소식에서 맨 위에 더한다. 배포 뒤에 지운 공지는 다음 배포까지 페이지가 남는다.
 - 본문은 상세 창과 같은 블록(`NoticeBlocks`)이다. 그림을 두 장씩 놓고 링크를 새 탭으로 여는 것도 같다.
