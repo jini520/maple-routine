@@ -54,6 +54,8 @@ export interface ModalProps {
    * 키보드를 띄우지 않는 모달만 `center` 를 쓴다.
    */
   align?: 'top' | 'center'
+  /** 떠 있는 다른 모달을 모두 내리고 혼자 서는가. 닫을 때까지 앱을 쓸 수 없는 알림만 켠다. */
+  alone?: boolean
 }
 
 interface ModalPanelProps {
@@ -280,7 +282,7 @@ export function Modal(props: ModalProps): React.JSX.Element | null {
   const layout = useScreenLayout()
   const splashDone = useBootSplashDone()
   // 앱을 다시 띄우기 직전에 내린다. 떠 있는 채 다시 띄우면 iOS 에서 이 모달의 빈 화면이 남아 터치를 모두 막는다.
-  const gate = useNativeModalGate(splashDone)
+  const gate = useNativeModalGate(splashDone, props.alone)
   const inDemo = useInDemo()
   // 데모의 창은 따로 띄우는 창이 아니라 토스트를 가리지 않는다.
   const token = useOpenOverlay('modal', splashDone && gate.visible && !inDemo)

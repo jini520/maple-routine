@@ -295,6 +295,8 @@ function ReadyShell(): React.JSX.Element {
       <>
         <FirstSyncLock state={firstSync} />
         <LockedUpdatePrompt />
+        {/* 로그인이 만료되면 처음 동기화가 끝나지 않아 이 잠금이 풀리지 않는다. */}
+        <ApiKeyNoticeModal />
         <ToastStack hasTabBar={false} />
       </>
     )
