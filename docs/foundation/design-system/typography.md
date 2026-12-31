@@ -87,7 +87,7 @@
 | 제목 아래 설명 | `text-xs` | `획득한 아이템을 선택하세요` |
 | 대기 인원 | `text-2xl font-bold` | 서버 대기실의 앞 기기 수(`WaitingRoomLock`). 이 창에서 읽을 것이 이 수 하나라 `화면 대표 금액` 과 같게 둔다([[ADR-548]] 결정 4) |
 | 주 버튼 | `text-base font-bold` | 폭을 다 쓰는 버튼. `Button` `primary` · `SheetActionButton` · 선택 줄의 `적용` |
-| 보조 버튼 | `text-sm font-semibold` | `Button` `text` · `soft` · `dangerText`. 웹의 14 글자 알약(`기록 추가` · `아이템 가격 입력` · `결과 저장` · `캐릭터 선택하기`)도 이 역할이다. 주색 바탕이어도 폭을 다 쓰지 않아 주 버튼이 아니다 |
+| 보조 버튼 | `text-sm font-semibold` | `Button` `text` · `soft` · `dangerText`. 웹의 14 글자 알약(넓은 폭의 `기록 추가` · `아이템 가격 입력`, `결과 저장` · `캐릭터 선택하기`)도 이 역할이다. 주색 바탕이어도 폭을 다 쓰지 않아 주 버튼이 아니다 |
 | 작은 버튼 | `text-xs font-semibold` | `Button` `sm` · 카드 안 알약 버튼 · 웹의 12 글자 알약(`로그인` · `변경` · `등급 변경`) |
 
 ### 섹션과 묶음

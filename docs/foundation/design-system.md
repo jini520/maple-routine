@@ -391,7 +391,8 @@
 | `apps/web/tailwind.config.cjs` | `packages/tokens/typography.cjs` 의 글자 계단을 Tailwind 에 넘긴다. `globals.css` 가 `@config` 로 읽는다 |
 | `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
 | `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkGlyph`(동그라미 없는 물음표. 드롭 기록 창의 상자 표식). 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
-| `apps/web/src/components/atoms/InventoryButton.tsx` | 오른쪽 아래에 떠 있는, 인벤토리를 여닫는 가방 단추 |
+| `apps/web/src/components/atoms/InventoryButton.tsx` | 넓은 폭의 오른쪽 아래에 떠 있는, 인벤토리를 여닫는 가방 단추 |
+| `apps/web/src/components/atoms/FloatingButton.tsx` | 1024 미만의 페이지에서 오른쪽 아래에 떠 있는 지름 56 단추. 인벤토리의 ＋ · 파티 시간 정하기 · 아이템 가격 입력이 쓴다. 같은 자리에 ＋ 가 있으면 그 위 12 에 선다(`upper`). 원과 아이콘의 모양은 `SpeedDial` 의 ＋ 도 함께 쓴다 |
 | `apps/web/src/components/molecules/BrandLogo.tsx` | 단풍잎과 `메이플 루틴` 글자. 글자는 앱 스플래시와 같은 메이플스토리 서체를 그린 그림(`Wordmark`)이다. 상단 바는 큰 것(잎 28 · 글자 18), footer 와 메뉴 서랍은 잎 24 · 글자 16 을 쓴다. 좁은 폭의 머리도 잎 24 · 글자 16 이다 |
 | `apps/web/src/components/atoms/Wordmark.tsx` | `packages/tokens/splash-wordmark.ts` 의 글자 패스로 그린 `메이플 루틴`. 높이를 받고, 윤곽선 두께는 앱 스플래시와 같다. 로고와 로그인 창의 이름 묶음이 쓴다 |
 | `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴(`SubTabs`). 좁은 폭에서는 그 대신 지금 페이지 한 줄로 접고 눌러 펴는 `SubTabsFold` 가 선다 |
@@ -430,7 +431,7 @@
 | `apps/web/src/components/organisms/ToastStack.tsx` | 토스트. 화면 위 가운데(위 16)에 쌓이고 창보다 위에 선다. 판은 `popover` 색 · 모서리 14 · 팝오버와 같은 그림자이고, 성공 · 안내 · 실패는 왼쪽 28 아이콘 원의 색(`success` · `fall` · `rise` 와 그 옅은 색)으로 가른다. 폭은 320 ~ 480 이고 긴 문구는 낱말 단위로 줄을 바꾼다([[ADR-427]] 결정 1). 앱과 달리 남은 시간 링은 없다 |
 | `apps/web/src/components/organisms/NoticeModal.tsx` | 알림 창(400). 아이콘 원 · 제목 · 설명 · 주 버튼과 그 아래 글자 한 줄. 아이콘을 주지 않으면 원 없이 제목부터 선다. 가운데 맞춘 설명은 낱말 단위로 줄을 바꾼다 |
 | `apps/web/src/components/atoms/RadioMark.tsx` | 하나만 고르는 칸의 18 동그라미. 고르면 `accent` 에 체크, 아니면 흐린 테두리다. 테마 칸과 스케줄 관리 방법 칸이 쓴다 |
-| `apps/web/src/components/organisms/AddMenu.tsx` | 제목 줄 오른쪽 끝의 ＋ 와 그 아래로 펴지는 메뉴. 앱의 떠 있는 ＋ 자리다. 가계부는 이 ＋ 가 화면 밖으로 나가면 오른쪽 아래에 `SpeedDial` 을 함께 띄운다 |
+| `apps/web/src/components/organisms/AddMenu.tsx` | 제목 줄 오른쪽 끝의 ＋ 와 그 아래로 펴지는 메뉴. 앱의 떠 있는 ＋ 자리이고 넓은 폭에만 있다. 넓은 폭의 가계부는 이 ＋ 가 화면 밖으로 나가면 오른쪽 아래에 `SpeedDial` 을 함께 띄운다. 1024 미만은 처음부터 `SpeedDial` 을 띄운다([[ADR-335]] 결정 37) |
 | `apps/web/src/components/molecules/PeriodStepper.tsx` | 기간 이동 줄. 앱 `PeriodStepper` 와 같은 차례(이번으로 · 이전 · 이름 · 다음 · 이번으로)이고 쓸 수 없는 쪽은 흐리다. 제목 옆에 서는 작은 크기(`sm`)는 화살표 바탕이 `panel` 이다. 두 크기 모두 좁은 폭에서는 앱의 크기(버튼 폭 32 · 이름 14 · 날짜 11)로 준다 |
 | `apps/web/src/components/molecules/InfoStrip.tsx` · `apps/web/src/components/organisms/StatusStrips.tsx` | 본문 맨 위의 안내 띠와, 결산 띠 · 점검 띠를 차례로 세우는 묶음. 페이지마다 어느 띠가 서는지는 배선 `app/status-strips-host.tsx` 가 정한다. 넓음 · 중간은 본문 폭의 모서리 14 판, 좁음은 화면 양 끝까지 닿는 띠다. 색은 앱 `InfoStrip` 과 같은 `settlement-*` 다([[ADR-335]] 결정 39) |
 | `apps/web/src/components/atoms/HologramSheen.tsx` · `AuroraText.tsx` · `molecules/ValuableDropMark.tsx` | 고가 드롭의 홀로그램 빛 · 오로라 글자 · 고가 드롭 그림 묶음. 앱 부품과 같은 `packages/tokens/aurora.ts` 의 색이다. 빛은 두 띠가 CSS 로 5초마다 흐르고 움직임 줄이기를 켜면 멈춘다 |
@@ -505,7 +506,7 @@ Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰
 가운데로 창이 한 번 옮겨 가기 때문이다.
 
 화면에 고정된 판(`fixed`)은 `<body>` 가 아니라 화면을 기준으로 서서 본문이 비운 폭을 받지 못한다. 오른쪽 끝이나 가운데에 붙는 판은
-클래스에서 `--scrollbar-gap` 만큼 오른쪽을 더 띄운다. 기록 추가 단추(`SpeedDial` 의 `right-[calc(1.5rem+var(--scrollbar-gap))]`)와
+클래스에서 `--scrollbar-gap` 만큼 오른쪽을 더 띄운다. 떠 있는 단추(`FloatingButton` · `SpeedDial` 의 `right-[calc(1.5rem+var(--scrollbar-gap))]`)와
 토스트(`ToastStack` 의 `pr-[calc(1rem+var(--scrollbar-gap))]`)가 그렇다. 잠그지 않은 동안 값은 0 이다. 왼쪽 · 위 좌표로 서는 판(인벤토리 창 ·
 팝오버)과 화면을 덮는 막은 움직여 보이지 않아 띄우지 않는다. `theme/__tests__/scroll-lock.test.tsx` 가 오른쪽 끝이나 가운데에 붙는 고정
 판을 찾아 모두 띄우는지 본다.

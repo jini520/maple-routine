@@ -39,6 +39,7 @@ import { DropPriceModal, type PriceChain } from '../../components/organisms/Drop
 import { PartySizeModal } from '../../components/organisms/PartySizeModal'
 import type { BossProfitBodyState } from '../../components/templates/BossProfitBody'
 import { useFrame } from '../../frame/use-frame'
+import { useTutorialLayout } from '../../frame/use-tutorial-layout'
 import { scrollBackTo } from '../../navigation/back-closes-page'
 import { usePhonePages } from '../../navigation/phone-pages'
 import { BossManageHost, BossManagePage } from '../boss/boss-manage-host'
@@ -212,7 +213,7 @@ function BossProfitContent() {
   useTutorialPage('boss-profit', {
     visible: managing === null && !pricePage,
     ready: status !== 'loading' && status !== 'failed',
-    layout: phone ? 'narrow' : 'wide',
+    layout: useTutorialLayout(),
   })
 
   /**

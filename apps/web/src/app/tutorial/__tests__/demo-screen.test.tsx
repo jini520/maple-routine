@@ -22,7 +22,7 @@ import { DemoScreen } from '../demo/demo-screen'
 const PAGES = TUTORIAL_LIST.map(({ page }) => page)
 const FRAMES = [
   ['wide', 'wide'],
-  ['mid', 'wide'],
+  ['mid', 'mid'],
   ['phone', 'narrow'],
 ] as const satisfies readonly (readonly [string, TutorialLayout])[]
 

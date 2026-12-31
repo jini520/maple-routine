@@ -35,7 +35,7 @@ export function cellMenuAnchorOf(cell: HTMLElement): Pick<DOMRect, 'left' | 'rig
 }
 
 /**
- * 인벤토리 판의 칸 하나. 판의 열 폭을 채우는 네모라 창에서 52, 좁은 폭의 페이지에서 화면 폭을 나눈 값(폭 390 에서 64)이다. 가운데 아이템
+ * 인벤토리 판의 칸 하나. 판의 열 폭을 채우는 네모라 창에서 52, 1024 미만의 페이지에서 화면 폭을 나눈 값(폭 390 에서 64)이다. 가운데 아이템
  * 그림은 창에서 36, 페이지에서 40 이고, 왼쪽 위 얼굴 · 오른쪽 위 경로 글자(`사냥` · `기타`) · 오른쪽 아래 반지 레벨
  * 배지 · 왼쪽 아래 개수가 붙는다. 장비는 늘 하나라 개수가 없다. 누르면 메뉴가 붙는다.
  *
@@ -67,7 +67,7 @@ export function InventoryCellButton({
       onClick={(event) => onPress(cell, event.currentTarget)}
       className={`relative flex aspect-square w-full items-center justify-center rounded-lg hover:bg-hover ${expanded ? 'bg-hover' : 'bg-field'}`}
     >
-      {icon === null ? <span className="size-9" /> : <img src={imageSrc(icon)} alt="" className="size-9 object-contain phone:size-10" />}
+      {icon === null ? <span className="size-9" /> : <img src={imageSrc(icon)} alt="" className="size-9 object-contain mid:size-10 phone:size-10" />}
       {cell.tag === null ? null : (
         <span aria-hidden="true" className="absolute top-0.5 right-1 text-9 text-text-muted">
           {cell.tag}

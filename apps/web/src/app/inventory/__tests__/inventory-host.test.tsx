@@ -81,7 +81,7 @@ jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () 
   useTrackedOcids: () => ['ocid-a'],
   useCharacterProfiles: () => ({ 'ocid-a': { name: '낮잠곰', level: 280, imageUrl: 'https://example.com/a.png', accessFlag: true } }),
 }))
-jest.mock('next/navigation', () => ({ usePathname: () => '/today' }))
+jest.mock('next/navigation', () => ({ usePathname: () => '/today', useRouter: () => ({ replace: () => {} }) }))
 
 describe('웹 인벤토리 창의 배선', () => {
   let host: HTMLDivElement
@@ -103,6 +103,10 @@ describe('웹 인벤토리 창의 배선', () => {
 
   beforeAll(() => {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
+      observe() {}
+      disconnect() {}
+    }
   })
 
   beforeEach(() => {

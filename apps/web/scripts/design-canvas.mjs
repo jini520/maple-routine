@@ -300,6 +300,10 @@ export async function buildScreensStyles(webRoot) {
     '.canvas-label{margin:0;font-size:13px;line-height:20px;color:#52525b;white-space:nowrap}',
     // 캔버스에는 창이 없다. 창 높이에서 센 본문 최소 높이를 걷고 Figma 의 페이지 프레임처럼 내용 높이로 그린다
     '.canvas-page [data-frame-column]{min-height:0}',
+    // 떠 있는 단추가 있으면 웹은 문서 끝에 여백을 둔다. 캔버스에서는 칸 하나가 문서라 페이지 상자가 그 여백을 든다. 튜토리얼 데모는 데모 페이지가 든다
+    'body{padding-bottom:0!important}',
+    '.canvas-page:has([data-fab]:not([data-tutorial-demo] *)){padding-bottom:92px}',
+    '.canvas-page:has([data-fab=upper]:not([data-tutorial-demo] *)){padding-bottom:160px}',
     // 화면 한 장(1440×1006. 좁음 390×844 · 중간 820×1180)의 1%. 창 · 팝오버 장면을 자르는 높이다
     `.canvas-theme{--canvas-vh:${VIEWPORT_HEIGHT / 100}px}`,
     ...Object.entries(FRAME_HEIGHTS).map(([frame, height]) => `.canvas-theme[data-frame=${frame}]{--canvas-vh:${height / 100}px}`),

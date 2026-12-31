@@ -14,7 +14,6 @@ import { latestReleaseNotes } from '../features/notices/release-note-heads'
 import { noticePosts } from '../features/posts/post-sources'
 import { SEARCH_VERIFICATION, SHARED_OPEN_GRAPH, SITE_NAME, SITE_ORIGIN } from '../navigation/seo'
 import { THEME_BOOT_SCRIPT } from '../theme/theme-boot'
-import { InventoryPageSlot } from './inventory/inventory-page-slot'
 import { SiteAdBanner, SiteAdEnd, SiteAdRails, SiteAdScript } from './site-ads'
 import { SiteNoticeBar } from './site-notice-bar'
 import { NoticeModalProvider } from './site-notice-modals'
@@ -72,7 +71,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 rails={<SiteAdRails />}
                 endBanner={AD_CONFIG.slots.end === null ? undefined : <SiteAdEnd />}
               >
-                <InventoryPageSlot>{children}</InventoryPageSlot>
+                {children}
               </PageFrame>
             </NoticeModalProvider>
           </WebShell>

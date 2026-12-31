@@ -43,6 +43,7 @@ import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import { ShoppingCart } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 
+import { EMPTY_HINT } from '../../src/app/cashbook/cashbook-view'
 import { ProfitIcon } from '../../src/components/atoms/icons'
 import { FailedNotice } from '../../src/components/molecules/NoticeRow'
 import { AddMenu, type AddMenuItem } from '../../src/components/organisms/AddMenu'
@@ -55,11 +56,12 @@ import { PeriodSummary } from '../../src/components/organisms/PeriodSummary'
 import { SpeedDial } from '../../src/components/organisms/SpeedDial'
 import { ToastList } from '../../src/components/organisms/ToastStack'
 import { CashbookBody } from '../../src/components/templates/CashbookBody'
+import { useFrame } from '../../src/frame/use-frame'
 import { imageSrc } from '../../src/lib/image-ref'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { DEMO_CHARACTERS, JINGYEOK_CANNON, KANG_EUNHO } from '../demo'
 import { noop, pending, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
-import { FRAME_SCREENS, narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { CORE_HUNT, FRAGMENT_MOVES, HANDS_HUNT, HUNT, ITEM_SALE, LEDGER_DAYS, TODAY, TODAY_RECORDS } from './ledger'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -69,9 +71,6 @@ const FETCHED_AT = '2026-11-26T12:34:56'
 const NOW = new Date(SCENE_NOW)
 /** 이번 달. 월간이 보는 달이자 열지도 기준의 달이다 */
 const MONTH = '2026-11'
-
-/** 빈 열 안내의 둘째 줄. 배선(`cashbook-host.tsx`)의 글 그대로다 */
-const EMPTY_HINT = '‘＋ 기록 추가’ 를 눌러 적어 보세요'
 
 /** 기록 추가 메뉴. 배선의 두 항목 그대로다 */
 const RECORD_ITEMS: readonly AddMenuItem<'income' | 'spend'>[] = [
@@ -127,7 +126,8 @@ function canOpenOnWeb(entry: ManualDayRecord): boolean {
 }
 
 /**
- * 가계부 페이지 한 장. `speedDial` 이면 오른쪽 아래 ＋ 를 함께 그리고 가방이 그 위로 비킨다. ＋ 는 머리 줄의 `기록 추가` 가 칸 밖으로 밀려야 선다
+ * 가계부 페이지 한 장. 1024 미만은 오른쪽 아래 ＋ 가 늘 선다. 넓은 폭은 `speedDial` 이면 ＋ 를 함께 그리고 가방이 그 위로 비킨다. 그 ＋ 는 머리
+ * 줄의 `기록 추가` 가 칸 밖으로 밀려야 선다
  */
 export function CashbookPage({
   theme,
@@ -144,6 +144,7 @@ export function CashbookPage({
 }): React.JSX.Element {
   const faq = useFaqSheet('cashbook')
   const addRef = useRef<HTMLSpanElement>(null)
+  const wide = useFrame() === 'wide'
   const selected = view.selectedDateKey ?? TODAY
   const weekStart = resetWeekStartOf(selected)
   // 배선의 `useCashbookPeriod` 처럼 시작 주 목요일 앞의 칸을 앞뒤 달 칸처럼 접고, 이전 화살표를 그 주 · 달에서 멈춘다.
@@ -165,7 +166,7 @@ export function CashbookPage({
         faq={faq}
         caption={formatFetchedAt(FETCHED_AT)}
         actions={
-          view.failed === true ? undefined : (
+          !wide || view.failed === true ? undefined : (
             <span ref={addRef} className="flex">
               <AddMenu label="기록 추가" triggerLabel="기록 추가" items={RECORD_ITEMS} onSelect={noop} />
             </span>
@@ -204,7 +205,7 @@ export function CashbookPage({
             rows={mergeDayRows(view.records)}
             totals={dayTotalsOf(view.records)}
             expandedKey={view.expandedKey ?? null}
-            emptyHint={EMPTY_HINT}
+            emptyHint={wide ? EMPTY_HINT.wide : EMPTY_HINT.narrow}
             onToggle={noop}
             onOpenRecord={noop}
             canOpenRecord={canOpenOnWeb}
@@ -212,7 +213,8 @@ export function CashbookPage({
           />
         }
       />
-      {speedDial ? <SpeedDial label="기록 추가" items={RECORD_ITEMS} watch={addRef} onSelect={noop} /> : null}
+      {wide && speedDial ? <SpeedDial label="기록 추가" items={RECORD_ITEMS} watch={addRef} onSelect={noop} /> : null}
+      {wide || view.failed === true ? null : <SpeedDial label="기록 추가" items={RECORD_ITEMS} onSelect={noop} />}
       {children}
     </WebPage>
   )
@@ -676,16 +678,20 @@ export const page: CanvasPage = {
     ],
     [
       board('web-cashbook-phone', '가계부 · 좁은 폭', [
-        narrowScene('phone', '주간', (theme) => <CashbookPage theme={theme} view={WEEKLY} />, { height: 1765 }),
-        narrowScene('phone', '월간', (theme) => <CashbookPage theme={theme} view={MONTHLY} />, { height: 1989 }),
-        { ...SPEED_DIAL_SCENE, ...FRAME_SCREENS.phone, frame: 'phone' },
+        narrowScene('phone', '주간', (theme) => <CashbookPage theme={theme} view={WEEKLY} />, { height: 1814 }),
+        narrowScene('phone', '월간', (theme) => <CashbookPage theme={theme} view={MONTHLY} />, { height: 2038 }),
+        narrowScene('phone', '떠 있는 ＋ 를 누르면', (theme) => (
+          <Pressed names={['기록 추가']}>
+            <CashbookPage theme={theme} view={WEEKLY} />
+          </Pressed>
+        )),
         phoneModal('지출 추가 · 분류', STEP.spendCategory),
         phoneModal('수입 추가 · 사냥 · 핸즈', STEP.huntHands),
         phoneModal('지출 추가 · 컨텐츠 · 항목', STEP.contentCatalog),
       ]),
       board('web-cashbook-mid', '가계부 · 중간 폭', [
-        narrowScene('mid', '주간', (theme) => <CashbookPage theme={theme} view={WEEKLY} />, { height: 1549 }),
-        narrowScene('mid', '월간', (theme) => <CashbookPage theme={theme} view={MONTHLY} />, { height: 1853 }),
+        narrowScene('mid', '주간', (theme) => <CashbookPage theme={theme} view={WEEKLY} />, { height: 1641 }),
+        narrowScene('mid', '월간', (theme) => <CashbookPage theme={theme} view={MONTHLY} />, { height: 1945 }),
       ]),
     ],
   ],

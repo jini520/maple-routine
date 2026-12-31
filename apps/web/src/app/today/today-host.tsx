@@ -32,7 +32,7 @@ import { useEffect, useState } from 'react'
 import { FigureMotionModal } from '../../components/organisms/FigureMotionModal'
 import { LoadingWindow } from '../../components/organisms/LoadingWindow'
 import { TodayBody } from '../../components/templates/TodayBody'
-import { useFrame } from '../../frame/use-frame'
+import { useTutorialLayout } from '../../frame/use-tutorial-layout'
 import { useNowMs } from '../../lib/use-now'
 import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
@@ -145,7 +145,7 @@ function TodayContent() {
   useTutorialPage('today', {
     visible: true,
     ready: hasLoadedCharacters(content.trackedOcids, content.characters),
-    layout: useFrame() === 'phone' ? 'narrow' : 'wide',
+    layout: useTutorialLayout(),
   })
 
   return (

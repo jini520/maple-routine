@@ -33,6 +33,7 @@ export const AD_PAGES = [
   'cashbook',
   'cashbook/trades',
   'stats',
+  'inventory',
   'settings',
   'utility',
   'utility/boss-profit-calculator',

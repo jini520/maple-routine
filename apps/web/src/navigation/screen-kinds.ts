@@ -21,6 +21,7 @@ export const SCREEN_KINDS: ReadonlyMap<string, ScreenKind> = new Map<string, Scr
   ['/cashbook', 'record'],
   ['/cashbook/trades', 'record'],
   ['/content', 'record'],
+  ['/inventory', 'record'],
   ['/profit', 'record'],
   ['/settings/app', 'record'],
   ['/stats', 'view'],
