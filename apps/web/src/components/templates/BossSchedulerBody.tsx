@@ -21,6 +21,7 @@ import {
   CharacterCardHead,
   CharacterUnavailableNotice,
   ScheduleCard,
+  ScheduleCards,
   TileGroup,
   TileGroups,
   type CharacterCardHeadView,
@@ -28,8 +29,6 @@ import {
 
 const FILTERS: readonly PartyFilter[] = ['all', 'solo', 'party']
 const FILTER_LABELS: Record<PartyFilter, string> = { all: '전체', solo: '솔로', party: '파티' }
-/** 판의 묶음 차례. core 목록은 앱처럼 월간이 앞이지만 웹 페이지는 주간을 앞에 둔다 */
-const SECTION_ORDER: readonly BossCycle[] = ['weekly', 'monthly']
 
 /** 보스 타일 하나 */
 export interface BossRowView {
@@ -176,8 +175,8 @@ function CardBody({ body, onEditBoss }: { readonly body: BossCardBodyView; reado
   switch (body.kind) {
     case 'list':
       return (
-        <TileGroups>
-          {[...body.sections].sort((a, b) => SECTION_ORDER.indexOf(a.cycle) - SECTION_ORDER.indexOf(b.cycle)).map((section) => (
+        <TileGroups stacked>
+          {body.sections.map((section) => (
             <TileGroup
               key={section.cycle}
               label={section.label}
@@ -256,9 +255,8 @@ function PhoneBody({
 }
 
 /**
- * 보스 스케줄러 본문. 앱의 `BossScreen` 과 같은 필터(`전체 · 솔로 · 파티`)와 같은 목록이고, 묶음만 `주간` 을 앞에 둔다. 앱은 레일에서 고른 캐릭터 하나를 보이지만, 웹은
- * 넓은 화면을 살려 모든 캐릭터를 가로 한 줄 판으로 한 번에 위에서 아래로 쌓는다. 좁은 폭은 앱 화면의 짜임이라 `rail` 의 레일에서 고른 하나를
- * 보인다.
+ * 보스 스케줄러 본문. 앱의 `BossScreen` 과 같은 필터(`전체 · 솔로 · 파티`)와 같은 목록이다. 앱은 레일에서 고른 캐릭터
+ * 하나를 보이지만, 웹은 넓은 화면을 살려 모든 캐릭터의 판을 한 번에 놓는다. 좁은 폭은 앱 화면의 짜임이라 `rail` 의 레일에서 고른 하나를 보인다.
  *
  * @example <BossSchedulerBody faq={faq} caption={caption} filter={filter} onSelectFilter={setFilter} state={state} rail={rail} onManage={open} onEditBoss={edit} />
  */
@@ -301,13 +299,13 @@ export function BossSchedulerBody({
       {state.kind === 'loading' ? <BossLoading /> : null}
       {state.kind === 'no-characters' ? <BossNoCharacters /> : null}
       {state.kind === 'cards' ? (
-        <div className="flex flex-col gap-4">
+        <ScheduleCards>
           {state.cards.map((card) => (
             <ScheduleCard key={card.key} head={<CharacterCardHead {...card.head} />} manageLabel="보스 관리" onManage={() => onManage(card.key)}>
               <CardBody body={card.body} onEditBoss={(rowKey) => onEditBoss(card.key, rowKey)} />
             </ScheduleCard>
           ))}
-        </div>
+        </ScheduleCards>
       ) : null}
     </div>
   )
