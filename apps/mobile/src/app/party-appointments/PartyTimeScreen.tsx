@@ -1,13 +1,13 @@
 /**
  * 파티 시간 정하기 화면. 매주 시간을 정하는 파티를 한 줄씩 늘어놓고, 누르면 그 주의 요일과 시각을 정하는 시트를 연다.
  *
- * 파티 스케줄에서 보던 주로 열리고, 지난 주의 시간은 고칠 수 없어 이번 주보다 앞으로는 가지 않는다. 등록한 파티가 모두 사라지면 이
- * 화면을 여는 버튼도 없으므로 파티 스케줄로 돌아간다.
+ * 파티 스케줄에서 보던 주로 열리고, 지난 주의 시간은 고칠 수 없어 이번 주보다 앞으로는 가지 않는다. 등록한 파티가
+ * 없으면 빈 상태를 보인다.
  *
  * today 위젯의 파티 줄은 파티를 들고 이 화면을 연다(`partyId`). 그때는 그 파티의 시트를 바로 띄우고, 닫으면 이 화면에 남는다.
  */
 import { useRoute, type RouteProp } from '@react-navigation/native'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { View } from 'react-native'
 
 import { useBossSchedule } from '@maple-routine/core/features/boss-scheduler/use-boss-schedule'
@@ -17,9 +17,10 @@ import { formatBossProfitPeriodLabel } from '@maple-routine/core/lib/boss/boss-p
 import { resetWeekStartOf, shiftDateKey } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 
-import { Text } from '../../components/atoms'
+import { Text, UsersIcon } from '../../components/atoms'
 import { BackButton } from '../../components/molecules/BackButton/BackButton'
 import { ColumnGrid } from '../../components/molecules/ColumnGrid/ColumnGrid'
+import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { PeriodStepper } from '../../components/molecules/PeriodStepper/PeriodStepper'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
@@ -37,7 +38,7 @@ const NOW_TICK_MS = 60_000
 export function PartyTimeScreen(): React.JSX.Element {
   const navigation = useScreenNavigation()
   const { params } = useRoute<RouteProp<RootStackParamList, 'PartyTime'>>()
-  const { parties } = useParties()
+  const { parties, loaded } = useParties()
   const { stored } = usePartyAppointments()
   const { characters } = useBossSchedule()
   const [now, setNow] = useState(() => new Date())
@@ -72,20 +73,10 @@ export function PartyTimeScreen(): React.JSX.Element {
     setSheet({ ...pendingRow, weekStart })
   }
 
-  // 읽기 전의 빈 목록에 돌아가지 않도록 파티를 한 번 본 뒤에만 돌아간다.
-  const hadParties = useRef(false)
-  useEffect(() => {
-    if (parties.length > 0) hadParties.current = true
-    else if (hadParties.current) {
-      hadParties.current = false
-      navigation.goBack()
-    }
-  }, [navigation, parties.length])
-
   return (
     <>
       <PartyTimeView
-        rows={rows}
+        rows={loaded ? rows : null}
         nameOf={nameOf}
         weekStart={weekStart}
         now={now}
@@ -102,7 +93,8 @@ export function PartyTimeScreen(): React.JSX.Element {
 
 /** 값을 받아 그리기만 하는 파티 시간 정하기 화면. 실제 화면과 튜토리얼의 데모 화면이 함께 쓴다 */
 export function PartyTimeView(props: {
-  rows: readonly PartyRow[]
+  /** 읽기 전이면 `null`. 빈 목록으로 그리면 파티가 있는 사람에게 빈 상태가 잠깐 보인다 */
+  rows: readonly PartyRow[] | null
   nameOf: (ocid: string) => string
   weekStart: string
   now: Date
@@ -136,20 +128,28 @@ export function PartyTimeView(props: {
           }}
           next={{ label: '다음 주', onPress: () => props.onMoveWeek(shiftDateKey(weekStart, 7)) }}
         />
-        <View className="gap-1.5">
-          <ColumnGrid testID="party-time-columns" columns={isTablet ? 2 : 1}>
-            {props.rows.map((row) => (
-              <TutorialAnchor key={row.party.id} name="party-time-row">
-                <PartyTimeRow
-                  party={row.party}
-                  characterNames={partyCharacterNames(row.party, nameOf)}
-                  occurrence={row.occurrence}
-                  onPress={() => props.onPressRow(row)}
-                />
-              </TutorialAnchor>
-            ))}
-          </ColumnGrid>
-        </View>
+        {props.rows?.length === 0 ? (
+          <EmptyState
+            icon={UsersIcon}
+            title="매주 시간을 정하는 파티가 없어요"
+            description="매주 반복에서 ‘매주 시간 정하기’를 켜 보세요"
+          />
+        ) : (
+          <View className="gap-1.5">
+            <ColumnGrid testID="party-time-columns" columns={isTablet ? 2 : 1}>
+              {(props.rows ?? []).map((row) => (
+                <TutorialAnchor key={row.party.id} name="party-time-row">
+                  <PartyTimeRow
+                    party={row.party}
+                    characterNames={partyCharacterNames(row.party, nameOf)}
+                    occurrence={row.occurrence}
+                    onPress={() => props.onPressRow(row)}
+                  />
+                </TutorialAnchor>
+              ))}
+            </ColumnGrid>
+          </View>
+        )}
       </View>
     </ScreenScroll>
   )

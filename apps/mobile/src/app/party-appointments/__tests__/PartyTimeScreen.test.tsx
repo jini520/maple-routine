@@ -13,9 +13,10 @@ import { PartyTimeFab } from '../PartyTimeFab'
 import { PartyTimeScreen } from '../PartyTimeScreen'
 
 let mockParties: Party[] = []
+let mockLoaded = true
 let mockAppointments: PartyAppointment[] = []
 jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
-  useParties: () => ({ parties: mockParties, storedParties: mockParties }),
+  useParties: () => ({ parties: mockParties, storedParties: mockParties, loaded: mockLoaded }),
   usePartyAppointments: () => ({ appointments: mockAppointments, stored: mockAppointments, hidden: () => false, loaded: true }),
 }))
 jest.mock('@maple-routine/core/features/boss-scheduler/use-boss-schedule', () => ({
@@ -41,6 +42,7 @@ const goBack = jest.fn()
 /** 2026-10-02(금) 13:20 KST. 그 리셋 주는 10-01 부터다 */
 const NOW = new Date('2026-10-02T04:20:00Z')
 const WEEK = '2026-10-01'
+const EMPTY_TITLE = '매주 시간을 정하는 파티가 없어요'
 const LIMBO = { bossKey: 'limbo', difficulty: 'hard', ocid: 'ocid-1' }
 const LUCID = { bossKey: 'lucid', difficulty: 'hard', ocid: 'ocid-2' }
 const A: Party = { id: 'a', bosses: [LIMBO], leadMinutes: null }
@@ -61,6 +63,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   mockParams = { weekStart: WEEK }
   mockParties = [A, B]
+  mockLoaded = true
   mockAppointments = [A_TIME]
   jest.mocked(useScreenNavigation).mockReturnValue({ navigate, goBack } as unknown as ReturnType<typeof useScreenNavigation>)
 })
@@ -71,11 +74,13 @@ afterEach(() => {
 describe('파티 시간 정하기 버튼', () => {
   const 숨김포함 = { includeHiddenElements: true }
 
-  it('등록한 파티가 없으면 서지 않는다', async () => {
+  // 파티를 등록하기 전에도 매주 시간을 따로 정할 수 있다는 것을 알게 한다.
+  it('등록한 파티가 없어도 배지 없이 선다', async () => {
     mockParties = []
     const view = await renderOverlay(<PartyTimeFab weekStart={WEEK} />)
 
-    expect(view.queryByLabelText(/파티 시간 정하기/)).toBeNull()
+    expect(view.getByLabelText('파티 시간 정하기')).toBeTruthy()
+    expect(view.queryByTestId('party-time-fab-badge', 숨김포함)).toBeNull()
   })
 
   it('보고 있는 주의 시간 미정 수를 배지로 달고, 0 이면 배지를 숨긴다', async () => {
@@ -167,17 +172,28 @@ describe('파티 시간 정하기 화면', () => {
     expect(goBack).not.toHaveBeenCalled()
   })
 
-  // 화면을 여는 버튼도 파티가 있을 때만 선다.
-  it('마지막 파티가 사라지면 파티 스케줄로 돌아간다', async () => {
+  it('마지막 파티가 사라져도 화면에 남아 빈 상태를 보인다', async () => {
     const view = await renderOverlay(<PartyTimeScreen />)
-    expect(goBack).not.toHaveBeenCalled()
+    expect(view.queryByText(EMPTY_TITLE)).toBeNull()
 
     mockParties = []
     await act(async () => {
       fireEvent.press(view.getByLabelText('다음 주'))
     })
 
-    expect(goBack).toHaveBeenCalledTimes(1)
+    expect(view.getByText(EMPTY_TITLE)).toBeTruthy()
+    expect(view.getByText('매주 반복에서 ‘매주 시간 정하기’를 켜 보세요')).toBeTruthy()
+    expect(goBack).not.toHaveBeenCalled()
+  })
+
+  // 파티가 있는 사람에게 없다는 문구가 스치지 않게 한다.
+  it('파티를 다 읽기 전에는 빈 상태를 그리지 않는다', async () => {
+    mockParties = []
+    mockLoaded = false
+    const view = await renderOverlay(<PartyTimeScreen />)
+
+    expect(view.getByText('파티 시간 정하기')).toBeTruthy()
+    expect(view.queryByText(EMPTY_TITLE)).toBeNull()
   })
 })
 

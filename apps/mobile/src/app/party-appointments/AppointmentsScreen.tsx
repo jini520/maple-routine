@@ -28,7 +28,7 @@ import { agendaDays, thisWeekJumpOf } from '@maple-routine/core/features/party-a
 import { findNotifiedOccurrence, usePartyAppointmentOpenStore } from '@maple-routine/core/features/party-appointments/open-request'
 import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
 import { partyWeekStartOf } from '@maple-routine/core/features/party-appointments/parties'
-import { loadPartyAppointments, useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
+import { loadPartyAppointments, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
 import { occurrenceKeyOf, weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
 import { accentOccurrences } from '@maple-routine/core/features/party-appointments/upcoming'
 import { usePartyScheduleViewStore, type PartyScheduleView } from '@maple-routine/core/features/party-appointments/view-preference'
@@ -60,7 +60,6 @@ const SCROLL_TOP_GAP = 12
 
 export function AppointmentsScreen(): React.JSX.Element {
   const { appointments, loaded } = usePartyAppointments()
-  const { parties } = useParties()
   const { characters } = useBossSchedule()
   /** 열린 시트. `add` 는 추가, 회차면 그 상세 */
   // 추가는 ＋ 에서 고른 항목(`once` · `weekly`), 상세는 누른 회차다.
@@ -150,7 +149,7 @@ export function AppointmentsScreen(): React.JSX.Element {
         view={viewLoaded ? view : null}
         nowMs={nowMs}
         weekStart={weekStart}
-        partyFab={parties.length > 0 && <PartyTimeFab weekStart={partyWeekStartOf(weekStart, todayKey)} />}
+        partyFab={<PartyTimeFab weekStart={partyWeekStartOf(weekStart, todayKey)} />}
         onSelectView={(next) => usePartyScheduleViewStore.getState().setView(next)}
         onMoveWeek={moveWeek}
         onPressOccurrence={(occurrence) => setSheet({ occurrence, weekStart })}
@@ -176,8 +175,8 @@ export interface AppointmentsViewProps {
   view: PartyScheduleView | null
   nowMs: number
   weekStart: string
-  /** ＋ 위에 뜨는 파티 시간 정하기 버튼. 등록한 파티가 있을 때만 준다 */
-  partyFab?: ReactNode
+  /** ＋ 위에 뜨는 파티 시간 정하기 버튼 */
+  partyFab: ReactNode
   /** ＋ 를 펼친 채로 시작한다 */
   dialOpen?: boolean
   onSelectView: (view: PartyScheduleView) => void
@@ -266,7 +265,7 @@ export function AppointmentsView(props: AppointmentsViewProps): React.JSX.Elemen
         {/* 바닥 여백은 떠 있는 ＋ 와 그 위 파티 버튼의 몫이다. 하단바의 몫은 `ScreenScroll` 이 남긴다. */}
         <View
           className="gap-1"
-          style={{ paddingBottom: FAB_SPACE_PX + (props.partyFab ? FAB_STACK_PX : 0) }}
+          style={{ paddingBottom: FAB_SPACE_PX + FAB_STACK_PX }}
           onLayout={(event) => (listY.current.content = event.nativeEvent.layout.y)}
         >
           {/* 미래 주로도 갈 수 있어서 이번 주로 돌아오는 겹화살표가 양쪽에 있다. 쓸 수 없는 쪽은 흐리게 막힌다. */}

@@ -74,6 +74,7 @@ function body(view: 'list' | 'board' | null, appointments: readonly PartyAppoint
       characters={CHARACTERS}
       onPressOccurrence={noop}
       onCreate={noop}
+      partyTime={null}
     />,
   )
 }
