@@ -6,8 +6,7 @@
 import { View } from 'react-native'
 
 import { CharacterAvatar } from '../../molecules/CharacterAvatar/CharacterAvatar'
-import { CharacterName } from '../../molecules/CharacterName/CharacterName'
-import { useNameLines } from '../../molecules/CharacterName/use-name-lines'
+import { CharacterName, useNameLines } from '../../molecules/CharacterName'
 import { CHARACTER_LABEL_WIDTH, FACE_SIZE, NAME_TEXT } from './label-metrics'
 
 export function CharacterGroupLabel(props: { name: string; imageUrl: string | null }): React.JSX.Element {
