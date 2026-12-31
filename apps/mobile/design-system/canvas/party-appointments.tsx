@@ -309,8 +309,8 @@ const PARTS_ITEMS: readonly PartItem[] = [
       <AppointmentWeekdayTile weekday={0} weekStart={THIS_WEEK} todayKey="2026-11-28" endsNextDay={false} onChange={noop} />
     </div>
   )),
-  sheetPart('AppointmentBossList · 수정', 228, () => <AppointmentBossList bosses={SATURDAY_BOSSES} names={NAMES} faces={FACES} onChange={noop} onAdd={noop} />),
-  sheetPart('AppointmentBossList · 상세', 174, () => <AppointmentBossList readOnly bosses={SATURDAY_BOSSES} names={NAMES} faces={FACES} onChange={noop} onAdd={noop} />),
+  sheetPart('AppointmentBossList · 수정', 198, () => <AppointmentBossList bosses={SATURDAY_BOSSES} names={NAMES} faces={FACES} onChange={noop} onAdd={noop} />),
+  sheetPart('AppointmentBossList · 상세', 142, () => <AppointmentBossList readOnly bosses={SATURDAY_BOSSES} names={NAMES} faces={FACES} onChange={noop} onAdd={noop} />),
   sheetPart('AppointmentAlarmField · 켬', 93, () => <AppointmentAlarmField alarmOn leadMinutes={10} onToggle={noop} onChangeLead={noop} />),
   sheetPart('AppointmentAlarmField · 끔', 93, () => <AppointmentAlarmField alarmOn={false} leadMinutes={10} onToggle={noop} onChangeLead={noop} />),
   sheetPart('AppointmentSummaryTiles', 89, () => <AppointmentSummaryTiles leadMinutes={30} repeats weekday="토" />),

@@ -76,7 +76,7 @@ describe('BossPickerBody', () => {
     const 배율 = (key: string): unknown => flattenStyle(view.getByTestId(`boss-picker-portrait-${key}`).props.style).transform
 
     await fireEvent(view.getByTestId('boss-picker-tiles-scheduler'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 284, height: 80 } } })
-    expect(배율('guardian_angel_slime')).toEqual([{ scale: 284 / 5 / 59 }])
+    expect(배율('guardian_angel_slime')).toEqual([{ scale: (284 / 5 - 2) / 59 }])
     expect(배율('kaling')).toBeUndefined()
 
     await fireEvent(view.getByTestId('boss-picker-tiles-scheduler'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 314, height: 80 } } })
