@@ -47,11 +47,11 @@ core 소스(`packages/core/`)
 | `app/party-appointments/OccurrenceCard.tsx` · `OccurrenceExtras.tsx` | 두 보기와 today 위젯이 함께 쓰는 회차 카드 · 시각 줄 · 알림 · 반복 · 메모 줄 |
 | `app/party-appointments/OccurrenceCharacterCells.tsx` · `occurrence-characters.ts` · `character-cell-metrics.ts` | 캐릭터 칸(얼굴 · 월드 · 이름 머리와 보스 고리) · 한 줄에 둘 놓기 |
 | `components/molecules/CharacterName/` · `components/organisms/CharacterGroupLabel/` | 잰 폭으로 이름을 두 줄로 나누기 · 보스 목록 카드와 선택 줄 카드의 왼쪽 얼굴 · 이름 |
-| `components/organisms/BossRingPortrait/` | 보스 고리(난이도 고리 · 배지를 두른 초상). 보스 추가 단계의 선택 줄, 통계의 보스별 수입, today 의 남은 보스, 가계부의 결정석 줄도 쓴다 |
+| `components/organisms/BossRingPortrait/` | 보스 고리(난이도 고리 · 배지를 두른 초상). 시트의 보스 목록, 보스 추가 단계의 선택 줄, 통계의 보스별 수입, today 의 남은 보스, 가계부의 결정석 줄도 쓴다 |
 | `app/party-appointments/AppointmentMemoField.tsx` | 시트의 메모 칸(`components/molecules/MemoField/`, 누르면 여러 줄 입력 카드) · 상세의 메모 타일 |
 | `app/party-appointments/AppointmentSheet.tsx` | 추가 · 상세 · 수정 · 시간 정하기 시트와 보스 추가 단계 |
 | `app/party-appointments/AppointmentTimeBand.tsx` · `AppointmentWeekdayTile.tsx` · `time-band-layout.ts` | 날짜 · 요일 · 시작 · 종료 타일 · 태블릿에서 시작 · 종료 타일이 쓰는 폭 |
-| `app/party-appointments/AppointmentBossList.tsx` · `AppointmentAlarmField.tsx` · `AppointmentSummaryTiles.tsx` | 보스 목록 · 알림 칸 · 상세의 알림 · 반복 타일 |
+| `app/party-appointments/AppointmentBossList.tsx` · `boss-card-metrics.ts` · `AppointmentAlarmField.tsx` · `AppointmentSummaryTiles.tsx` | 보스 목록 · 그 캐릭터 카드의 치수와 한 줄에 둘 놓기 · 알림 칸 · 상세의 알림 · 반복 타일 |
 | `components/organisms/BossPicker/` | 보스 추가 단계의 본문 · 선택 줄 · 난이도 팝오버. 주간 보스 수입 계산기와 함께 쓴다 |
 | `app/party-appointments/useBossPicker.ts` · `PickerCharacterSelect.tsx` | 보스 추가 단계의 상태 · 캐릭터 드롭다운. 캐릭터와 타일 묶음은 core `useBossPickerSource` 가 낸다 |
 | `navigation/bar-groups.ts` · `navigation/LayerStack.tsx` | 스케줄러의 첫째 하위 탭 `Appointments` |

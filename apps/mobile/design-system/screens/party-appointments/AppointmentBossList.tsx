@@ -50,7 +50,7 @@ export function AppointmentBossList(props: AppointmentBossListProps): React.JSX.
             >
               <View
                 testID="appointment-boss-card"
-                className="flex-1 flex-row items-center rounded-[16px] bg-surface"
+                className="grow flex-row items-center rounded-[16px] bg-surface"
                 style={{ gap: LABEL_GAP, ...CARD_PADDING }}
               >
                 <CharacterGroupLabel name={characterName} imageUrl={props.faces.get(group.ocid) ?? null} />
