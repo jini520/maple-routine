@@ -2,7 +2,7 @@
  * @jest-environment jsdom
  */
 // 좁음 · 중간 폭의 웹 컨텐츠 스케줄러. 좁은 폭에서 판 대신 앱 화면의 짜임(제목 줄 아래 줄 · 초상화 레일 · 고른 캐릭터의 두 열 타일)이 서는지,
-// `관리` 가 창 대신 연 관리 페이지와 그 뒤로 가기 · 확인 창, 중간 폭 판 머리의 자리, 지하 수로 · 무릉도장이 끝난 모양을 본다. 넓은 폭은
+// `관리` 가 창 대신 연 관리 페이지와 그 뒤로 가기 · 확인 창, 중간 폭 판 머리의 자리와 타일 폭, 지하 수로 · 무릉도장이 끝난 모양을 본다. 넓은 폭은
 // `content-scheduler.test.tsx` 가 본다.
 import { characterContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
 import { useContentSchedulerStore } from '@maple-routine/core/features/content-scheduler/store'
@@ -219,20 +219,38 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
     expect(slots().map((slot) => slot.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
   })
 
-  it('중간 폭의 판 머리는 판 폭 752(창 폭 800)부터 왼쪽이고, 그보다 좁으면 판 위 한 줄이다', () => {
+  it('중간 폭의 판 머리는 판 폭 752(창 폭 800)부터 왼쪽이고, 그보다 좁으면 판 위 한 줄이다. 넓은 폭은 판이 하나뿐이라 넓어도 위다', () => {
     const cards: ContentCardView[] = [
       { key: 'a', head: { kind: 'character', name: '아델', level: 298, imageUrl: null, worldKey: null, unavailable: false }, body: { kind: 'pending' } },
     ]
     const page = () => <ContentSchedulerBody faq={null} caption="" tab="daily" onSelectTab={() => {}} state={{ kind: 'cards', cards }} onManage={() => {}} />
-    const boardAt = (width: number) => {
+    const boardAt = (frame: FrameKind, width: number) => {
       jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width } as DOMRect)
       act(() => root.render(null))
-      show('mid', page())
+      show(frame, page())
       return (container.querySelector('article')?.getAttribute('class') ?? '').split(' ')
     }
 
-    expect(boardAt(752)).not.toContain('flex-col')
-    expect(boardAt(751)).toContain('flex-col')
+    expect(boardAt('mid', 752)).not.toContain('flex-col')
+    expect(boardAt('mid', 751)).toContain('flex-col')
+    expect(boardAt('wide', 1200)).toContain('flex-col')
+  })
+
+  it('중간 폭의 타일은 136 이고, 한 줄에 다 들지 않으면 고르게 나눈다', () => {
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 772 } as DOMRect)
+    const list = characterContentList(
+      character('a', '아델', 298, ['cernium', 'arcs', 'odium', 'dowonkyung', 'arteria'].map((region) => quest(`daily_quest_${region}`, 0))),
+      'daily',
+      { manualItems: [], mode: 'auto', weeklyPeriodKey: '2026-12-17' },
+    )
+    const cards: ContentCardView[] = [
+      { key: 'a', head: { kind: 'character', name: '아델', level: 298, imageUrl: null, worldKey: null, unavailable: false }, body: { kind: 'list', list } },
+    ]
+    show('mid', <ContentSchedulerBody faq={null} caption="" tab="daily" onSelectTab={() => {}} state={{ kind: 'cards', cards }} />)
+
+    const grid = container.querySelector<HTMLElement>('article section > .grid')
+    expect(grid?.children).toHaveLength(5)
+    expect(grid?.style.gridTemplateColumns).toBe('repeat(3, 136px)')
   })
 
   // 점수와 층수는 상한이 없어 다 했다는 뜻의 흐림과 `CLEAR` 가 맞지 않는다. 그 주에 참여했으면 완료로 센다.

@@ -1,4 +1,4 @@
-import { bossPortraitArt } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitTileArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import { bossNameOf, bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import { gameRules } from '@maple-routine/core/lib/game-rules'
 import type { BossDifficulty } from '@maple-routine/core/types'
@@ -12,6 +12,7 @@ import {
   CharacterUnavailableNotice,
   GroupHeader,
   ScheduleCard,
+  ScheduleCards,
   TileGroup,
   TileGroups,
 } from '../../../src/components/organisms/ScheduleCard'
@@ -48,7 +49,7 @@ function bossTile(boss: { bossKey: string; difficulty: BossDifficulty }) {
   return (
     <ScheduleTile
       key={boss.bossKey}
-      art={bossPortraitArt(bossPortraitAssetIdOf(boss.bossKey))}
+      art={bossPortraitTileArt(bossPortraitAssetIdOf(boss.bossKey))}
       complete={false}
       meta={null}
       action={{ label: name, onPress: noop }}
@@ -60,7 +61,7 @@ function bossTile(boss: { bossKey: string; difficulty: BossDifficulty }) {
 
 function bossGroups() {
   return (
-    <TileGroups>
+    <TileGroups stacked>
       <TileGroup label="월간" count={null} tiles={[bossTile(MONTHLY_BOSS)]} />
       <TileGroup label="주간" count={WEEKLY_COUNT} tiles={WEEKLY_BOSSES.map(bossTile)} />
     </TileGroups>
@@ -105,23 +106,36 @@ export const cards = {
     ),
   },
   TileGroups: {
-    height: 220,
+    height: 240,
     render: () => <div className="w-[640px]">{bossGroups()}</div>,
   },
   TileGroup: {
     height: 220,
     render: () => <TileGroup label="주간" count={WEEKLY_COUNT} tiles={WEEKLY_BOSSES.map(bossTile)} />,
   },
-  ScheduleCard: {
-    height: 400,
+  ScheduleCards: {
+    height: 330,
     width: 1232,
     render: () => (
-      <div className="flex w-[1200px] flex-col gap-4">
+      <div className="w-[1200px]">
+        <ScheduleCards>
+          <ScheduleCard head={head(ADELE)} manageLabel="보스 관리" onManage={noop}>
+            {bossGroups()}
+          </ScheduleCard>
+          <ScheduleCard head={head(KANG_EUNHO)} manageLabel="보스 관리" onManage={noop}>
+            <CardNotice icon={ListChecks} title="추적할 보스가 없습니다" description="보스 관리에서 이번에 잡을 보스를 골라주세요" />
+          </ScheduleCard>
+        </ScheduleCards>
+      </div>
+    ),
+  },
+  ScheduleCard: {
+    height: 330,
+    width: 624,
+    render: () => (
+      <div className="w-[592px]">
         <ScheduleCard head={head(ADELE)} manageLabel="보스 관리" onManage={noop}>
           {bossGroups()}
-        </ScheduleCard>
-        <ScheduleCard head={head(KANG_EUNHO)} manageLabel="보스 관리" onManage={noop}>
-          <CardNotice icon={ListChecks} title="추적할 보스가 없습니다" description="보스 관리에서 이번에 잡을 보스를 골라주세요" />
         </ScheduleCard>
       </div>
     ),

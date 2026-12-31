@@ -13,7 +13,7 @@ import { Segment } from '../molecules/Segment'
 import { CharacterRail, type CharacterRailEntry } from '../organisms/CharacterRail'
 import { ContentGroups, MapleIdCardHead, type ContentCardHeadView } from '../organisms/ContentScheduleCard'
 import { PageTitleRow } from '../organisms/PageTitleRow'
-import { CardNotice, CharacterCardHead, CharacterUnavailableNotice, ScheduleCard } from '../organisms/ScheduleCard'
+import { CardNotice, CharacterCardHead, CharacterUnavailableNotice, ScheduleCard, ScheduleCards } from '../organisms/ScheduleCard'
 
 const TABS: readonly ContentTab[] = ['daily', 'weekly', 'shared']
 const TAB_LABELS: Record<ContentTab, string> = { daily: '일일', weekly: '주간', shared: '공유' }
@@ -155,8 +155,8 @@ function PhoneBody({
 
 /**
  * 컨텐츠 스케줄러 본문. 앱의 `ContentScreen` 과 같은 탭(일일 · 주간 · 공유)과 같은 목록이다. 앱은 레일에서 고른 하나를 보이지만, 웹은
- * 넓은 화면을 살려 모든 캐릭터(공유는 모든 메이플 ID)를 가로 한 줄 판으로 한 번에 위에서 아래로 쌓는다. 좁은 폭은 앱 화면의 짜임이라
- * `rail` 의 레일에서 고른 하나를 보인다.
+ * 넓은 화면을 살려 모든 캐릭터(공유는 모든 메이플 ID)의 판을 한 번에 놓는다. 좁은 폭은 앱 화면의 짜임이라 `rail` 의 레일에서 고른 하나를
+ * 보인다.
  *
  * @example <ContentSchedulerBody faq={faq} caption={formatFetchedAt(fetchedAt)} tab={tab} onSelectTab={setTab} state={state} rail={rail} onManage={open} />
  */
@@ -194,7 +194,7 @@ export function ContentSchedulerBody({
       {state.kind === 'loading' ? <Loading /> : null}
       {state.kind === 'no-characters' ? <NoCharacters /> : null}
       {state.kind === 'cards' ? (
-        <div className="flex flex-col gap-4">
+        <ScheduleCards>
           {state.cards.map((card) => (
             <ScheduleCard
               key={card.key}
@@ -205,7 +205,7 @@ export function ContentSchedulerBody({
               <CardBody body={card.body} />
             </ScheduleCard>
           ))}
-        </div>
+        </ScheduleCards>
       ) : null}
     </div>
   )

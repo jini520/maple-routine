@@ -1,7 +1,7 @@
-// 웹 컨텐츠 스케줄러. 앱과 같은 목록 계산(core `content-lists` · `content-status` · `content-completion`)을 캐릭터마다 가로 한 줄 판에
-// 펼칠 때 웹에서 새로 정한 것을 본다. 묶음 타일의 줄 수와 열 수, 타일의 완료 `CLEAR` · 흐림과 오른쪽 위 큰 숫자, 지역 / 내용 이름, 판의
-// 안내, 수동 추적에서만 서는 `컨텐츠 관리`, 관리 창의 추적 수 · 길드 잠금 · 저장, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로 그리는
-// 것이다.
+// 웹 컨텐츠 스케줄러. 앱과 같은 목록 계산(core `content-lists` · `content-status` · `content-completion`)을 캐릭터마다의 판에
+// 펼칠 때 웹에서 새로 정한 것을 본다. 판 목록의 열 수, 판의 머리 자리와 묶음 타일의 열 수 · 폭, 타일의 완료 `CLEAR` · 흐림과 오른쪽 위
+// 큰 숫자, 지역 / 내용 이름, 판의 안내, 수동 추적에서만 서는 `컨텐츠 관리`, 관리 창의 추적 수 · 길드 잠금 · 저장, 관리 창이 스토어 · 쿼리
+// 없이 배선이 넘긴 값으로 그리는 것이다.
 import type { ContentGroup, ScheduledContent } from '@maple-routine/core/features/content-scheduler/content-groups'
 import type { ContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
 import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/views'
@@ -74,45 +74,45 @@ const cornerShades = (markup: string) => markup.match(/style="background:radial-
 describe('묶음', () => {
   it.each([
     [1, 1],
-    [2, 2],
-    [7, 7],
-    [8, 4],
-    [9, 5],
-    [14, 7],
-  ])('타일 %i 개는 %i 열이다. 7개까지는 한 줄이고, 8개부터는 두 줄에 홀수면 첫 줄이 하나 길다', (count, columns) => {
+    [3, 3],
+    [4, 4],
+    [6, 4],
+    [14, 4],
+  ])('넓은 폭에서 타일 %i 개는 %i 열이다. 넷까지는 한 줄이고, 넘치면 왼쪽부터 넷씩 채운다', (count, columns) => {
     const markup = tiles(Array.from({ length: count }, (_, index) => daily({ apiName: `항목 ${index}`, kind: 'quest', questState: 0 })))
-    expect(markup).toContain(`grid-template-columns:repeat(${columns}, 136px)`)
+    expect(markup).toContain(`grid-template-columns:repeat(${columns}, 134px)`)
   })
 })
 
-// 판 폭은 창 폭에서 본문 양옆 24 를 뺀 값이다. 묶음 자리는 판 안쪽 여백 16 둘과, 머리가 왼쪽이면 머리 136 과 사이 16 을 뺀 폭이다.
-describe('한 줄 타일 수', () => {
+// 본문은 창 폭에서 양옆 24 를 뺀 값(1200 까지)이고, 넓은 폭의 판은 둘이 사이 16 을 두고 나눠 갖는다. 묶음 자리는 판 안쪽 여백 16 둘과,
+// 머리가 왼쪽이면 머리 136 과 사이 16 을 뺀 폭이다.
+describe('판의 짜임', () => {
   it.each([
-    ['넓은 폭 1248', 1200, 'side', 7],
-    ['넓은 폭 1100', 1052, 'side', 6],
-    ['중간 820', 772, 'side', 4],
-    ['중간 800', 752, 'side', 4],
-    ['중간 799', 751, 'top', 5],
-    ['중간 600', 552, 'top', 3],
-  ] as const)('%s: 판 폭 %i 이면 머리가 %s 이고 한 줄에 타일 %i 개가 든다', (_, width, head, tilesPerRow) => {
-    expect(boardLayoutOf(width)).toEqual({ head, tilesPerRow })
+    ['넓은 폭 1440 의 두 판', 'wide', 592, 'top', 4, 134],
+    ['소수점으로 잰 넓은 폭 1440 의 두 판', 'wide', 591.98, 'top', 4, 134],
+    ['넓은 폭 1246 의 두 판', 'wide', 591, 'top', 3, 181],
+    ['넓은 폭 1024 의 두 판', 'wide', 480, 'top', 3, 144],
+    ['넓은 폭 1440 의 판 하나', 'wide', 1200, 'top', 8, 139],
+    ['중간 820', 'mid', 772, 'side', 4, 136],
+    ['중간 800', 'mid', 752, 'side', 4, 136],
+    ['중간 799', 'mid', 751, 'top', 5, 136],
+    ['중간 600', 'mid', 552, 'top', 3, 136],
+  ] as const)('%s(%s, 판 폭 %d): 머리가 %s 이고 한 줄에 타일 %i 개가 폭 %i 로 든다', (_, frame, width, head, tilesPerRow, tileWidth) => {
+    expect(boardLayoutOf(width, frame)).toEqual({ head, tilesPerRow, tileWidth })
   })
 
-  it('판 폭을 재기 전에는 넓은 폭 본문 1200 의 짜임이다', () => {
-    expect(boardLayoutOf(null)).toEqual(boardLayoutOf(1200))
+  it('판 폭을 재기 전에는 넓은 폭 본문 1200 의 두 열 판의 짜임이다', () => {
+    expect(boardLayoutOf(null, 'wide')).toEqual(boardLayoutOf(592, 'wide'))
   })
 
   it.each([
-    [7, 7, 7],
-    [8, 7, 4],
-    [15, 7, 5],
     [4, 4, 4],
     [5, 4, 3],
     [9, 4, 3],
     [3, 3, 3],
     [4, 3, 2],
-  ])('타일 %i 개를 한 줄에 %i 개 드는 자리에 놓으면 %i 열이다. 넘치면 줄을 늘리고 앞 줄이 길다', (count, tilesPerRow, columns) => {
-    expect(columnsOf(count, tilesPerRow)).toBe(columns)
+  ])('중간 폭: 타일 %i 개를 한 줄에 %i 개 드는 자리에 놓으면 %i 열이다. 넘치면 고르게 나누고 앞 줄이 길다', (count, tilesPerRow, columns) => {
+    expect(columnsOf(count, tilesPerRow, 'mid')).toBe(columns)
   })
 })
 
@@ -200,6 +200,11 @@ describe('본문', () => {
     expect(markup).toContain('12:34:56 기준')
     expect(markup).toContain('role="radiogroup"')
     expect(markup).toContain('공유')
+  })
+
+  it('넓은 폭은 판이 둘 이상이면 한 줄에 둘씩, 하나면 본문 폭이다. 중간 폭은 하나씩 쌓는다', () => {
+    expect(body({ kind: 'cards', cards: [ADELE, { ...ADELE, key: 'b' }] })).toContain('class="grid gap-4 grid-cols-2 mid:grid-cols-1')
+    expect(body({ kind: 'cards', cards: [ADELE] })).not.toContain('gap-4 grid-cols-2')
   })
 
   it('추적 캐릭터가 없으면 탭 없이 캐릭터를 고르러 가는 안내다', () => {
