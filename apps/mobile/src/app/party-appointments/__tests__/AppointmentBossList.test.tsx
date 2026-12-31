@@ -2,7 +2,7 @@
 import { within } from '@testing-library/react-native'
 import { Dimensions } from 'react-native'
 
-import { renderAtom } from '../../../components/__tests__/render-atom'
+import { flattenStyle, renderAtom, 기본테마 } from '../../../components/__tests__/render-atom'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 import { AppointmentBossList, type AppointmentBossListProps } from '../AppointmentBossList'
 
@@ -45,13 +45,30 @@ describe('AppointmentBossList', () => {
     mock묶음프롭 = []
   })
 
-  it('캐릭터마다 머리 줄(이름 · 보스 수)이 서고 처음 고른 순서다', async () => {
+  it('캐릭터마다 카드 하나에 이름 하나와 보스 줄이 처음 고른 순서로 선다', async () => {
     const view = await renderAtom(<AppointmentBossList {...props()} />)
 
-    const order = view.getAllByText(/^(낟낟|낟넘|림보|유피테르|카링)$/).map((node) => node.props.children)
-    expect(order).toEqual(['낟낟', '림보', '카링', '낟넘', '유피테르'])
-    expect(view.getByText('보스 2')).toBeTruthy()
-    expect(view.getByText('보스 1')).toBeTruthy()
+    const cards = view.getAllByTestId('appointment-boss-card')
+    const textsOf = (card: (typeof cards)[number]): unknown[] =>
+      within(card).getAllByText(/^(낟낟|낟넘|림보|유피테르|카링)$/).map((node) => node.props.children)
+    expect(cards.map(textsOf)).toEqual([['낟낟', '림보', '카링'], ['낟넘', '유피테르']])
+    expect(flattenStyle(cards[0]!.props.style).backgroundColor).toBe(기본테마.surface)
+  })
+
+  // 카드 안의 줄이 곧 그 캐릭터의 보스 수다.
+  it('보스 수는 맨 위에 전부만 적고 캐릭터마다는 적지 않는다', async () => {
+    const view = await renderAtom(<AppointmentBossList {...props()} />)
+
+    expect(view.getAllByText(/^보스/).map((node) => [node.props.children].flat().join(''))).toEqual(['보스 3', '보스 추가'])
+  })
+
+  // 끄는 줄이 비치면 아래로 지나가는 줄의 글자와 겹쳐 보인다.
+  it('끌 수 있는 줄은 카드와 같은 색을 깐다', async () => {
+    const view = await renderAtom(<AppointmentBossList {...props()} />)
+
+    const rows = view.getAllByTestId('appointment-boss-row')
+    expect(rows).toHaveLength(3)
+    for (const row of rows) expect(flattenStyle(row.props.style).backgroundColor).toBe(기본테마.surface)
   })
 
   it('끌어서 바꾸는 차례는 그 캐릭터 묶음 안에서만이다', async () => {
@@ -64,11 +81,14 @@ describe('AppointmentBossList', () => {
     expect(onChange.mock.calls[0][0].map((boss: PartyAppointmentBoss) => boss.bossKey)).toEqual(['kaling', 'limbo', 'jupiter'])
   })
 
-  it('상세(읽기 모드)도 캐릭터별로 묶는다', async () => {
+  it('상세(읽기 모드)도 같은 카드이고 손잡이와 빼기가 없다', async () => {
     const view = await renderAtom(<AppointmentBossList {...props({ readOnly: true })} />)
 
     const order = view.getAllByText(/^(낟낟|낟넘|림보|유피테르|카링)$/).map((node) => node.props.children)
     expect(order).toEqual(['낟낟', '림보', '카링', '낟넘', '유피테르'])
+    expect(view.getAllByTestId('appointment-boss-card')).toHaveLength(2)
+    expect(view.queryByTestId('drag-handle')).toBeNull()
+    expect(view.queryByLabelText(/빼기$/)).toBeNull()
   })
 })
 

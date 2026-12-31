@@ -18,6 +18,3 @@ export const DONE_BOSS_PX = 36
 export const DONE_BOSS_PORTRAIT_PX = 32
 /** 끝낸 보스 고리의 두께. 그 가운데 반을 난이도 배지의 칠로 덮는다 */
 export const DONE_BOSS_RING_PX = 3
-
-/** 끝낸 그림을 덮는 색. 흰 체크가 밝은 그림 위에서도 보이는 어둡기다 */
-export const DONE_SHADE = 'rgba(0,0,0,0.42)'

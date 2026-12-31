@@ -143,7 +143,8 @@ import { useSettlementBanner } from '@maple-routine/core/features/settlement/que
 import { clearCountUpMemory } from '../../../hooks/useCountUp'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { setHapticsPort } from '@maple-routine/core/native/ports'
-import { BOSS_SLOT_GAP_PX, BOSS_SLOT_PX, CashbookScreen } from '../CashbookScreen'
+import { bossRingBox } from '../../../components/organisms/BossRingPortrait/boss-ring-box'
+import { CashbookScreen } from '../CashbookScreen'
 
 const records = jest.requireMock('@maple-routine/core/features/cashbook/records') as Record<string, jest.Mock>
 
@@ -1912,55 +1913,53 @@ describe('자동으로 흘러든 줄', () => {
     expect(view.getByTestId('cashbook-boss-tile-damien|normal')).toBeTruthy()
   })
 
-  // 한 줄에 여섯 · 이름 없음.
-  //
-  // 폭으로 재지 않는다. 고정 px 면 기기마다 다섯도 일곱도 되고, 퍼센트(`w-1/6` = `16.67%`)면
-  // 여섯이 100.02% 라 하나가 다음 줄로 밀린다. 그래서 여섯이 레이아웃의 결과가 아니라
-  // 구조여야 하고, 그 구조를 여기서 본다.
-  it('여덟 마리는 여섯 + 둘로 끊긴다', async () => {
-    그날줄을(고른날, [{ ...결정석줄, count: 8, bosses: 보스여덟 }])
-    const view = await 그리기()
-    await 이름으로누르기(view, /^루디 · 보스 결정석 .*펼치기$/)
-
-    const 줄들 = view.getAllByTestId(/^cashbook-boss-row-/)
-    expect(줄들).toHaveLength(2)
-    expect(within(줄들[0]).getAllByTestId(/^cashbook-boss-tile-/)).toHaveLength(6)
-    expect(within(줄들[1]).getAllByTestId(/^cashbook-boss-tile-/)).toHaveLength(2)
-  })
-
-  // 안 채우면 둘이 반반씩 벌어져 앞줄과 격자가 안 맞는다.
-  it('덜 찬 마지막 줄은 빈 칸으로 채운다', async () => {
-    그날줄을(고른날, [{ ...결정석줄, count: 8, bosses: 보스여덟 }])
-    const view = await 그리기()
-    await 이름으로누르기(view, /^루디 · 보스 결정석 .*펼치기$/)
-
-    const 마지막줄 = view.getAllByTestId(/^cashbook-boss-row-/)[1]
-    expect(within(마지막줄).getAllByTestId(/^cashbook-boss-slot-/)).toHaveLength(6)
-  })
-
-  // 칸 폭이 고정이어야 배지 줄이 초상 아래에서 칸마다 같은 자리에 선다. 여섯 칸이 줄 카드 안에 들어가는 폭이다.
-  it('칸은 고정 폭이고 줄 가운데로 모인다', async () => {
-    const view = await 그리기()
-    await 이름으로누르기(view, /^루디 · 보스 결정석 .*펼치기$/)
-
-    const 칸 = flattenStyle(view.getByTestId('cashbook-boss-slot-lotus|hard').props.style)
-    expect(칸.width).toBe(BOSS_SLOT_PX)
-
-    // 줄이 덜 차면 **가운데로** 모인다. 왼쪽으로 붙으면 오른쪽만 비어 기운다.
-    const 줄 = flattenStyle(view.getAllByTestId(/^cashbook-boss-row-/)[0].props.style)
-    expect(줄.justifyContent).toBe('center')
-    expect(줄.columnGap ?? 줄.gap).toBe(BOSS_SLOT_GAP_PX)
-  })
-
-  // 한 글자(`H`)는 줄여 쓴 말을 풀어야 읽힌다. 배지가 초상 위에 겹치면 얼굴을 가린다.
-  it('난이도 배지는 초상 아래에 이름 전부로 선다', async () => {
+  // 파티 스케줄의 캐릭터 칸 · today 의 남은 보스와 같은 부품이다. 한 글자(`H`)는 줄여 쓴 말을 풀어야 읽힌다.
+  it('보스는 난이도 고리를 두른 초상 32 이고 배지에 난이도 이름을 다 적는다', async () => {
     const view = await 그리기()
     await 이름으로누르기(view, /^루디 · 보스 결정석 .*펼치기$/)
 
     const 칸 = view.getByTestId('cashbook-boss-tile-lotus|hard')
+    expect(flattenStyle(칸.props.style)).toMatchObject(bossRingBox(32))
+    expect(within(칸).getByTestId('boss-ring-border', { includeHiddenElements: true })).toBeTruthy()
     expect(within(칸).getByText('하드')).toBeTruthy()
     expect(within(칸).queryByText('H')).toBeNull()
-    expect(flattenStyle(view.getByTestId('cashbook-boss-badge-lotus|hard').props.style).position).toBeUndefined()
+  })
+
+  // 여섯을 가운데에 모으면 양옆이 비었다(사용자 지적). 덜 찬 줄은 늘리지 않아야 앞줄과 같은 열에 선다.
+  it.each([
+    ['390', 318, 6],
+    ['360', 288, 6],
+    ['320', 248, 5],
+  ])('폭 %s 화면에서 한 줄에 드는 만큼 놓고 끝 보스가 판의 오른쪽 끝에 닿는다', async (_화면, 판폭, 한줄) => {
+    그날줄을(고른날, [{ ...결정석줄, count: 8, bosses: 보스여덟 }])
+    const view = await 그리기()
+    await 이름으로누르기(view, /^루디 · 보스 결정석 .*펼치기$/)
+    const 판 = () => view.getByTestId('cashbook-boss-grid', { includeHiddenElements: true })
+
+    await act(async () => {
+      fireEvent(판(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 판폭, height: 50 } } })
+    })
+
+    const { columnGap, flexWrap, justifyContent } = flattenStyle(판().props.style) as Record<string, number | string>
+    const 칸폭 = bossRingBox(32).width
+    const 줄폭 = 한줄 * 칸폭 + (한줄 - 1) * Number(columnGap)
+    expect(flexWrap).toBe('wrap')
+    expect(justifyContent).toBeUndefined()
+    expect(줄폭).toBeLessThanOrEqual(판폭)
+    expect(판폭 - 줄폭).toBeLessThan(0.1)
+  })
+
+  // 재기 전의 사이로 한 번 보였다가 벌어지면 보스가 옆으로 튄다.
+  it('판의 폭을 재기 전에는 보스를 숨겨 둔다', async () => {
+    const view = await 그리기()
+    await 이름으로누르기(view, /^루디 · 보스 결정석 .*펼치기$/)
+    const 판 = () => view.getByTestId('cashbook-boss-grid', { includeHiddenElements: true })
+
+    expect(flattenStyle(판().props.style).opacity).toBe(0)
+    await act(async () => {
+      fireEvent(판(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 318, height: 50 } } })
+    })
+    expect(flattenStyle(판().props.style).opacity).toBeUndefined()
   })
 
   // 눈으로 읽던 것이 사라졌으므로 그 자리를 접근성 이름이 받아야 한다.

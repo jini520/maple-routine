@@ -1,9 +1,10 @@
 // 보스 추가 단계의 선택 줄. 이미 고른 보스를 들고 들어오면 칸이 제자리에 바로 서야 한다.
-import { act, fireEvent } from '@testing-library/react-native'
+import { act, fireEvent, within } from '@testing-library/react-native'
 import { useState } from 'react'
 import { Pressable } from 'react-native'
+import { getAnimatedStyle } from 'react-native-reanimated'
 
-import { flattenStyle, renderAtom } from '../../../__tests__/render-atom'
+import { flattenStyle, renderAtom, 기본테마 } from '../../../__tests__/render-atom'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 import { BossPickerTray, type BossPickerTrayProps } from '../BossPickerTray'
 
@@ -96,6 +97,8 @@ describe('BossPickerTray: 칸 자리 움직임', () => {
   })
 })
 
+const { default: nativeMethods } = jest.requireActual<{ default: { measureInWindow: jest.Mock } }>('@react-native/jest-preset/jest/MockNativeMethods')
+
 // 선택 줄도 캐릭터별로 묶인다. 끌어서 바꾸는 순서는 그 캐릭터 묶음 안에서만이다.
 describe('BossPickerTray: 캐릭터 묶음', () => {
   beforeEach(() => {
@@ -111,9 +114,20 @@ describe('BossPickerTray: 캐릭터 묶음', () => {
   it('캐릭터마다 이름 머리와 정렬 줄이 하나씩 선다', async () => {
     const view = await renderAtom(<BossPickerTray {...props(섞인보스)} />)
 
-    expect(view.getByText('낟낟')).toBeTruthy()
-    expect(view.getByText('낟넘')).toBeTruthy()
+    expect(within(view.getByTestId('tray-card-ocid-1')).getByText('낟낟')).toBeTruthy()
+    expect(within(view.getByTestId('tray-card-ocid-2')).getByText('낟넘')).toBeTruthy()
+    expect(flattenStyle(view.getByTestId('tray-card-ocid-1').props.style).backgroundColor).toBe(기본테마.surface)
     expect(mock묶음프롭.slice(-2).map((one) => (one.children as unknown[]).length)).toEqual([2, 1])
+  })
+
+  // 회차 카드의 고리와 같은 부품이라 같은 보스가 두 곳에서 다르게 보이지 않는다.
+  it('고른 보스는 난이도 고리와 배지를 단 초상으로 선다', async () => {
+    const view = await renderAtom(<BossPickerTray {...props(섞인보스)} />)
+
+    const 낟낟카드 = within(view.getByTestId('tray-card-ocid-1'))
+    expect(낟낟카드.getAllByTestId('boss-ring-border', { includeHiddenElements: true })).toHaveLength(2)
+    expect(낟낟카드.getByText('하드')).toBeTruthy()
+    expect(낟낟카드.getByText('노멀')).toBeTruthy()
   })
 
   it('묶음 안에서 끌어 옮기면 그 묶음만 바뀐 한 줄을 알린다', async () => {
@@ -130,8 +144,63 @@ describe('BossPickerTray: 캐릭터 묶음', () => {
   it('묶음마다 정렬 줄의 폭을 칸 수로 미리 정한다', async () => {
     const view = await renderAtom(<BossPickerTray {...props(섞인보스)} />)
 
-    expect(flattenStyle(view.getByTestId('tray-group-ocid-1').props.style).width).toBe(2 * 50 + 10)
+    expect(flattenStyle(view.getByTestId('tray-group-ocid-1').props.style).width).toBe(2 * 50 + 6)
     expect(flattenStyle(view.getByTestId('tray-group-ocid-2').props.style).width).toBe(50)
+  })
+})
+
+// 날아온 초상과 칸의 고리가 어긋나면 내려앉는 순간 그림이 튄다.
+describe('BossPickerTray: 날아가는 초상의 도착점', () => {
+  const 셋: PartyAppointmentBoss[] = [
+    { bossKey: 'limbo', difficulty: 'hard', ocid: 'ocid-1' },
+    { bossKey: 'jupiter', difficulty: 'normal', ocid: 'ocid-2' },
+    { bossKey: 'kaling', difficulty: 'normal', ocid: 'ocid-2' },
+  ]
+
+  beforeEach(() => {
+    jest.useFakeTimers()
+    // 선택 줄은 창의 (0, 500) 에 폭 390 으로 있다.
+    nativeMethods.measureInWindow.mockImplementation((done: (...box: number[]) => void) => done(0, 500, 390, 84))
+  })
+
+  afterEach(() => {
+    nativeMethods.measureInWindow.mockReset()
+    jest.useRealTimers()
+  })
+
+  /** 도착한 초상의 창 기준 왼쪽 위와 한 변 */
+  async function 도착(over: Partial<BossPickerTrayProps>): Promise<{ left: number; top: number; size: number }> {
+    const from = { left: 100, top: 200, width: 48, height: 48 }
+    const boss = 셋[2]!
+    const view = await renderAtom(
+      <BossPickerTray {...props(셋)} {...over} flight={{ id: 1, boss, from, measureFrom: (done) => done(from) }} />,
+    )
+    // 출발 자리를 잡는 타이머가 먼저 돌고, 그 상태가 그려진 뒤에 날아간다.
+    for (let step = 0; step < 2; step += 1) {
+      await act(async () => {
+        jest.advanceTimersByTime(1000)
+      })
+    }
+    const 움직임 = getAnimatedStyle(view.getByTestId('flying-portrait') as never).transform as unknown as Record<string, number>[]
+    const { translateX, translateY, scale } = Object.assign({}, ...움직임) as Record<string, number>
+    const size = 48 * scale!
+    return { left: from.left + translateX! + (48 - size) / 2, top: from.top + translateY! + (48 - size) / 2, size }
+  }
+
+  it('캐릭터 카드의 안쪽 여백과 고리 안쪽 여백만큼 들어간 끝 고리의 초상에 닿는다', async () => {
+    const { left, top, size } = await 도착({})
+
+    // 줄 여백 16, 첫 카드(여백 8 · 이름 열 40 · 간격 8 · 고리 50 · 여백 12)와 카드 사이 8, 둘째 카드의 둘째 고리, 고리 안쪽 여백 6.
+    expect(left).toBeCloseTo(16 + (8 + 40 + 8 + 50 + 12) + 8 + (8 + 40 + 8) + (50 + 6) + 6)
+    expect(top).toBeCloseTo(500 + 12 + 8 + 6)
+    expect(size).toBeCloseTo(38)
+  })
+
+  it('묶지 않는 줄은 카드 여백 없이 그 줄의 끝 고리에 닿는다', async () => {
+    const { left, top } = await 도착({ grouped: false, names: undefined, faces: undefined })
+
+    expect(left).toBeCloseTo(16 + 2 * (50 + 6) + 6)
+    expect(top).toBeCloseTo(500 + 12 + 6)
   })
 })
 
@@ -182,12 +251,13 @@ describe('BossPickerTray: 묶지 않는 줄', () => {
     mock묶음프롭 = []
   })
 
-  it('캐릭터 머리 없이 한 줄이고 끌기를 끈다', async () => {
+  it('캐릭터 머리와 카드 없이 한 줄이고 끌기를 끈다', async () => {
     const view = await renderAtom(
       <BossPickerTray {...props(고른보스)} grouped={false} names={undefined} faces={undefined} countLabel="2 / 12" />,
     )
 
     expect(view.queryByTestId('character-group-label')).toBeNull()
+    expect(flattenStyle(view.getByTestId('tray-card-all').props.style).backgroundColor).toBeUndefined()
     expect(mock묶음프롭.slice(-1)[0]?.sortEnabled).toBe(false)
     expect(view.getByText('2 / 12')).toBeTruthy()
   })

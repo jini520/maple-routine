@@ -1,4 +1,4 @@
-import { bossPickerSections, isPicked, scheduledBossKeys, togglePick } from '../boss-picker'
+import { bossPickerSections, isPicked, pickedDifficultyOf, scheduledBossKeys, togglePick } from '../boss-picker'
 import { partySizeKey } from '../../boss-scheduler/store'
 import type {
   PartyAppointment,
@@ -77,6 +77,14 @@ describe('togglePick', () => {
     ])
     expect(isPicked(picked, OCID, 'limbo')).toBe(false)
     expect(isPicked(picked, 'ocid-2', 'limbo')).toBe(true)
+  })
+
+  // 고른 타일의 고리는 타일이 처음 가진 난이도가 아니라 선택 줄에서 바꾼 난이도를 따른다.
+  it('고른 보스의 난이도는 고른 목록에서 읽고, 안 골랐으면 없다', () => {
+    const picked = [{ ...limbo, difficulty: 'normal', ocid: 'ocid-2' }]
+
+    expect(pickedDifficultyOf(picked, 'ocid-2', 'limbo')).toBe('normal')
+    expect(pickedDifficultyOf(picked, OCID, 'limbo')).toBeNull()
   })
 })
 

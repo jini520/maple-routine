@@ -15,6 +15,11 @@ export const RING_FILL_WIDTH = 2
 /** 배지가 초상 아래쪽에 걸치는 높이 */
 export const BADGE_OVERLAP = 5
 
+/** 고리의 바깥 지름 */
+export function bossRingDiameter(portraitSize: number): number {
+  return portraitSize + RING_OFFSET * 2 + RING_BORDER_WIDTH
+}
+
 /** 고리 자리의 크기. 초상 둘레에 고리를 두를 정사각에 배지가 걸칠 높이를 더한다 */
 export function bossRingBox(portraitSize: number): { width: number; height: number } {
   const width = portraitSize + PORTRAIT_INSET * 2
