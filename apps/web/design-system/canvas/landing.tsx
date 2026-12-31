@@ -29,7 +29,7 @@ export const page: CanvasPage = {
           {
             name: '비로그인 홈',
             width: PAGE_WIDTH,
-            height: 2315,
+            height: 2379,
             render: (theme) => <LandingPage theme={theme} />,
           },
         ],
@@ -41,8 +41,8 @@ export const page: CanvasPage = {
         title: '비로그인 · 좁음 · 중간 폭',
         themes: ['light', 'dark'],
         items: [
-          narrowScene('phone', '비로그인 홈 · 좁은 폭 390', (theme) => <LandingPage theme={theme} />, { height: 3972 }),
-          narrowScene('mid', '비로그인 홈 · 중간 폭 820', (theme) => <LandingPage theme={theme} />, { height: 3019 }),
+          narrowScene('phone', '비로그인 홈 · 좁은 폭 390', (theme) => <LandingPage theme={theme} />, { height: 4036 }),
+          narrowScene('mid', '비로그인 홈 · 중간 폭 820', (theme) => <LandingPage theme={theme} />, { height: 3083 }),
         ],
       },
     ],

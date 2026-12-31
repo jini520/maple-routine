@@ -509,9 +509,9 @@ export const page: CanvasPage = {
   rows: [
     [
       board('web-settings-pages', '더보기 · 설정', [
-        { name: '더보기', width: PAGE_WIDTH, height: 1310, render: (theme) => <MorePage theme={theme} /> },
-        { name: '더보기 · 로그인 전', width: PAGE_WIDTH, height: 1310, render: (theme) => <MorePage theme={theme} signedIn={false} /> },
-        { name: '설정', width: PAGE_WIDTH, height: 879, render: (theme) => <SettingsPage theme={theme} /> },
+        { name: '더보기', width: PAGE_WIDTH, height: 1374, render: (theme) => <MorePage theme={theme} /> },
+        { name: '더보기 · 로그인 전', width: PAGE_WIDTH, height: 1374, render: (theme) => <MorePage theme={theme} signedIn={false} /> },
+        { name: '설정', width: PAGE_WIDTH, height: 943, render: (theme) => <SettingsPage theme={theme} /> },
       ]),
     ],
     [
@@ -679,11 +679,11 @@ export const page: CanvasPage = {
     ],
     [
       board('web-settings-narrow', '더보기 · 설정 · 좁음 · 중간 폭', [
-        narrowScene('phone', '더보기 · 좁은 폭 390', (theme) => <MorePage theme={theme} />, { height: 2164 }),
-        narrowScene('phone', '설정 · 좁은 폭 390', (theme) => <SettingsPage theme={theme} />, { height: 1361 }),
+        narrowScene('phone', '더보기 · 좁은 폭 390', (theme) => <MorePage theme={theme} />, { height: 2227 }),
+        narrowScene('phone', '설정 · 좁은 폭 390', (theme) => <SettingsPage theme={theme} />, { height: 1425 }),
         narrowScene('phone', '캐릭터 관리 창 · 두 칸을 위아래 한 열로', (theme) => <SettingsPage theme={theme}>{CHARACTERS()}</SettingsPage>),
-        narrowScene('mid', '더보기 · 중간 폭 820', (theme) => <MorePage theme={theme} />, { height: 1703 }),
-        narrowScene('mid', '설정 · 중간 폭 820', (theme) => <SettingsPage theme={theme} />, { height: 1033 }),
+        narrowScene('mid', '더보기 · 중간 폭 820', (theme) => <MorePage theme={theme} />, { height: 1767 }),
+        narrowScene('mid', '설정 · 중간 폭 820', (theme) => <SettingsPage theme={theme} />, { height: 1097 }),
       ]),
     ],
   ],

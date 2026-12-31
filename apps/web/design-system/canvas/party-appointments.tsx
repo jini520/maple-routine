@@ -353,12 +353,12 @@ export const page: CanvasPage = {
   rows: [
     [
       board('web-party-page', '파티 스케줄 · 페이지', [
-        { name: '목록', width: PAGE_WIDTH, height: 2499, render: (theme) => <PartyPage theme={theme} view="list" /> },
-        { name: '보드', width: PAGE_WIDTH, height: 1145, render: (theme) => <PartyPage theme={theme} view="board" /> },
+        { name: '목록', width: PAGE_WIDTH, height: 2563, render: (theme) => <PartyPage theme={theme} view="list" /> },
+        { name: '보드', width: PAGE_WIDTH, height: 1209, render: (theme) => <PartyPage theme={theme} view="board" /> },
         {
           name: '보드 · 끝까지 넘긴 모양',
           width: PAGE_WIDTH,
-          height: 1145,
+          height: 1209,
           render: (theme) => (
             <Pressed after={scrollBoardToEnd}>
               <PartyPage theme={theme} view="board" />
@@ -399,20 +399,20 @@ export const page: CanvasPage = {
     ],
     [
       board('web-party-phone', '파티 스케줄 · 좁은 폭', [
-        narrowScene('phone', '목록', (theme) => <PartyPage theme={theme} view="list" undecided={UNDECIDED} />, { height: 2898 }),
-        narrowScene('phone', '보드 · 손으로 넘긴다', (theme) => <PartyPage theme={theme} view="board" undecided={UNDECIDED} />, { height: 1589 }),
-        phonePage('상세 페이지', 1215, <Modal target={FRIDAY_TARGET} />),
+        narrowScene('phone', '목록', (theme) => <PartyPage theme={theme} view="list" undecided={UNDECIDED} />, { height: 2962 }),
+        narrowScene('phone', '보드 · 손으로 넘긴다', (theme) => <PartyPage theme={theme} view="board" undecided={UNDECIDED} />, { height: 1653 }),
+        phonePage('상세 페이지', 1253, <Modal target={FRIDAY_TARGET} />),
       ]),
       board('web-party-phone-forms', '파티 스케줄 · 좁은 폭 · 추가 · 시간 정하기 페이지', [
-        phonePage('추가 · 매주 반복', 1518, <Modal repeats draft={ADD_DRAFT} />),
-        phonePage('추가 · 한 번만', 1426, <Modal draft={ADD_DRAFT} />),
+        phonePage('추가 · 매주 반복', 1569, <Modal repeats draft={ADD_DRAFT} />),
+        phonePage('추가 · 한 번만', 1477, <Modal draft={ADD_DRAFT} />),
         phonePage('보스 추가 · 타일은 한 줄에 다섯', 1315, <Modal repeats draft={ADD_DRAFT} />, BOSS_STEPS.slice(0, 1)),
-        phonePage('파티 시간 정하기', 1131, <PartyList />),
-        phonePage('시간 정하기 · 시간을 정한 파티', 1085, <Modal timeTarget={DECIDED_PARTY} />),
+        phonePage('파티 시간 정하기', 1195, <PartyList />),
+        phonePage('시간 정하기 · 시간을 정한 파티', 1136, <Modal timeTarget={DECIDED_PARTY} />),
       ]),
       board('web-party-mid', '파티 스케줄 · 중간 폭', [
-        narrowScene('mid', '목록', (theme) => <PartyPage theme={theme} view="list" undecided={UNDECIDED} />, { height: 2873 }),
-        narrowScene('mid', '보드', (theme) => <PartyPage theme={theme} view="board" undecided={UNDECIDED} />, { height: 1359 }),
+        narrowScene('mid', '목록', (theme) => <PartyPage theme={theme} view="list" undecided={UNDECIDED} />, { height: 2937 }),
+        narrowScene('mid', '보드', (theme) => <PartyPage theme={theme} view="board" undecided={UNDECIDED} />, { height: 1423 }),
         narrowScene('mid', '추가 창 · 날짜와 시각이 두 줄로 접히고 보스 묶음은 두 열', (theme) => (
           <PartyPage theme={theme} view="list" undecided={UNDECIDED}>
             <Modal draft={ADD_DRAFT} />

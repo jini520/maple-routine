@@ -3,7 +3,7 @@
   "canvas": "64f4294c-0757-4ebd-860e-402ade3caa62",
   "entries": {
     "Tokens": "7cbbbd80eb5e3dc3",
-    "Bundle": "02a491458c5c0ecb",
+    "Bundle": "2c2540d5b9c23f08",
     "atoms/AdUnit": "8b18c18222301f5c",
     "atoms/AnimatedCursor": "fb858c9b46ddc790",
     "atoms/AuroraText": "e4d31d804e7b75f9",
@@ -57,6 +57,7 @@
     "molecules/DropPriceButton": "b4c2790e0e0ac72e",
     "molecules/EmptyState": "7f09701b2799ae31",
     "molecules/ErrorState": "d67a25f264e4888b",
+    "molecules/FaqItems": "fa3d63598ce5d60d",
     "molecules/FeeRow": "629ebd41b6e9273e",
     "molecules/GradeTimelineRow": "189924e879f616ae",
     "molecules/InfoStrip": "469cdcf39c22f0de",
@@ -75,12 +76,13 @@
     "molecules/ModalHeader": "128483ae77903f1b",
     "molecules/MvpGrade": "647da5f0c35ab7b8",
     "molecules/NameLockup": "9dfb868043cd732f",
-    "molecules/NewsColumn": "b4fb207384a6334f",
+    "molecules/NewsColumn": "a16122cd33f8c78b",
     "molecules/NexonLoginButton": "10394308a7b06448",
     "molecules/NoticeBannerCard": "2e9319e3469d77e4",
     "molecules/NoticeBlocks": "10b808b255809518",
-    "molecules/NoticeLine": "c1aa96edacde8ce9",
-    "molecules/NoticeLink": "3957a0f03e5bdfef",
+    "molecules/NoticeDetailBody": "3e5bd7c489afd35a",
+    "molecules/NoticeLine": "e9b99d6079c47691",
+    "molecules/NoticeLink": "bec67f553514d55e",
     "molecules/NoticeRow": "9351ccd7b60f1e52",
     "molecules/NumberStepper": "4ea3c5d09469f9c1",
     "molecules/OccurrenceGroup": "c5408b6f0572d9cd",
@@ -93,6 +95,7 @@
     "molecules/PickerCharacterSelect": "76232f8a36039e06",
     "molecules/ProgressMeter": "2cb07936c6aba236",
     "molecules/QuestIcon": "27c3ad2008498550",
+    "molecules/ReleaseNoteCard": "d8ef2b9d575db114",
     "molecules/RepresentativeFigure": "2d7d21377a940d73",
     "molecules/ScheduleTile": "b0c307c82b7ac4a7",
     "molecules/SearchField": "aaa74785b010262d",
@@ -150,7 +153,7 @@
     "organisms/DropPriceModal": "82ef22cd32559b80",
     "organisms/EnhancementCorrectionModal": "8c9bb9f824281a22",
     "organisms/EtcForms": "ca5145d5ae7ff11e",
-    "organisms/FaqModal": "26cc02cd69dfc37e",
+    "organisms/FaqModal": "652a5d397133503a",
     "organisms/FigureMotionModal": "341cf8128e003ae9",
     "organisms/GameDataFailedLock": "e3c7f9507e16dc7f",
     "organisms/HexaMatrixForm": "975b773ba10f91db",
@@ -169,7 +172,7 @@
     "organisms/LandingBanners": "71127e02dc7dfc9a",
     "organisms/LandingFeatures": "a1b8d1a580469ca9",
     "organisms/LandingHero": "53c9a9625c641af6",
-    "organisms/LandingNotices": "1d7848bae3a44b87",
+    "organisms/LandingNotices": "96dfe62c6ccc543f",
     "organisms/LandingTools": "6bc39f0a9f2d838d",
     "organisms/LedgerDayColumns": "2035a10174f2a019",
     "organisms/LoadingWindow": "bde088abdc37f1d7",
@@ -178,12 +181,12 @@
     "organisms/MaspiWidget": "77a65159bc4899ae",
     "organisms/MesoMarketExchangeForm": "b448ea92344ba3f9",
     "organisms/ModalFrame": "b19ff18e4ff6c2e2",
-    "organisms/MoreGuides": "fee2894e2abdb8cc",
+    "organisms/MoreGuides": "6f73bc0a7977aabc",
     "organisms/MvpAskModal": "5b0ec6a5b6fbd86f",
     "organisms/MvpGradeCards": "acd464d93dfebb5d",
     "organisms/MvpGradeSettingsModals": "4b355d2f1a3a25d4",
     "organisms/NextPartyWidget": "40e2febb956931c0",
-    "organisms/NoticeDetailModal": "60084616c2c3f0a2",
+    "organisms/NoticeDetailModal": "fb5e8cb214da950e",
     "organisms/NoticeListModal": "d6d4e3e3c9f75678",
     "organisms/NoticeModal": "1e14ce7954454ebf",
     "organisms/OccurrenceCard": "206b04fca122de96",
@@ -196,7 +199,6 @@
     "organisms/PriceEntryStep": "ce36f6d516393cf0",
     "organisms/ProfitCards": "6f98753bca270f2b",
     "organisms/ProfitSummaryBar": "0a0610101df396a8",
-    "organisms/ReleaseNotesModal": "537f634cb2f809d1",
     "organisms/RemainingScheduleWidget": "ce0ae5224391f651",
     "organisms/RepresentativeWidget": "dc477ef1a8f8b74e",
     "organisms/ResetCountdownWidget": "447bf18c2508049c",
@@ -231,10 +233,10 @@
     "organisms/TutorialScene": "374e3021687c1f39",
     "organisms/UnpricedWidget": "24db4ebb54fa37b5",
     "organisms/WaitingRoomLock": "21f3b3929bb947fc",
-    "organisms/WebFooter": "eaaeea79339938e4",
+    "organisms/WebFooter": "67899ff8e1a355f3",
     "organisms/WebMenuDrawer": "94eb5ecc10245621",
     "organisms/WebModal": "909d1dce140fae67",
-    "organisms/WebNoticeBar": "56be975a1c1b6365",
+    "organisms/WebNoticeBar": "af23e28c1ab06c0a",
     "organisms/WebTopBar": "9e6fdeddd84a9825",
     "organisms/WeeklyIncomeWidget": "5c1dca2782d1544c",
     "organisms/WorldCrystalPopover": "fafefb74b0be1c9a",
@@ -251,6 +253,7 @@
     "templates/MoreBody": "95b6ba61cb2039ae",
     "templates/PageFrame": "4e77515a8376d932",
     "templates/PartyScheduleBody": "6f6380c4f6d9f9f7",
+    "templates/PostPageBody": "94edc301393fd9a4",
     "templates/StatsBody": "c774a2dd2e518844",
     "templates/TodayBody": "707d6772e9843032",
     "templates/TradeHistoryBody": "a5c18422107524aa",
@@ -258,55 +261,55 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "a8f52d65bd7588a2"
+      "hash": "618d016ad9491c77"
     },
     "Web/비로그인": {
-      "hash": "d0fa3b9d17c3b791"
+      "hash": "11180abb02d114a3"
     },
     "Web/진입": {
-      "hash": "93e9e215c6bbff9d"
+      "hash": "2d0d51bca60a15a2"
     },
     "Web/today": {
-      "hash": "76893707c031776c"
+      "hash": "9bf565740c2c6bb9"
     },
     "Web/파티 스케줄": {
-      "hash": "09c8cd9c049f2d31"
+      "hash": "928a375cd29beeaf"
     },
     "Web/컨텐츠 스케줄러": {
-      "hash": "9150a983c1a371b6"
+      "hash": "001f857aa137fae2"
     },
     "Web/보스 스케줄러": {
-      "hash": "3e6c5af9df644b3b"
+      "hash": "a21dc63f04662c62"
     },
     "Web/보스 수입": {
-      "hash": "284bdbe5137c1dd2"
+      "hash": "5cd3cd32508bffe5"
     },
     "Web/가계부": {
-      "hash": "00f3cbaf9c830538"
+      "hash": "509068be80eb031e"
     },
     "Web/거래 내역": {
-      "hash": "121e9ac50a7ac6b6"
+      "hash": "216455c69cfc3e7f"
     },
     "Web/통계": {
-      "hash": "22b0b98ef8e00739"
+      "hash": "eceaf3c4d0d65e5d"
     },
     "Web/인벤토리": {
-      "hash": "2fede712a6da5543"
+      "hash": "8656906befd5318d"
     },
     "Web/더보기": {
-      "hash": "cd6488ed297fd6a8"
+      "hash": "705126affbe99e9d"
     },
     "Web/유틸리티": {
-      "hash": "d464522341a33896"
+      "hash": "a24d64a1a3551312"
     },
     "Web/없는 주소": {
-      "hash": "585b180e07247701"
+      "hash": "56536319aa0dc957"
     },
     "Web/튜토리얼": {
-      "hash": "ab8cbc080af6b977"
+      "hash": "612d41d5ed9bc043"
     },
     "Web/Modal": {
-      "hash": "ba93249ac1edde0c"
+      "hash": "08f9d95deb61ce19"
     }
   }
 }
