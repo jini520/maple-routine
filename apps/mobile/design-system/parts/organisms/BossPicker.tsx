@@ -3,7 +3,7 @@
  * 없고, 날아갈 보스를 받으면 곧바로 내려앉은 것으로 그린다. 난이도 캡슐은 앱의 투명 `Modal` 자리에 브라우저 판 `PopoverLayer` 를 깔고, 앵커는
  * 그 층 기준 좌표다. 치수는 앱의 `picker-metrics` 를 읽는다
  */
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { groupBossesByCharacter } from '@maple-routine/core/features/party-appointments/boss-groups'
@@ -11,7 +11,7 @@ import type { PickerTile } from '@maple-routine/core/features/party-appointments
 import { activeDifficultiesNow, bossPortraitAssetIdOf, bossShortNameOf } from '@maple-routine/core/lib/boss/bosses'
 import { WINDOW_EDGE_GAP_PX, placePopover } from '@maple-routine/core/lib/place-dropdown'
 import { CARET_WIDTH, centerBubble } from '@maple-routine/core/lib/popover-anchor'
-import { PORTRAIT_SHADOW, boxShadowOf } from '@maple-routine/core/lib/shadow'
+import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 
@@ -21,32 +21,35 @@ import type { BossPickerTrayProps, Flight } from '../../../src/components/organi
 import {
   CAPSULE_EDGE_GAP,
   CAPSULE_GAP,
-  CHECK_GAP,
-  CHECK_SIZE,
-  GROUP_GAP,
+  CARD_GAP,
+  CARD_PADDING,
   ITEM_PORTRAIT,
   ITEM_WIDTH,
   LABEL_GAP,
   LOCKED_OPACITY,
+  pickedTileScale,
   REGISTERED_RING,
   REGISTERED_RISE,
+  ROW_BOTTOM,
   ROW_PAD,
   ROW_TOP,
   SLOT_GAP,
   TILE_PORTRAIT,
   TRAY_SHADOW,
 } from '../../../src/components/organisms/BossPicker/picker-metrics'
+import { PORTRAIT_INSET } from '../../../src/components/organisms/BossRingPortrait/boss-ring-box'
 import { TABULAR_NUMS } from '../../../src/constants/style/text-styles'
 import type { PopoverAnchorRect } from '../../../src/hooks/useAnchoredPopover'
 import { buildPopoverScopeVariables } from '../../../src/theme/theme-vars'
 import { Pressable, View } from '../../native'
 import { useThemeAppearance } from '../../theme'
 import { Badge } from '../atoms/Badge'
-import { CheckIcon } from '../atoms/Icon'
+import { DoneShade } from '../atoms/DoneShade'
 import { Switch } from '../atoms/Switch'
 import { Text } from '../atoms/Text'
 import { BossPortrait } from '../molecules/BossPortrait'
 import { PopoverCaret, PopoverLayer } from '../molecules/Popover'
+import { BossRing, BossRingPortrait } from './BossRingPortrait'
 import { CharacterGroupLabel } from './CharacterGroupLabel'
 
 /** 노드의 창 기준 자리. 앱의 `measureInWindow` 자리다 */
@@ -61,12 +64,14 @@ function keyOf(boss: PartyAppointmentBoss): string {
 
 function Tile(props: {
   tile: PickerTile
-  selected: boolean
+  selectedDifficulty: BossDifficulty | null
+  pickedScale: number
   locked: boolean
   registered: boolean
   onPress: (from: PopoverAnchorRect, measureFrom: Flight['measureFrom']) => void
 }): React.JSX.Element {
-  const { tile, selected, locked, registered } = props
+  const { tile, selectedDifficulty, pickedScale, locked, registered } = props
+  const selected = selectedDifficulty !== null
   const name = bossShortNameOf(tile.bossKey, tile.bossKey)
   const { definition } = useThemeAppearance()
   const portrait = useRef<HTMLDivElement>(null)
@@ -84,7 +89,19 @@ function Tile(props: {
       className="w-1/5 items-center gap-1.5 pb-3"
     >
       <div ref={portrait} className="rn-view">
-        <BossPortrait portraitAssetId={bossPortraitAssetIdOf(tile.bossKey)} label={name} size={TILE_PORTRAIT} />
+        <View style={selected && pickedScale < 1 ? { transform: `scale(${pickedScale})` } : undefined}>
+          <BossPortrait portraitAssetId={bossPortraitAssetIdOf(tile.bossKey)} label={name} size={TILE_PORTRAIT} />
+          {selected && (
+            <>
+              <View className="absolute inset-0 overflow-hidden rounded-full">
+                <DoneShade testID={`boss-picker-check-${tile.bossKey}`} checkClassName="h-[22px] w-[22px]" />
+              </View>
+              <View className="absolute" style={{ left: -PORTRAIT_INSET, top: -PORTRAIT_INSET }}>
+                <BossRing difficulty={selectedDifficulty} portraitSize={TILE_PORTRAIT} />
+              </View>
+            </>
+          )}
+        </View>
         {registered && (
           <View pointerEvents="none" className="absolute left-0 right-0 items-center" style={{ top: -REGISTERED_RISE }}>
             <View className="rounded-full" style={{ boxShadow: `0 0 0 ${REGISTERED_RING}px ${definition.surface}` }}>
@@ -92,22 +109,6 @@ function Tile(props: {
                 등록됨
               </Badge>
             </View>
-          </View>
-        )}
-        {selected && (
-          <View
-            testID={`boss-picker-check-${tile.bossKey}`}
-            pointerEvents="none"
-            className="absolute items-center justify-center rounded-full bg-primary"
-            style={{
-              right: -CHECK_GAP,
-              bottom: -CHECK_GAP,
-              width: CHECK_SIZE,
-              height: CHECK_SIZE,
-              boxShadow: `0 0 0 ${CHECK_GAP}px ${definition.surface}`,
-            }}
-          >
-            <CheckIcon className="h-3 w-3 text-on-primary" strokeWidth={4} aria-hidden />
           </View>
         )}
       </div>
@@ -118,27 +119,33 @@ function Tile(props: {
 
 function TileGroup(props: {
   group: BossPickerTileGroup
-  isSelected: BossPickerBodyProps['isSelected']
+  selectedDifficulty: BossPickerBodyProps['selectedDifficulty']
   isLocked: BossPickerBodyProps['isLocked']
   isRegistered: BossPickerBodyProps['isRegistered']
   onPressTile: BossPickerBodyProps['onPressTile']
 }): React.JSX.Element | null {
+  const row = useRef<HTMLDivElement>(null)
+  const [rowWidth, setRowWidth] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    if (row.current !== null) setRowWidth(row.current.clientWidth)
+  }, [])
   if (props.group.tiles.length === 0) return null
   return (
     <View className="rounded-[22px] bg-surface px-3 pb-1 pt-3.5">
       <Text className="px-1.5 pb-2.5 text-xs font-bold text-text">{props.group.label}</Text>
-      <View className="flex-row flex-wrap">
+      <div ref={row} className="rn-view flex-row flex-wrap">
         {props.group.tiles.map((tile) => (
           <Tile
             key={tile.bossKey}
             tile={tile}
-            selected={props.isSelected(tile)}
+            selectedDifficulty={props.selectedDifficulty(tile)}
+            pickedScale={pickedTileScale(rowWidth)}
             locked={props.isLocked?.(tile) === true}
             registered={props.isRegistered?.(tile) === true}
             onPress={(from, measureFrom) => props.onPressTile(tile, from, measureFrom)}
           />
         ))}
-      </View>
+      </div>
     </View>
   )
 }
@@ -171,7 +178,7 @@ export function BossPickerBody(props: BossPickerBodyProps): React.JSX.Element {
           <TileGroup
             key={group.key}
             group={group}
-            isSelected={props.isSelected}
+            selectedDifficulty={props.selectedDifficulty}
             isLocked={props.isLocked}
             isRegistered={props.isRegistered}
             onPressTile={props.onPressTile}
@@ -181,26 +188,21 @@ export function BossPickerBody(props: BossPickerBodyProps): React.JSX.Element {
   )
 }
 
-/** 선택 줄의 칸 하나. 초상과 그 아래 난이도 배지 */
-function TrayItem(props: { boss: PartyAppointmentBoss; index: number; shadow: string; onPress: BossPickerTrayProps['onPressItem'] }): React.JSX.Element {
+/** 선택 줄의 칸 하나. 난이도 고리와 배지를 단 초상 */
+function TrayItem(props: { boss: PartyAppointmentBoss; index: number; onPress: BossPickerTrayProps['onPressItem'] }): React.JSX.Element {
   const { boss, index } = props
   const name = bossShortNameOf(boss.bossKey, boss.bossKey)
   const item = useRef<HTMLDivElement>(null)
   return (
     <Pressable role="button" aria-label={`${name}, 난이도 바꾸기 또는 제거`} onPress={() => props.onPress(index, rectOf(item.current))} style={{ width: ITEM_WIDTH }}>
-      <View style={{ alignItems: 'center', gap: 4 }}>
-        <div
-          ref={item}
-          data-testid={`tray-item-${keyOf(boss)}`}
-          className="rn-view"
-          style={{ width: ITEM_PORTRAIT, height: ITEM_PORTRAIT, borderRadius: ITEM_PORTRAIT / 2, boxShadow: props.shadow }}
-        >
-          <BossPortrait portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)} label={name} size={ITEM_PORTRAIT} />
-        </div>
-        <Badge variant={boss.difficulty as BossDifficulty} size="xs">
-          {DIFFICULTY_NAME[boss.difficulty as BossDifficulty] ?? boss.difficulty}
-        </Badge>
-      </View>
+      <div ref={item} data-testid={`tray-item-${keyOf(boss)}`} className="rn-view">
+        <BossRingPortrait
+          portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)}
+          label={name}
+          difficulty={boss.difficulty as BossDifficulty}
+          portraitSize={ITEM_PORTRAIT}
+        />
+      </div>
     </Pressable>
   )
 }
@@ -214,7 +216,6 @@ export function BossPickerTray(props: BossPickerTrayProps): React.JSX.Element {
   }, [flight, onFlightDone])
 
   const groups = props.grouped ? groupBossesByCharacter(picked) : [{ ocid: 'all', bosses: picked }]
-  const itemShadow = boxShadowOf(definition.shadowColor, PORTRAIT_SHADOW)
   const count = picked.length
 
   return (
@@ -228,26 +229,28 @@ export function BossPickerTray(props: BossPickerTrayProps): React.JSX.Element {
             <Text className="text-11 text-text-muted">초상화를 눌러 난이도 변경 · 제거</Text>
           </View>
           <div data-testid="tray-scroll" className="rn-view" style={{ overflowX: 'auto' }}>
-            <View className="flex-row self-start" style={{ gap: GROUP_GAP, paddingHorizontal: ROW_PAD, paddingTop: ROW_TOP, paddingBottom: 20 }}>
-              {groups.map((group, groupIndex) => (
-                <View key={group.ocid} className="flex-row" style={{ marginLeft: groupIndex > 0 ? GROUP_GAP : 0 }}>
-                  <View className="flex-row items-center" style={{ gap: LABEL_GAP }}>
-                    {props.grouped && <CharacterGroupLabel name={props.names?.get(group.ocid) ?? ''} imageUrl={props.faces?.get(group.ocid) ?? null} />}
-                    <View
-                      testID={`tray-group-${group.ocid}`}
-                      className="flex-row"
-                      style={{ width: group.bosses.length * ITEM_WIDTH + (group.bosses.length - 1) * SLOT_GAP, gap: SLOT_GAP }}
-                    >
-                      {group.bosses.map((boss) => (
-                        <TrayItem
-                          key={keyOf(boss)}
-                          boss={boss}
-                          index={picked.findIndex((one) => keyOf(one) === keyOf(boss))}
-                          shadow={itemShadow}
-                          onPress={props.onPressItem}
-                        />
-                      ))}
-                    </View>
+            <View className="flex-row self-start" style={{ gap: CARD_GAP, paddingHorizontal: ROW_PAD, paddingTop: ROW_TOP, paddingBottom: ROW_BOTTOM }}>
+              {groups.map((group) => (
+                <View
+                  key={group.ocid}
+                  testID={`tray-card-${group.ocid}`}
+                  className={`flex-row items-center ${props.grouped ? 'rounded-[16px] bg-surface' : ''}`}
+                  style={props.grouped ? { gap: LABEL_GAP, ...CARD_PADDING } : undefined}
+                >
+                  {props.grouped && <CharacterGroupLabel name={props.names?.get(group.ocid) ?? ''} imageUrl={props.faces?.get(group.ocid) ?? null} />}
+                  <View
+                    testID={`tray-group-${group.ocid}`}
+                    className="flex-row"
+                    style={{ width: group.bosses.length * ITEM_WIDTH + (group.bosses.length - 1) * SLOT_GAP, gap: SLOT_GAP }}
+                  >
+                    {group.bosses.map((boss) => (
+                      <TrayItem
+                        key={keyOf(boss)}
+                        boss={boss}
+                        index={picked.findIndex((one) => keyOf(one) === keyOf(boss))}
+                        onPress={props.onPressItem}
+                      />
+                    ))}
                   </View>
                 </View>
               ))}

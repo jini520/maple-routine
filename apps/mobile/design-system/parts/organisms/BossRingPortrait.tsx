@@ -6,7 +6,10 @@ import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-diffi
 
 import type { BadgeDifficulty } from '../../../src/components/atoms/Badge/Badge'
 import { difficultyBadgeStyle } from '../../../src/components/atoms/Badge/variants'
-import type { BossRingPortrait as AppBossRingPortrait } from '../../../src/components/organisms/BossRingPortrait/BossRingPortrait'
+import type {
+  BossRing as AppBossRing,
+  BossRingPortrait as AppBossRingPortrait,
+} from '../../../src/components/organisms/BossRingPortrait/BossRingPortrait'
 import {
   BADGE_OVERLAP,
   BADGE_SPILL,
@@ -34,7 +37,7 @@ export function BossRingPortrait(props: Parameters<typeof AppBossRingPortrait>[0
       </View>
       {difficulty !== null && (
         <>
-          <Ring difficulty={difficulty as BadgeDifficulty} portraitSize={portraitSize} />
+          <BossRing difficulty={difficulty} portraitSize={portraitSize} />
           <View
             testID="boss-ring-badge"
             style={{ position: 'absolute', left: -BADGE_SPILL, right: -BADGE_SPILL, top: PORTRAIT_INSET + portraitSize - BADGE_OVERLAP }}
@@ -50,12 +53,12 @@ export function BossRingPortrait(props: Parameters<typeof AppBossRingPortrait>[0
   )
 }
 
-/** 테두리와 칠 두 겹의 고리 */
-function Ring(props: { difficulty: BadgeDifficulty; portraitSize: number }): React.JSX.Element {
+/** 테두리와 칠 두 겹의 난이도 고리만. 보스 고르기의 고른 타일이 따로 쓴다 */
+export function BossRing(props: Parameters<typeof AppBossRing>[0]): React.JSX.Element {
   const size = bossRingBox(props.portraitSize).width
   const center = size / 2
   const radius = props.portraitSize / 2 + RING_OFFSET
-  const { gradient, border } = difficultyBadgeStyle(props.difficulty)
+  const { gradient, border } = difficultyBadgeStyle(props.difficulty as BadgeDifficulty)
   // 그라데이션 id 를 난이도로 짓는다. 같은 id 를 다른 고리와 나눠 써도 칠이 같아서 어긋날 일이 없다
   const fillId = `ring-fill-${props.difficulty}`
   return (

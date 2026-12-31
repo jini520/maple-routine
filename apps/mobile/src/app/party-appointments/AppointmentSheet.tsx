@@ -1,7 +1,7 @@
 /**
  * 약속을 적고 보고 고치는 시트. ＋ 의 항목(한 번만 · 매주 반복)을 고르면 추가로, 목록의 약속을 누르면 상세로 열린다.
  *
- * 상세는 추가 시트의 읽기 모드다(고르개 · 손잡이 · `✕` · 보스 추가 칸 없음, 알림 · 반복은 타일). 바닥의 `수정` 을
+ * 상세는 추가 시트의 읽기 모드다(고르개 · `✕` · 끌기 · 보스 추가 칸 없음, 알림 · 반복은 타일). 바닥의 `수정` 을
  * 누르면 같은 시트가 수정 모드가 되고, 반복 약속이면 저장 위에 `이 주만 적용하기` 가 선다. 지난 주 약속은 읽기만 한다.
  *
  * 위에서부터 날짜 · 시작 · 종료 타일, 보스 목록, 알림이고 바닥에 저장이 고정된다. 한 번 · 반복은 ＋ 에서 정해져
@@ -68,7 +68,7 @@ import { AppointmentSummaryTiles } from './AppointmentSummaryTiles'
 import { AppointmentTimeBand } from './AppointmentTimeBand'
 import { BossDifficultyPopover } from '../../components/organisms/BossPicker/BossDifficultyPopover'
 import { BossPickerBody } from '../../components/organisms/BossPicker/BossPickerBody'
-import { isPicked, scheduledBossKeys } from '@maple-routine/core/features/party-appointments/boss-picker'
+import { pickedDifficultyOf, scheduledBossKeys } from '@maple-routine/core/features/party-appointments/boss-picker'
 import { PickerCharacterSelect } from './PickerCharacterSelect'
 import { BossPickerTray } from '../../components/organisms/BossPicker/BossPickerTray'
 import { useBossPicker } from './useBossPicker'
@@ -585,7 +585,7 @@ export function AppointmentSheet(props: AppointmentSheetProps): React.JSX.Elemen
         { key: 'scheduler', label: '스케줄러', tiles: picker.sections.scheduler },
         { key: 'all', label: '모든 보스', tiles: picker.sections.all, onlyWithAll: true },
       ]}
-      isSelected={(tile) => isPicked(picker.picked, picker.ocid, tile.bossKey)}
+      selectedDifficulty={(tile) => pickedDifficultyOf(picker.picked, picker.ocid, tile.bossKey)}
       isRegistered={(tile) => registeredBossKeys?.has(tile.bossKey) === true}
       onPressTile={picker.pressTile}
     />

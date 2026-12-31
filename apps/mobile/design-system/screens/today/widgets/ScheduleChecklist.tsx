@@ -19,7 +19,6 @@ import {
   DONE_BOSS_PX,
   DONE_BOSS_RING_PX,
   DONE_QUEST_PX,
-  DONE_SHADE,
   LEFT_BOSS_BADGE_MAX_SCALE,
   LEFT_BOSS_PORTRAIT_PX,
 } from '../../../../src/app/today/widgets/schedule-checklist-metrics'
@@ -28,6 +27,7 @@ import { TABULAR_NUMS } from '../../../../src/constants/style/text-styles'
 import { CroppedImage } from '../../../image'
 import { View } from '../../../native'
 import { Badge } from '../../../parts/atoms/Badge'
+import { DoneShade } from '../../../parts/atoms/DoneShade'
 import { CheckIcon } from '../../../parts/atoms/Icon'
 import { Text } from '../../../parts/atoms/Text'
 import { BossPortrait } from '../../../parts/molecules/BossPortrait'
@@ -36,19 +36,6 @@ import { useThemeAppearance } from '../../../theme'
 
 type IconMark = Extract<QuestMark, { kind: 'icon' }>
 type TextMark = Extract<QuestMark, { kind: 'text' }>
-
-/** 끝낸 그림을 어둡게 덮고 가운데에 놓는 흰 체크 */
-function DoneShade(props: { checkClassName: string }): React.JSX.Element {
-  return (
-    <View
-      testID="schedule-done-check"
-      style={{ backgroundColor: DONE_SHADE }}
-      className="absolute inset-0 items-center justify-center"
-    >
-      <CheckIcon className={`${props.checkClassName} text-white`} strokeWidth={3.5} aria-hidden />
-    </View>
-  )
-}
 
 /** 지역 아이콘 그림. 크기 · 모서리 · 바탕은 감싸는 상자가 정한다 */
 function QuestImage(props: { mark: IconMark }): React.JSX.Element {
@@ -123,7 +110,7 @@ function DoneQuestIcon(props: { quest: ChecklistQuest; mark: IconMark }): React.
       className="shrink-0 overflow-hidden rounded-[7px] bg-surface-2"
     >
       <QuestImage mark={props.mark} />
-      <DoneShade checkClassName="h-[13px] w-[13px]" />
+      <DoneShade testID="schedule-done-check" checkClassName="h-[13px] w-[13px]" />
     </View>
   )
 }
@@ -224,7 +211,7 @@ function DoneBoss(props: { boss: ChecklistBoss }): React.JSX.Element {
           label={`${bossLabelOf(boss)} 완료`}
           size={DONE_BOSS_PORTRAIT_PX}
         />
-        <DoneShade checkClassName="h-[17px] w-[17px]" />
+        <DoneShade testID="schedule-done-check" checkClassName="h-[17px] w-[17px]" />
       </View>
       <svg width={DONE_BOSS_PX} height={DONE_BOSS_PX} style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }}>
         <defs>

@@ -8,7 +8,7 @@
 import { useState, type ReactNode } from 'react'
 
 import { orderByCharacter } from '@maple-routine/core/features/party-appointments/boss-groups'
-import { isPicked, scheduledBossKeys } from '@maple-routine/core/features/party-appointments/boss-picker'
+import { pickedDifficultyOf, scheduledBossKeys } from '@maple-routine/core/features/party-appointments/boss-picker'
 import { canSave, dateInWeek, durationOf, initialDraft, type AppointmentDraft } from '@maple-routine/core/features/party-appointments/draft'
 import { draftFromOccurrence, isPastWeek, repeatWeekdayOf } from '@maple-routine/core/features/party-appointments/edit'
 import { draftOfParty } from '@maple-routine/core/features/party-appointments/parties'
@@ -365,7 +365,7 @@ export function AppointmentSheet(
         { key: 'scheduler', label: '스케줄러', tiles: sections.scheduler },
         { key: 'all', label: '모든 보스', tiles: sections.all, onlyWithAll: true },
       ]}
-      isSelected={(tile) => isPicked(picked, ocid, tile.bossKey)}
+      selectedDifficulty={(tile) => pickedDifficultyOf(picked, ocid, tile.bossKey)}
       isRegistered={(tile) => registeredBossKeys?.has(tile.bossKey) === true}
       onPressTile={noop}
     />

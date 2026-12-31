@@ -12,6 +12,7 @@ export const cards: Cards = {
           <CharacterGroupLabel key={character.ocid} name={character.name} imageUrl={character.imageUrl} />
         ))}
         <CharacterGroupLabel name={ADELE.name} imageUrl={null} />
+        <CharacterGroupLabel name="여섯글자이름" imageUrl={null} />
       </View>
     ),
   },
