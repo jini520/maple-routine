@@ -81,7 +81,7 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
 └── src/
     ├── app/          페이지(App Router). 폴더 경로가 주소이고, layout.tsx 가 모든 페이지의 틀 · 테마 스크립트 · 색을 건다.
     │                 web-shell.tsx 가 부팅 · 잠금 창 · 토스트 · 주소 막기를 맡고, onboarding/ 은 온보딩 창을, mvp-grade/ 는 MVP 등급
-    │                 묻는 창을, resumable-task/ 는 작업 진행 · 이어서 하기 창을, inventory/ 는 인벤토리(떠 있는 창, 좁은 폭은 본문 대신 여는 페이지) · 가방 단추와 상단 바의 얼굴을 세운다.
+    │                 묻는 창을, resumable-task/ 는 작업 진행 · 이어서 하기 창을, inventory/ 는 인벤토리(넓은 폭은 떠 있는 창과 가방 단추, 1024 미만은 `/inventory` 페이지)와 상단 바의 얼굴을 세운다.
     │                 site-ads.tsx 가 광고 스크립트와 광고 자리를 놓고, ads.txt/ 가 빌드할 때 ads.txt 를 만든다
     ├── components/   공용 UI. 앱처럼 atoms · molecules · organisms · templates 네 단계
     ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수(menu.ts) · 로그인 상태로 주소를 막는 함수(access.ts) ·
