@@ -26,7 +26,7 @@ export function AppointmentsDemo({ scene, now }: { readonly scene: Pick<Appointm
         view="list"
         nowMs={now.getTime()}
         weekStart={weekStart}
-        partyTime={scene.saved ? <PartyTimeButton undecided={scene.decided ? 0 : 1} onClick={noop} /> : null}
+        partyTime={<PartyTimeButton undecided={scene.saved && !scene.decided ? 1 : 0} onClick={noop} />}
         menuOpened={scene.dial}
         onSelectView={noop}
         onSelectWeek={noop}

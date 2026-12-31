@@ -30,7 +30,7 @@ jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
   usePartyAppointments: () => ({ appointments: mockAppointments, stored: mockAppointments, hidden: () => false, loaded: true }),
   useParties: () => {
     const parties = mockPartyStore((state) => state.parties)
-    return { parties, storedParties: parties }
+    return { parties, storedParties: parties, loaded: true }
   },
   savePartySchedule: (book: { parties: Party[] }) => mockWriteParties(book),
   removePartySchedule: (book: { parties: Party[] }) => mockWriteParties(book),
@@ -293,8 +293,7 @@ describe('파티 시간 정하기 페이지', () => {
     expect(window.history.state).toEqual({ at: 'appointments' })
   })
 
-  // 마지막 파티를 지우면 두 페이지가 함께 닫힌다. 방문 기록을 하나만 걷으면 다음 뒤로 가기 한 번이 아무 일도 하지 않는다.
-  it('마지막 파티를 지우면 파티 스케줄로 돌아가고 더한 방문 기록이 남지 않는다', async () => {
+  it('마지막 파티를 지우면 파티 시간 정하기에 남아 빈 상태를 보이고, 뒤로 단추로 닫으면 더한 방문 기록이 남지 않는다', async () => {
     await show('phone')
     await press(PARTY_TIME)
     await pressParty()
@@ -303,7 +302,20 @@ describe('파티 시간 정하기 페이지', () => {
     await press('이번 주부터 삭제')
     await act(async () => new Promise<void>((resolve) => setTimeout(resolve, 50)))
 
+    expect(title()).toBe('파티 시간 정하기')
+    expect(container.textContent).toContain('매주 시간을 정하는 파티가 없어요')
+    expect(pageEntries()).toBe(1)
+
+    await pressAndRelease('뒤로')
     expect(title()).toBe('파티 스케줄')
     expect(window.history.state).toEqual({ at: 'appointments' })
+  })
+
+  it('등록한 파티가 없어도 버튼이 서고, 누르면 빈 상태의 창이 열린다', async () => {
+    mockPartyStore.setState({ parties: [] })
+    await show('mid')
+    await press('파티 시간 정하기')
+
+    expect(dialog()?.textContent).toContain('매주 시간을 정하는 파티가 없어요')
   })
 })
