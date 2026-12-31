@@ -21,6 +21,7 @@
 import type { Platform } from '../types/auth'
 import { API_BASE_URL } from './base-url'
 import { whenAdmitted } from './admission'
+import { markSessionRevoked } from './session-rejected'
 
 /**
  * 얼마나 기다리나. 조회(8초)보다 길다.
@@ -98,6 +99,7 @@ export async function redeemNexonSession(params: {
  * 지나면 어차피 정리된다.
  */
 export async function revokeNexonSession(session: string): Promise<void> {
+  markSessionRevoked(session)
   await whenAdmitted()
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)

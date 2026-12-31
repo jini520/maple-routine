@@ -83,6 +83,8 @@ export interface NoticeModalProps {
   onClose?: () => void
   /** 처리 중이라 닫지 못함. X 를 흐리게 막고 바깥 탭 · 뒤로 가기도 닫지 않는다. 닫혀도 하던 일은 끝까지 돈다. */
   closeDisabled?: boolean
+  /** 떠 있는 다른 모달을 모두 내리고 혼자 서는가 */
+  alone?: boolean
   /**
    * 오버레이의 testID. 안쪽 조각들이 여기서 파생한다(`-header` · `-badge` · `-description` ·
    * `-content` · `-option` · `-primary` · `-link` · `-close`). `Modal` 이 창 자체에 `-modal` 을 붙인다.
@@ -99,7 +101,7 @@ export function NoticeModal(props: NoticeModalProps): React.JSX.Element {
   const closesOutside = onClose === undefined || props.closeDisabled === true ? noop : onClose
 
   return (
-    <Modal onClose={closesOutside} testId={testId} align="center">
+    <Modal onClose={closesOutside} testId={testId} align="center" alone={props.alone}>
       <Modal.Card
         close={
           onClose === undefined

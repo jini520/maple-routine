@@ -42,6 +42,7 @@
 | `features/auth/current-credential.ts` | 넥슨을 부르기 직전에 저장된 설정에서 자격을 고른다. 메인 계정(`currentCredential`) · 부를 수 있는 모든 계정(`currentCredentials`) · 캐릭터가 속한 계정(`credentialsOfOcids`) |
 | `features/auth/reentry-account-id.ts` | 새로 넣는 키와 넥슨 로그인이 이을 옛 넥슨 계정 id 를 메이플 ID 로 찾는다([[ADR-098]] 결정 5) |
 | `features/auth/legacy-account-ids.ts` | 계정 칸이 생기기 전의 행을 메인 넥슨 계정으로 채우는 부팅 단계([[ADR-098]] 결정 6) |
+| `features/auth/session-rejected.ts` | 우리 서버가 거절한 세션이 지금 로그인의 것이면 로그인 만료를 알린다. 부팅이 `server/session-rejected.ts` 에 꽂는다 |
 | `features/auth/server-identity.ts` | 우리 서버에 보낼 신원 헤더. 세션이면 `Authorization: Bearer`, 로그인 없는 키면 메인 키의 메이플 ID 해시(`x-maple-id-hash`) |
 | `lib/nexon-credential.ts` | 저장된 설정에서 자격과 메인 넥슨 계정 id 를 고르는 순수 함수 |
 | `lib/covered-keys.ts` | 로그인과 메이플 ID 집합이 같은 키를 고르는 판정 |
@@ -50,6 +51,7 @@
 | `nexon/errors.ts` | `isInvalidApiKeyError` · `NexonSignInRequiredError` |
 | `nexon/developer-keys.ts` | 앱의 로그인 사용자가 프렌즈 밖 경로에 쓰는 개발자 키 둘. 웹은 이 키를 쓰지 않고 서버가 대신 부른다(`server/nexon-proxy.ts`) |
 | `server/nexon-auth.ts` | 로그인 시작 · 세션 받기 · 세션 거두기 |
+| `server/session-rejected.ts` | 세션을 실은 요청의 401 을 받는 곳. 앱이 스스로 거둔 세션은 거른다 |
 | `server/nexon-proxy.ts` | 웹의 넥슨 로그인 사용자를 위해 서버가 대신 넥슨을 부르는 길(`POST /v1/nexon/request`). 50ms 동안 들어온 경로를 요청 하나로 묶고, 경로마다 자기 줄이 오면 돌려준다. 웹 부팅이 core 의 넥슨 요청에 꽂는다 |
 | `storage/api-key.ts` | 인증 수단 목록 저장(`getAuthConfig` · `setApiKey` · `setNexonLogin` · `removeApiKey` · `clearNexonLogin` · `clearAuthConfig`). 수단마다 넥슨 계정 id 를 든다 |
 | `storage/nexon-account-ids.ts` | 옛 행의 빈 계정 칸을 메인 계정 id 로 채운다. 로그인이 키의 id 를 이어받을 때 옛 id 의 줄을 옮긴다 |
@@ -142,6 +144,8 @@
 ## 저장된 수단으로 조회할 수 없게 되면
 
 앱을 쓰다가 조회가 아래 가운데 하나로 실패하면, 지금 화면 위에 닫을 수 없는 모달이 뜬다. 본문은 `확인` 을 누른 뒤 가는 곳을 말한다.
+넥슨 로그인 만료는 조회뿐 아니라 우리 서버로 보낸 요청(동기화 · 손으로 적는 저장 · 사용 로그)이 401 을 받아도 뜬다. 그래서 today 처럼
+조회 실패를 알리지 않는 화면에 있어도 앱을 켜고 처음 하는 동기화에서 뜬다([[ADR-024]] 결정 12).
 
 | 원인 | 제목 | 본문 | 확인을 누르면 |
 |---|---|---|---|
@@ -159,6 +163,9 @@
 처음 받은 429 는 `다시 시도` 가, 연달아 두 번째부터는 `다른 키 입력` 이 주 버튼이다. 다른 키를 넣어 저장한 뒤에만 옛 키를 지운다.
 메인 키의 `다른 키 입력` 은 키 입력 시트를 연다. 부계정 키의 `다른 키 입력` 은 그 계정의 상세 페이지를 열고 `API 키 변경` 시트를
 바로 띄운다(아래 `계정 관리`).
+
+넥슨 로그인 만료 모달은 혼자 선다. 떠 있던 다른 모달은 내려갔다가 만료 모달이 닫히면 돌아온다. 처음 동기화 잠금
+위에도 선다.
 
 넥슨 Open API 마이 페이지에서 정보 활용 동의를 철회해도 `넥슨 로그인 만료` 모달이 뜬다. 철회하면 넥슨이 1분 안에
 이 앱의 토큰을 모두 거절한다(400 `OPENAPI00012`). 서버는 조회가 이 응답을 받으면 그 자리에서 세션을 지우므로,
@@ -486,6 +493,8 @@ Ephemeral Custom Tab 은 Chrome 136 이상이 지원한다. 삼성 인터넷 30 
 | `호출 한도를 초과했습니다` | 저장된 키가 429 를 받았을 때 | 없다 |
 | `삭제 예정인 계정이에요` | 삭제를 예약한 계정으로 페이지를 열거나 로그인했을 때 | 없다 |
 
+- 로그인 만료 창이 선 동안 MVP 등급 창과 기록 시작일 창은 그리지 않는다. 그 둘은 저장해야 닫히는데 저장이 거절된다. 다른 창은 만료 창
+  아래에 그대로 있다.
 - 알림의 `확인` 뒤 수단이 남지 않으면 비로그인이 된다. 로그인해야 쓰는 주소에 있었으면 `/` 로 가고 로그인 창이 열린다. 유틸리티처럼
   로그인 없이 여는 주소에서는 그 페이지에 남는다.
 - 호출 한도의 `다른 키 입력` 은 키 바꾸기 창(480)을 연다. 앱의 메인 키 바꾸기와 같이, 새 키를 검증해 저장한 뒤에만 옛 키를 지운다.
