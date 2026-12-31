@@ -1,4 +1,6 @@
 // 로그인 세션으로 보낸 요청을 서버가 401 로 거절한 것을 알리는 일. 부르는 곳마다 401 을 따로 보면 빠뜨린 요청에서 로그인 만료를 알 수 없다.
+import { fetchAccountDeletion } from '../account-deletion'
+import { fetchFirstSyncWaiting } from '../first-sync'
 import { revokeNexonSession } from '../nexon-auth'
 import { setSessionRejectedReporter } from '../session-rejected'
 import { jsonCall, writeCall } from '../write'
@@ -26,6 +28,18 @@ it.each([
   fetchMock.mockResolvedValue(answer(401))
 
   await call('/sync/pull', { method: 'POST', headers: { Authorization: 'Bearer s1', 'content-type': 'application/json' } })
+
+  expect(reporter).toHaveBeenCalledExactlyOnceWith('s1')
+})
+
+// 켤 때마다 나가는 요청이다. 동기화를 바로 하지 않는 웹 페이지는 이것으로만 만료를 안다.
+it.each([
+  ['삭제 예약', fetchAccountDeletion],
+  ['처음 동기화 기다림', fetchFirstSyncWaiting],
+])('%s을 묻다가 401 을 받아도 실은 세션을 알린다', async (_name, ask) => {
+  fetchMock.mockResolvedValue(answer(401))
+
+  await expect(ask({ Authorization: 'Bearer s1' })).rejects.toThrow()
 
   expect(reporter).toHaveBeenCalledExactlyOnceWith('s1')
 })
