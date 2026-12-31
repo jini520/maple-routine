@@ -229,7 +229,7 @@
 | `packages/core/features/tutorial/__tests__/use-tutorial-target.spec.ts` | 결정 4 · 5: 스크롤 영역에 가려진 곳을 한 번만 굴리는지, 스크롤 영역보다 긴 곳은 보이는 부분만 내는지, 가만히 있는 곳의 위치를 60ms 안에 내는지 |
 | `packages/core/features/tutorial/__tests__/placement.spec.ts` | 결정 5 · 12: 말풍선이 위 · 아래 · 오른쪽 · 왼쪽 차례로 서고 화면 밖으로 나가지 않는지, 밝힌 곳까지의 거리를 맞게 재는지 |
 | `apps/mobile/src/app/tutorial/__tests__/TutorialHost.test.tsx` · `apps/web/src/app/tutorial/__tests__/tutorial-host.test.tsx` | 결정 4 ~ 6 · 11: 첫 화면의 두 버튼, 누르는 동작은 밝힌 곳을, 결과를 보여 주는 동작은 `다음` 을 눌러야 넘어가는지, 빠르게 두 번 눌러도 한 번만 넘어가는지, 웹에서 키보드 초점이 뒤 페이지로 가지 않는지, 캐릭터와 말풍선에 움직임이 걸리지 않는지, 뒤로 가기 · Esc 가 종료인지, 다른 창이 서면 감추고 닫히면 이어 가는지 |
-| `apps/mobile/src/app/tutorial/__tests__/TutorialDemo.test.tsx` · `apps/web/src/app/tutorial/__tests__/demo-screen.test.tsx` | 결정 6 · 10 · 12: 폰 · 태블릿 세로 · 가로와 웹 세 폭의 모든 데모 화면에 밝힐 곳이 하나씩 있는지, 문구가 따옴표로 부르는 버튼 이름이 그 튜토리얼의 화면에 있는지, 데모의 부품이 눌리지 않는지, 웹에서 화면 크기가 바뀌면 연 메뉴가 버튼을 따라가는지, 내 등급이 섞이지 않는지 |
+| `apps/mobile/src/app/tutorial/__tests__/TutorialDemo.test.tsx` · `apps/web/src/app/tutorial/__tests__/demo-screen.test.tsx` | 결정 6 · 10 · 12: 폰 · 태블릿 세로 · 가로와 웹 세 폭의 모든 데모 화면에 밝힐 곳이 하나씩 있는지, 문구가 따옴표로 부르는 버튼 이름이 그 튜토리얼의 화면에 있는지, 데모의 부품이 눌리지 않는지, 웹에서 화면 크기가 바뀌면 연 메뉴가 버튼을 따라가는지, 추가한 보스는 고리와 `✕` 를 함께 밝히는지, 내 등급이 섞이지 않는지 |
 
 ## 번호 기록
 

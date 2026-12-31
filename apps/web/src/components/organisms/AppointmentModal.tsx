@@ -1,7 +1,7 @@
 'use client'
 
 import { orderByCharacter } from '@maple-routine/core/features/party-appointments/boss-groups'
-import { isPicked, scheduledBossKeys, togglePick } from '@maple-routine/core/features/party-appointments/boss-picker'
+import { pickedDifficultyOf, scheduledBossKeys, togglePick } from '@maple-routine/core/features/party-appointments/boss-picker'
 import {
   canSave,
   dateInWeek,
@@ -370,7 +370,7 @@ export function AppointmentModal({
               { key: 'scheduler', label: '스케줄러', tiles: sections.scheduler },
               { key: 'all', label: '모든 보스', tiles: sections.all, onlyWithAll: true },
             ]}
-            isSelected={(tile) => isPicked(picked, pickerOcid, tile.bossKey)}
+            selectedDifficulty={(tile) => pickedDifficultyOf(picked, pickerOcid, tile.bossKey)}
             isRegistered={(tile) => registered.has(tile.bossKey)}
             page={page}
             onPressTile={(tile) => setPicked((current) => togglePick(current, pickerOcid, tile))}

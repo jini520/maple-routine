@@ -1,7 +1,6 @@
 import { bossPortraitAssetIdOf, bossShortNameOf } from '@maple-routine/core/lib/boss/bosses'
 import { useLayoutEffect, useRef, useState } from 'react'
 
-import { DifficultyBadge } from '../../../src/components/atoms/DifficultyBadge'
 import { BossDifficultyPopover } from '../../../src/components/molecules/BossDifficultyPopover'
 import { BossRingPortrait } from '../../../src/components/molecules/BossRingPortrait'
 import type { Cards } from '../../card'
@@ -23,12 +22,9 @@ function OpenPopover() {
         ref={anchor}
         type="button"
         aria-label={`${name} 난이도 변경 · 제거`}
-        className="flex flex-col items-center gap-1.5 rounded-[12px] px-[3px] pt-[5px] hover:bg-hover"
+        className="rounded-[12px] px-[3px] py-[5px] hover:bg-hover"
       >
-        <span className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.18)]">
-          <BossRingPortrait portraitAssetId={bossPortraitAssetIdOf(BOSS_KEY)} label={name} difficulty="extreme" portraitSize={42} badge={false} />
-        </span>
-        <DifficultyBadge difficulty="extreme" size="sm" />
+        <BossRingPortrait portraitAssetId={bossPortraitAssetIdOf(BOSS_KEY)} label={name} difficulty="extreme" portraitSize={42} />
       </button>
       {rect === null ? null : (
         <BossDifficultyPopover

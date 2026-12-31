@@ -398,14 +398,14 @@ export const page: CanvasPage = {
       board('web-party-phone', '파티 스케줄 · 좁은 폭', [
         narrowScene('phone', '목록', (theme) => <PartyPage theme={theme} view="list" partyTime={PARTY_BUTTON} />, { height: 2781 }),
         narrowScene('phone', '보드 · 손으로 넘긴다', (theme) => <PartyPage theme={theme} view="board" partyTime={PARTY_BUTTON} />, { height: 1472 }),
-        phonePage('상세 페이지', 1395, <Modal target={FRIDAY_TARGET} />),
+        phonePage('상세 페이지', 1215, <Modal target={FRIDAY_TARGET} />),
       ]),
       board('web-party-phone-forms', '파티 스케줄 · 좁은 폭 · 추가 · 시간 정하기 페이지', [
-        phonePage('추가 · 매주 반복', 1682, <Modal repeats draft={ADD_DRAFT} />),
-        phonePage('추가 · 한 번만', 1590, <Modal draft={ADD_DRAFT} />),
-        phonePage('보스 추가 · 타일은 한 줄에 다섯', 1322, <Modal repeats draft={ADD_DRAFT} />, BOSS_STEPS.slice(0, 1)),
+        phonePage('추가 · 매주 반복', 1518, <Modal repeats draft={ADD_DRAFT} />),
+        phonePage('추가 · 한 번만', 1426, <Modal draft={ADD_DRAFT} />),
+        phonePage('보스 추가 · 타일은 한 줄에 다섯', 1315, <Modal repeats draft={ADD_DRAFT} />, BOSS_STEPS.slice(0, 1)),
         phonePage('파티 시간 정하기', 1131, <PartyList />),
-        phonePage('시간 정하기 · 시간을 정한 파티', 1081, <Modal timeTarget={DECIDED_PARTY} />),
+        phonePage('시간 정하기 · 시간을 정한 파티', 1085, <Modal timeTarget={DECIDED_PARTY} />),
       ]),
       board('web-party-mid', '파티 스케줄 · 중간 폭', [
         narrowScene('mid', '목록', (theme) => <PartyPage theme={theme} view="list" partyTime={PARTY_BUTTON} />, { height: 2713 }),

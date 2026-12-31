@@ -1,6 +1,5 @@
 'use client'
 
-import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { dayRowFacts, enhancedItemFactsOf } from '@maple-routine/core/features/cashbook/day-rows'
 import type { DayRow } from '@maple-routine/core/features/cashbook/merged-rows'
 import {
@@ -14,43 +13,37 @@ import {
 } from '@maple-routine/core/features/cashbook/records'
 import { enhancedItemIconOf, recordIconOf } from '@maple-routine/core/features/cashbook/row-icon'
 import { dropItemIconOf } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import { formatMesoSigned } from '@maple-routine/core/lib/cashbook/meso-compact'
 import { ChevronDown, ChevronRight, ChevronUp, ShoppingCart, StickyNote } from 'lucide-react'
 
-import { DifficultyBadge } from '../atoms/DifficultyBadge'
 import { ProfitIcon } from '../atoms/icons'
 import { imageSrc } from '../../lib/image-ref'
-import { BossIcon } from './BossIcon'
+import { BossRingPortrait, bossRingWidth } from './BossRingPortrait'
 
-/** 한 줄에 서는 마리 수와 칸. 앱의 결정석 판과 같은 값이다. 같은 보스 묶음이 앱과 웹에서 다르게 생기지 않는다 */
-const BOSSES_PER_ROW = 6
-const BOSS_SLOT_PX = 44
-const BOSS_SLOT_GAP_PX = 6
-const BOSS_PORTRAIT_PX = 40
-const BOSS_ROW_PX = BOSSES_PER_ROW * BOSS_SLOT_PX + (BOSSES_PER_ROW - 1) * BOSS_SLOT_GAP_PX
+/** 보스 고리의 초상 한 변과 고리 사이의 최소 폭. 앱의 결정석 판과 같은 값이다 */
+const BOSS_PORTRAIT_PX = 32
+const BOSS_TILE_MIN_GAP_PX = 4
 
 /**
- * 펼친 결정석 줄의 판. 그날 잡은 보스가 원형 초상과 난이도 배지로 선다. 한 줄에 여섯이고, 판이 그보다 좁으면 드는 만큼 선다. 마리당 금액은
- * 줄 머리가 합계를 들어 적지 않는다
+ * 펼친 결정석 줄의 판. 그날 잡은 보스를 난이도 고리와 배지를 두른 초상으로 펴고, 한 줄에 드는 만큼 놓아 판의 폭을 채운다. 덜 찬 줄도 앞줄과
+ * 같은 열에 왼쪽부터 놓인다. 마리당 금액은 줄 머리가 합계를 들어 적지 않는다
  */
 function DefeatedBossTiles({ bosses }: { readonly bosses: readonly DefeatedBoss[] }) {
   return (
-    <div className="mx-2.5 mb-2.5 rounded-[10px] bg-field pt-3 pb-2.5">
-      {/* 열 수는 판 폭으로 정한다. 덜 찬 줄도 같은 열을 써서 앞줄과 격자가 맞는다 */}
+    <div className="mx-2.5 mb-2.5 rounded-[10px] bg-field p-2.5">
       <div
-        className="mx-auto grid justify-center gap-y-2.5"
-        style={{ maxWidth: BOSS_ROW_PX, columnGap: BOSS_SLOT_GAP_PX, gridTemplateColumns: `repeat(auto-fill, ${BOSS_SLOT_PX}px)` }}
+        className="grid justify-between"
+        style={{ gap: BOSS_TILE_MIN_GAP_PX, gridTemplateColumns: `repeat(auto-fill, ${bossRingWidth(BOSS_PORTRAIT_PX)}px)` }}
       >
         {bosses.map((boss) => (
-          <div key={`${boss.bossKey}|${boss.difficulty}`} className="flex flex-col items-center gap-1">
-            <span className="rounded-full shadow-[0_2px_3px_rgba(0,0,0,0.35)]">
-              <BossIcon bossKey={boss.bossKey} size={BOSS_PORTRAIT_PX} shape="circle" label={`${DIFFICULTY_NAME[boss.difficulty]} ${boss.bossName}`} />
-            </span>
-            {/* 배지 줄은 칸 사이까지 쓴다. 칸 폭에 가두면 `익스트림` 이 두 줄로 꺾인다 */}
-            <span className="flex justify-center" style={{ width: BOSS_SLOT_PX + BOSS_SLOT_GAP_PX, marginInline: -BOSS_SLOT_GAP_PX / 2 }}>
-              <DifficultyBadge difficulty={boss.difficulty} size="xs" />
-            </span>
-          </div>
+          <BossRingPortrait
+            key={`${boss.bossKey}|${boss.difficulty}`}
+            portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)}
+            label={boss.bossName}
+            difficulty={boss.difficulty}
+            portraitSize={BOSS_PORTRAIT_PX}
+          />
         ))}
       </div>
     </div>

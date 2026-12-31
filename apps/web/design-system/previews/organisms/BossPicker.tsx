@@ -1,5 +1,5 @@
 import { calculatorPickerSections } from '@maple-routine/core/features/boss-profit-calculator/picker'
-import { bossPickerSections, isPicked, type PickerTile } from '@maple-routine/core/features/party-appointments/boss-picker'
+import { bossPickerSections, pickedDifficultyOf, type PickerTile } from '@maple-routine/core/features/party-appointments/boss-picker'
 import { currentCrystalPriceMeso } from '@maple-routine/core/lib/boss/boss-crystal-prices'
 import { activeBossesInSection, activeDifficultiesNow, WEEKLY_BOSS_CLEAR_LIMIT, type BossEntry } from '@maple-routine/core/lib/boss/bosses'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
@@ -69,7 +69,7 @@ export const cards = {
               { key: 'scheduler', label: '스케줄러', tiles: APPOINTMENT_SECTIONS.scheduler },
               { key: 'all', label: '모든 보스', tiles: APPOINTMENT_SECTIONS.all, onlyWithAll: true },
             ]}
-            isSelected={(tile) => isPicked(APPOINTMENT_PICKED, ADELE.ocid, tile.bossKey)}
+            selectedDifficulty={(tile) => pickedDifficultyOf(APPOINTMENT_PICKED, ADELE.ocid, tile.bossKey)}
             onPressTile={noop}
           />
         </div>
@@ -86,7 +86,7 @@ export const cards = {
               { key: 'scheduler', label: '스케줄러', tiles: CALCULATOR_SECTIONS.scheduler },
               { key: 'all', label: '모든 보스', tiles: CALCULATOR_SECTIONS.all, onlyWithAll: true },
             ]}
-            isSelected={(tile) => isPicked(CALCULATOR_PICKED, ADELE.ocid, tile.bossKey)}
+            selectedDifficulty={(tile) => pickedDifficultyOf(CALCULATOR_PICKED, ADELE.ocid, tile.bossKey)}
             onPressTile={noop}
           />
         </div>
