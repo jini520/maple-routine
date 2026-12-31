@@ -470,7 +470,7 @@
 | 차트 | `donut-slice-0` ~ `4` · `stats-slice-rise-0` ~ `4` · `stats-slice-rise-rest` · `stats-slice-fall-0` ~ `4` · `stats-slice-fall-rest` |
 | 그림 위 | `media-surface` · `media-surface-2` · `media-ink` · `media-ink-muted` · `media-clear`. 어두운 그림 위에 서서 라이트 · 다크가 같다. `media-clear` 는 스케줄러 타일의 완료 `CLEAR` 다 |
 | 안내 띠 | `settlement-tint` · `settlement-ink` · `settlement-ink-muted` · `settlement-mark`. 본문 맨 위의 점검 · 결산 띠만 쓴다. 앱과 이름 · 값이 같다([[ADR-335]] 결정 39) |
-| 스토어 업데이트 배지 | `third-tint` · `third-ink`. 개발 노트 창의 `스토어 업데이트 필요` 배지이고, 앱 `third` 와 같아 라이트 · 다크가 같다 |
+| 스토어 업데이트 배지 | `third-tint` · `third-ink`. 개발 노트 버전 카드의 `스토어 업데이트 필요` 배지이고, 앱 `third` 와 같아 라이트 · 다크가 같다 |
 
 Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰면 라이트 · 다크 한쪽에서만 맞는 색이 생기기 때문이다. 다크 값은
 `:root[data-theme='dark']` 에 같은 이름으로 다시 적는다.
@@ -598,8 +598,8 @@ Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지 않�
 것은 그대로 된다([[ADR-335]] 결정 37).
 
 footer 는 로고와 소개 한 줄, `안내` · `문의 · 버그 제보` · `앱 받기` 링크 열, 저작권과 NEXON 출처 · 비제휴 고지, 흩뿌린 단풍잎 열다섯이다.
-바깥 주소는 앱과 같은 core 의 `constants/links.ts` 에서 가져오고 새 탭에서 연다. `개발 노트` 는 페이지가 아니라 더보기와 같은 개발 노트
-창을 연다(`features/settings.md` 의 `## 웹`). 단풍잎은 `accent` 색이고, 자리 · 크기 · 각도 · 불투명도는 Figma 의 `WebFooter` 에서 옮긴 값이다.
+바깥 주소는 앱과 같은 core 의 `constants/links.ts` 에서 가져오고 새 탭에서 연다. `안내` 칸의 `개발 노트` · `NOTICE` · `자주 묻는 질문` 은
+웹의 페이지로 가는 링크다(`features/settings.md` 의 `### 공지 · 개발 노트 · 자주 묻는 질문 페이지`). 단풍잎은 `accent` 색이고, 자리 · 크기 · 각도 · 불투명도는 Figma 의 `WebFooter` 에서 옮긴 값이다.
 좁은 폭은 링크 열을 로고 아래에 두 열(`안내` · `문의 · 버그 제보`, 그 아래 `앱 받기`)로 두고 저작권과 고지를 두 줄로 쌓는다. 중간 폭은
 넓은 폭과 같고, 한 줄에 들어가지 않으면 링크 열을 로고 아래로 내린다.
 

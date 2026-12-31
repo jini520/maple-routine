@@ -274,7 +274,7 @@ release · hotfix 와 열린 PR, 이 맥의 모든 워크트리를 함께 본다
 | [ADR-404+405+407+408+409+410+503+557](./adr/ADR-404+405+407+408+409+410+503+557_cashbook_web-page.md) | 🟢 | cashbook | 웹 가계부 화면 · 좁음 · 중간 폭 |
 | [ADR-411+558](./adr/ADR-411+558_trade-history_web-page.md) | 🟢 | trade-history | 웹 거래 내역 화면 · 좁음 · 중간 폭 |
 | [ADR-412+562](./adr/ADR-412+562_stats_web-page.md) | 🟢 | stats | 웹 통계 화면 · 좁음 · 중간 폭 |
-| [ADR-416+417+418+419+420+498+527+591](./adr/ADR-416+417+418+419+420+498+527+591_settings_web-page.md) | 🟢 | settings | PC 웹 더보기 · 설정 화면 |
+| [ADR-416+417+418+419+420+498+527+591+594](./adr/ADR-416+417+418+419+420+498+527+591+594_settings_web-page.md) | 🟢 | settings | PC 웹 더보기 · 설정 · 공지와 개발 노트와 FAQ 페이지 |
 | [ADR-422+499+559](./adr/ADR-422+499+559_inventory_web-page.md) | 🟢 | inventory | 웹 인벤토리 창 · 좁은 폭의 인벤토리 페이지 |
 | [ADR-427+453+522](./adr/ADR-427+453+522_app-entry_web-entry.md) | 🟢 | app-entry | PC 웹 로그인 · 온보딩 창 |
 | [ADR-458+521](./adr/ADR-458+521_app-entry_web-landing.md) | 🟢 | app-entry | PC 웹 비로그인 홈 |
