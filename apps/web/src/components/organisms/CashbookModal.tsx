@@ -29,7 +29,7 @@ import type { TypedMesoRates } from '@maple-routine/core/storage/typed-meso-rate
 import type { SpendRecord } from '@maple-routine/core/storage/spend'
 import { useId, useRef, useState, type ReactNode } from 'react'
 
-import { useFrame } from '../../frame/use-frame'
+import { useTutorialLayout } from '../../frame/use-tutorial-layout'
 import { useInDemo } from '../../lib/demo-stage'
 import { IconButton } from '../atoms/IconButton'
 import { ModalBackButton } from '../atoms/ModalBackButton'
@@ -153,7 +153,7 @@ export function CashbookModal(props: HeldLootLoaders & HuntFloorLoaders & {
 }) {
   const { editing, seed, onClose } = props
   const titleId = useId()
-  const layout = useFrame() === 'phone' ? 'narrow' : 'wide'
+  const layout = useTutorialLayout()
   const inDemo = useInDemo()
   const [category, setCategory] = useState<WebIncomeKey | WebSpendKey | null>(() => editingCategoryOf(editing) ?? seed?.category ?? null)
   const [dateKey, setDateKey] = useState(props.dateKey)

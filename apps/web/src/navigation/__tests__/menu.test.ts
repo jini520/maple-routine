@@ -30,6 +30,13 @@ describe('웹 메뉴', () => {
     expect(ids('/boss/manage')).toEqual(['schedule', '/boss/manage'])
   })
 
+  // 넓은 폭의 인벤토리는 페이지가 아니라 떠 있는 창이라, 상단 바가 이 표시로 그 칸을 숨긴다.
+  it('수입·지출의 마지막 칸은 인벤토리이고, 1024 미만에만 보이는 칸은 그것 하나다', () => {
+    expect(WEB_MENU.find((group) => group.id === 'ledger')?.subs.map((item) => item.label)).toEqual(['보스 수입', '가계부', '거래 내역', '통계', '인벤토리'])
+    expect(WEB_MENU.flatMap((group) => group.subs).filter((item) => item.narrowOnly).map((item) => item.path)).toEqual(['/inventory'])
+    expect(ids('/inventory')).toEqual(['ledger', '/inventory'])
+  })
+
   it('유틸리티 첫 페이지는 묶음만 고르고 칸은 고르지 않는다', () => {
     expect(ids('/utility')).toEqual(['utility', null])
   })

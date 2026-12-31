@@ -14,8 +14,8 @@ import { INVENTORY_FAILURES } from '@maple-routine/core/features/inventory/copy'
 import type { HuntOwner } from '@maple-routine/core/features/inventory/hunt-owners'
 import { useInventory } from '@maple-routine/core/features/inventory/query'
 import type { InventoryItemCell } from '@maple-routine/core/features/inventory/sale-form'
-import { usePathname } from 'next/navigation'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { createPortal } from 'react-dom'
 
 import { ErrorState } from '../../components/molecules/ErrorState'
@@ -38,8 +38,12 @@ import { placeInventoryWindow } from '../../features/inventory/window-place'
 import { useInventoryWindowStore } from '../../features/inventory/window-store'
 import { useFrame } from '../../frame/use-frame'
 import { useViewportSize } from '../../lib/use-viewport-size'
-import { usePhonePages } from '../../navigation/phone-pages'
+import { afterPageEntryReleased } from '../../navigation/back-closes-page'
+import { locateMenu } from '../../navigation/menu'
+import { useBackClosesWindow } from '../../navigation/phone-pages'
 import { InventoryToggle } from './inventory-toggle'
+
+const INVENTORY_PATH = '/inventory'
 
 type DropCell = Extract<InventoryCell, { kind: 'drop' }>
 
@@ -54,10 +58,11 @@ type Opened =
   | { readonly kind: 'faq' }
 
 /**
- * 인벤토리와 가방 단추의 배선. 로그인한 셸(`SessionLayer`)에 선다. 오른쪽 아래에 떠 있는 가방 단추가 인벤토리를 여닫는다.
+ * 인벤토리와 가방 단추의 배선. 로그인한 셸(`SessionLayer`)에 선다.
  *
- * 중간 · 넓은 폭은 떠 있는 창이라 페이지를 옮겨도 그대로다. 좁은 폭은 보던 페이지의 본문 자리(`InventoryPageSlot`)에 서는 페이지다. 휴대폰의
- * 뒤로 가기로 닫히고, 메뉴로 다른 페이지에 가면 닫는다.
+ * 넓은 폭은 오른쪽 아래의 가방 단추가 여닫는 떠 있는 창이라 페이지를 옮겨도 그대로다. 1024 미만은 `/inventory` 의 본문 자리
+ * (`InventoryPageSlot`)에 서는 페이지다. 창을 연 채 좁히면 창만 숨기고 보던 페이지에 남으며, 다시 넓히면 창이 보인다. 넓은 폭에는 이
+ * 페이지가 없어, 페이지를 보다가 넓히거나 주소를 바로 열면 보스 수입으로 옮겨 창을 연다.
  *
  * 셸이 이 층을 내리면(로그아웃) 창을 닫고 처음 자리로 돌린다. 다음에 로그인한 사람에게 앞 사람이 옮긴 자리 · 열린 창이 남지 않게 한다.
  *
@@ -65,84 +70,59 @@ type Opened =
  */
 export function InventoryHost() {
   const open = useInventoryWindowStore((state) => state.open)
-  const phone = useFrame() === 'phone'
-  const addShown = useInventoryWindowStore((state) => state.raised)
+  const raised = useInventoryWindowStore((state) => state.raised)
+  const onPage = locateMenu(usePathname()).sub?.path === INVENTORY_PATH
+  const router = useRouter()
+  const frame = useFrame()
+  const wide = frame === 'wide'
   const [opened, setOpened] = useState<Opened | null>(null)
   useEffect(() => () => useInventoryWindowStore.getState().reset(), [])
+
+  // 다른 페이지로 옮기면 페이지 위의 창도 닫는다. 넓혀서 옮긴 것이면 창 위에 남긴다.
+  const [wasOnPage, setWasOnPage] = useState(onPage)
+  if (wasOnPage !== onPage) {
+    setWasOnPage(onPage)
+    if (!onPage && !wide) setOpened(null)
+  }
+
+  useBackClosesWindow(opened !== null && !wide, frame === 'phone', () => setOpened(null))
+  // 위의 훅이 더한 방문 기록을 걷기 시작한 뒤에 돌아야 한다. 먼저 옮기면 걷는 뒤로 가기가 옮긴 주소를 되돌린다.
+  useEffect(() => {
+    if (!onPage || !wide) return
+    useInventoryWindowStore.getState().show()
+    afterPageEntryReleased(() => router.replace('/profit'))
+  }, [onPage, wide, router])
 
   function close(): void {
     setOpened(null)
     useInventoryWindowStore.getState().close()
   }
-  const { rememberScroll, forgetScroll } = usePhonePages(open ? 1 : 0, phone, (left) => (left === 0 ? close() : setOpened(null)), opened === null ? 0 : 1)
-  useClosesOnMenu(open && phone, close, forgetScroll)
 
   return (
     <>
-      <InventoryToggle
-        open={open}
-        // 좁은 폭의 페이지는 본문과 함께 ＋ 를 가린다.
-        raised={addShown && !(open && phone)}
-        onPress={() => {
-          if (open) {
-            close()
-            return
-          }
-          rememberScroll()
-          useInventoryWindowStore.getState().toggle()
-        }}
-      />
-      {open ? <OpenInventory opened={opened} setOpened={setOpened} page={phone} onClose={close} /> : null}
+      <InventoryToggle open={open} raised={raised} onPress={open ? close : useInventoryWindowStore.getState().toggle} />
+      {open || onPage ? (
+        <OpenInventory opened={opened} setOpened={setOpened} shape={wide ? (open ? 'window' : 'hidden') : onPage ? 'page' : 'hidden'} onClose={close} />
+      ) : null}
     </>
   )
 }
 
-/**
- * 좁은 폭의 인벤토리 페이지를 메뉴로 닫는 훅. 다른 페이지로 옮기면 닫고, 보던 페이지의 메뉴를 다시 눌러도 닫는다. 보던 페이지의 메뉴는 주소가
- * 그대로라 누른 링크를 본다.
- *
- * @param onLeave 다른 페이지로 옮겨 닫기 직전. 옮긴 페이지를 앞 페이지의 스크롤 위치로 굴리지 않게 한다
- */
-function useClosesOnMenu(page: boolean, close: () => void, onLeave: () => void): void {
-  const pathname = usePathname()
-  const openedAt = useRef(pathname)
-
-  useLayoutEffect(() => {
-    if (!page) {
-      openedAt.current = pathname
-      return
-    }
-    if (openedAt.current === pathname) return
-    openedAt.current = pathname
-    onLeave()
-    close()
-  })
-
-  useEffect(() => {
-    if (!page) return
-    const onClick = (event: MouseEvent) => {
-      const link = event.target instanceof Element ? event.target.closest('a') : null
-      if (link !== null && link.origin === window.location.origin && link.pathname === window.location.pathname) close()
-    }
-    document.addEventListener('click', onClick)
-    return () => document.removeEventListener('click', onClick)
-  })
-}
+/** 판이 서는 모양. `hidden` 은 창을 연 채 1024 미만으로 좁힌 동안이다 */
+type InventoryShape = 'window' | 'page' | 'hidden'
 
 /**
  * 열린 인벤토리. 칸을 읽고, 칸 메뉴와 메뉴가 여는 창을 세운다. 폭이 바뀌면 창과 페이지가 서로 바뀌고, 고른 탭과 위에 연 창은 남는다.
- *
- * @param props.page 좁은 폭의 페이지로 서는가
  */
 function OpenInventory({
   opened,
   setOpened,
-  page,
+  shape,
   onClose,
 }: {
   readonly opened: Opened | null
   readonly setOpened: Dispatch<SetStateAction<Opened | null>>
-  readonly page: boolean
+  readonly shape: InventoryShape
   readonly onClose: () => void
 }) {
   const pageSlot = useInventoryWindowStore((state) => state.pageSlot)
@@ -156,6 +136,13 @@ function OpenInventory({
   const [menu, setMenu] = useState<{ readonly cell: InventoryCell; readonly rect: ReturnType<typeof cellMenuAnchorOf> } | null>(null)
   /** 메뉴를 붙인 칸. 바깥 누르기를 가를 때 칸 자신은 바깥이 아니다 */
   const menuAnchor = useRef<HTMLElement | null>(null)
+
+  // 칸 메뉴는 누른 칸에 붙어 있어, 그 칸이 사라지면 함께 닫는다.
+  const [menuShape, setMenuShape] = useState(shape)
+  if (menuShape !== shape) {
+    setMenuShape(shape)
+    setMenu(null)
+  }
 
   const menuKey = menu === null ? null : inventoryCellKeyOf(menu.cell)
   const ownerOf = (cell: InventoryItemCell) => data?.owners[cell.item.id] ?? ''
@@ -220,10 +207,8 @@ function OpenInventory({
 
   return (
     <>
-      {page ? (
-        // 페이지가 설 칸은 본문을 가리며 함께 생긴다.
-        pageSlot === null ? null : createPortal(<InventoryPage {...board} onAdd={onAdd} onFaq={onFaq} onBack={unlessWaiting(onClose)} />, pageSlot)
-      ) : (
+      {shape === 'page' && pageSlot !== null ? createPortal(<InventoryPage {...board} onAdd={onAdd} onFaq={onFaq} />, pageSlot) : null}
+      {shape === 'window' ? (
         <InventoryWindow
           {...board}
           collapsed={collapsed}
@@ -243,7 +228,7 @@ function OpenInventory({
           onFaq={onFaq}
           onClose={unlessWaiting(onClose)}
         />
-      )}
+      ) : null}
 
       {menu === null ? null : (
         <InventoryCellMenu

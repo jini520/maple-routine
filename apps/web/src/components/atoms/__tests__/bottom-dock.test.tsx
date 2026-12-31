@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-// 바닥 고정 영역이 높이를 재서 폭 구간 상자에 적는지. 문서 끝 여백과 가방 단추의 자리가 이 값을 쓴다.
+// 바닥 고정 영역이 높이를 재서 폭 구간 상자에 적는지. 문서 끝 여백이 이 값을 쓴다.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 

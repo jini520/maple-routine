@@ -29,8 +29,8 @@ export interface CashbookHeadView {
 /**
  * 가계부 본문. 앱의 `CashbookScreen` 과 같은 흐름(기간 · 기간 합계 · 달력 · 고른 날)을 위에서 아래로 놓는다.
  *
- * 넓은 폭의 제목 줄은 제목 · 기간 스테퍼 · (빈자리) · 할 일 · 주간/월간 탭이다. 중간 폭은 기간 스테퍼가 아래 줄 왼쪽으로, 좁은 폭은 할 일 ·
- * 탭이 아래 줄 오른쪽으로, 기간 스테퍼가 그 아래 가운데로 내려간다. `거래 내역` 은 2차 메뉴의 따로 된 페이지라 제목 줄에 버튼을 두지 않는다.
+ * 넓은 폭의 제목 줄은 제목 · 기간 스테퍼 · (빈자리) · 할 일 · 주간/월간 탭이다. 1024 미만은 제목과 탭만 제목 줄에 두고 기간 스테퍼가 아래 줄로
+ * 내려간다. 할 일은 떠 있는 ＋ 가 한다. `거래 내역` 은 2차 메뉴의 따로 된 페이지라 제목 줄에 버튼을 두지 않는다.
  *
  * @example <CashbookBody faq={faq} caption={caption} head={head} summary={<PeriodSummary … />} calendar={<CalendarGrid … />} day={…} />
  */
@@ -48,7 +48,7 @@ export function CashbookBody({
   /** 실시간 값을 받은 시각(`12:34:56 기준`). 모르면 빈 글자 */
   readonly caption: string
   readonly head: CashbookHeadView
-  /** 탭 앞에 서는 할 일(`＋ 기록 추가`). 없으면 탭만 선다 */
+  /** 넓은 폭에서 탭 앞에 서는 할 일(`＋ 기록 추가`). 없으면 탭만 선다 */
   readonly actions?: ReactNode
   readonly summary: ReactNode
   readonly calendar: ReactNode
@@ -71,27 +71,12 @@ export function CashbookBody({
         </PageTitleRow>
       )
     }
-    if (frame === 'mid') {
-      return (
-        <>
-          <PageTitleRow title="가계부" faq={faq} caption={caption}>
-            {actions}
-            {segment}
-          </PageTitleRow>
-          <div className="flex">{stepper}</div>
-        </>
-      )
-    }
     return (
       <>
-        <div className="flex flex-col gap-3">
-          <PageTitleRow title="가계부" faq={faq} caption={caption} />
-          <div className="flex items-center justify-end gap-2.5">
-            {actions}
-            {segment}
-          </div>
-        </div>
-        <div className="flex justify-center">{stepper}</div>
+        <PageTitleRow title="가계부" faq={faq} caption={caption}>
+          {segment}
+        </PageTitleRow>
+        <div className="flex phone:justify-center">{stepper}</div>
       </>
     )
   }

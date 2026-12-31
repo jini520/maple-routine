@@ -291,6 +291,13 @@ describe('테마 상자', () => {
     expect(css).toContain('.canvas-page [data-frame-column]{min-height:0}')
   })
 
+  // 캔버스 문서에 여백이 들어가면 칸이 아니라 캔버스 화면 전체가 길어지고, 떠 있는 단추는 바닥글을 덮는다
+  it('떠 있는 단추의 끝 여백은 문서가 아니라 페이지 상자가 든다', () => {
+    expect(css).toContain('body{padding-bottom:0!important}')
+    expect(css).toMatch(/\.canvas-page:has\(\[data-fab\][^{]*\{padding-bottom:92px\}/)
+    expect(css).toMatch(/\.canvas-page:has\(\[data-fab=upper\][^{]*\{padding-bottom:160px\}/)
+  })
+
   // 칸 문서는 캔버스 화면만큼 높아서, `dvh` 로 센 창 높이(`82dvh`)가 화면 한 장이 아니라 캔버스 화면 높이에서 선다
   it('웹 화면 CSS 는 `dvh` 를 칸의 화면 높이(넓음 `VIEWPORT_HEIGHT`, 좁음 · 중간 `FRAME_SCREENS`)로 센다', () => {
     const declarations = [...css.matchAll(/\{([^{}]*)\}/g)].map((match) => match[1])

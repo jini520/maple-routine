@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-// 좁음 · 중간 폭의 웹 보스 수입. 좁은 폭에서 제목 아래 줄로 내려간 단추, 눌러 펼치는 캐릭터 카드, 창으로 남는 드롭 기록, 목록은 페이지이고
+// 좁음 · 중간 폭의 웹 보스 수입. 떠 있는 아이템 가격 입력, 좁은 폭에서 눌러 펼치는 캐릭터 카드, 창으로 남는 드롭 기록, 목록은 페이지이고
 // 가격 단계만 창인 아이템 가격 입력과 그 뒤로 가기, 중간 폭의 왼쪽 목록 · 오른쪽 상세를 본다. 넓은 폭은 `boss-profit.test.tsx` 와
 // `boss-drops.test.tsx` 가 본다.
 import type { DropPriceGroup } from '@maple-routine/core/features/boss-profit/drop-price-store'
@@ -57,7 +57,7 @@ jest.mock('@maple-routine/core/features/boss-profit/round-view', () => ({
   useBossProfitRound: () => ({ characterIssues: { c: 'unavailable' }, staleCharacterNames: [], hasNetworkFailure: false, error: null }),
 }))
 jest.mock('@maple-routine/core/features/boss-profit/drop-price-store', () => ({ useDropPriceStore: () => mockPriceStore() }))
-jest.mock('@maple-routine/core/features/boss-profit/use-unpriced-drop-count', () => ({ useUnpricedDropCount: () => null }))
+jest.mock('@maple-routine/core/features/boss-profit/use-unpriced-drop-count', () => ({ useUnpricedDropCount: () => mockUnpriced }))
 jest.mock('@maple-routine/core/features/boss-profit/use-period-error-toast', () => ({ usePeriodLoadErrorToast: () => {} }))
 jest.mock('@maple-routine/core/features/boss-profit/monthly-crystals', () => ({
   ...jest.requireActual<object>('@maple-routine/core/features/boss-profit/monthly-crystals'),
@@ -88,6 +88,8 @@ const TRACKED = ['a', 'b', 'c']
 let mockTracked = TRACKED
 /** 이름을 아는 캐릭터 */
 let mockProfiles: object = { a: {} }
+/** 가격을 적지 않은 드롭의 수. 모르면 `null` */
+let mockUnpriced: number | null = null
 /** 기간 스냅샷에서 바꿀 값 */
 let mockSnapshot = {}
 const WEEK = getCurrentBossProfitPeriod('weekly', new Date()).periodKey
@@ -182,6 +184,7 @@ beforeEach(() => {
   resetNexonMaintenanceForTest()
   mockProfiles = { a: {} }
   mockSnapshot = {}
+  mockUnpriced = null
   window.history.replaceState({ at: 'profit' }, '', '/profit')
   window.scrollTo = jest.fn()
   mockProfitStore.setState(resetPeriod('weekly'))
@@ -247,16 +250,26 @@ async function typeAmount(value: string): Promise<void> {
 const PRICE = '아이템 가격 입력'
 
 describe('제목 줄', () => {
-  // 폭 390 에서 제목 · 기간 · 단추를 한 줄에 두면 제목이 잘린다.
-  it('좁은 폭은 `아이템 가격 입력` · 탭이 제목 아래 줄에, 중간 폭은 제목 줄에 선다. 기간은 두 폭 모두 그 줄 밖이다', async () => {
-    const line = () => button(PRICE).closest(':has([role="radiogroup"])')!
-    await show('phone')
-    expect(line().querySelector('h1')).toBeNull()
-    expect(line().contains(button('이전 기간'))).toBe(false)
+  it('두 폭 모두 제목 줄에는 탭만 있고, `아이템 가격 입력` 은 주간에만 미입력 건수를 달고 떠 있다', async () => {
+    mockUnpriced = 12
+    for (const frame of ['phone', 'mid'] as const) {
+      await show(frame)
+      await press('주간')
+      const line = container.querySelector('h1')!.closest(':has([role="radiogroup"])')!
+      const floating = button(`${PRICE}, 미입력 12건`)
+      expect(line.contains(floating)).toBe(false)
+      expect(line.contains(button('이전 기간'))).toBe(false)
+      expect(floating.closest('[data-fab]')?.textContent).toBe('9+')
 
-    await show('mid')
-    expect(line().querySelector('h1')).not.toBeNull()
-    expect(line().contains(button('이전 기간'))).toBe(false)
+      await press('월간')
+      expect(container.querySelector('[data-fab]')).toBeNull()
+    }
+  })
+
+  it('넓은 폭은 제목 줄의 글자 버튼이고 떠 있는 단추가 없다', async () => {
+    await show('wide')
+    expect(container.querySelector('h1')!.closest(':has([role="radiogroup"])')!.contains(button(PRICE))).toBe(true)
+    expect(container.querySelector('[data-fab]')).toBeNull()
   })
 })
 

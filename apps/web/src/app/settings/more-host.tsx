@@ -8,7 +8,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 
 import { MoreBody } from '../../components/templates/MoreBody'
 import { useLatestReleaseNotes, useNoticeFeed } from '../../features/notices/NoticeFeedProvider'
-import { useFrame } from '../../frame/use-frame'
+import { useTutorialLayout } from '../../frame/use-tutorial-layout'
 import { useNoticeModal } from '../site-notice-modals'
 import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
@@ -33,7 +33,7 @@ export function MoreHost() {
     () => `웹 / ${navigator.userAgent}`,
     () => '웹',
   )
-  const layout = useFrame() === 'phone' ? 'narrow' : 'wide'
+  const layout = useTutorialLayout()
   // 뒤로 가기로 다른 페이지에 가면 튜토리얼이 그 페이지를 덮는다. 로그인이 풀린 채 두면 다시 로그인했을 때 보던 동작이 뜬다.
   useEffect(() => stopTutorial, [access])
 

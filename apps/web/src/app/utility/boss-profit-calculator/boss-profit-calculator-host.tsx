@@ -17,7 +17,7 @@ import { CalculatorBossPickerModal, CalculatorRecordsModal } from '../../../comp
 import { NoticeModal } from '../../../components/organisms/NoticeModal'
 import { PartySizeModal } from '../../../components/organisms/PartySizeModal'
 import { BossProfitCalculatorBody } from '../../../components/templates/BossProfitCalculatorBody'
-import { useFrame } from '../../../frame/use-frame'
+import { useTutorialLayout } from '../../../frame/use-tutorial-layout'
 import { useWebSession } from '../../web-shell'
 import { BossProfitCalculatorView } from './boss-profit-calculator-view'
 
@@ -60,7 +60,7 @@ function CalculatorContent({ faq }: { readonly faq: ReturnType<typeof useFaqShee
   const [open, setOpen] = useState<OpenWindow | null>(null)
   const close = () => setOpen(null)
   const { selected } = board
-  useTutorialPage('calculator', { visible: true, ready: board.loaded, layout: useFrame() === 'phone' ? 'narrow' : 'wide' })
+  useTutorialPage('calculator', { visible: true, ready: board.loaded, layout: useTutorialLayout() })
   /** 서버 답을 기다리는 저장을 누른 버튼. `direct` 는 묻지 않고 바로 남기는 `결과 저장` */
   const [saving, setSaving] = useState<CalculatorSaveMode | 'direct' | null>(null)
 

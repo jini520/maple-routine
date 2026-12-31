@@ -122,8 +122,9 @@ function CashbookContent() {
   const [recordWindow, setRecordWindow] = useState<RecordWindow | null>(() =>
     arrival?.kind === 'entry' && canOpenOnWeb(arrival.entry) ? { kind: 'edit', entry: arrival.entry } : null,
   )
+  const frame = useFrame()
   // 받는 중이라 창이 아직 서지 않은 동안은 뒤로 가기가 페이지를 떠난다.
-  useBackClosesWindow(recordWindow !== null && canEnter, useFrame() === 'phone', () => setRecordWindow(null))
+  useBackClosesWindow(recordWindow !== null && canEnter, frame === 'phone', () => setRecordWindow(null))
   const [priceDrop, setPriceDrop] = useState(() => (arrival?.kind === 'drop' ? arrival : null))
   /** 창의 캐릭터 고르개 · 메이플 ID 보기 · 메포 시세 기본값. 들어올 때 한 번 읽는다. 추적 목록이 창을 여는 사이에 바뀌지 않는다 */
   const characters = useTrackedCharacters()
@@ -138,7 +139,7 @@ function CashbookContent() {
   const [lastEpicDungeonRewards, setLastEpicDungeonRewards] = useState<LastEpicDungeonRewards>({})
   /** 새 헥사 폼의 두 체크(보관 사용 · 보관 몫도 지출). 사냥과 같은 까닭으로 저장한 값을 든다 */
   const [hexaStorageChecks, setHexaStorageChecks] = useState<HexaStorageChecks>({ useStorage: false, storageAsSpend: false })
-  /** 제목 줄의 `＋ 기록 추가`. 이것이 화면 밖으로 굴러 나가면 오른쪽 아래 ＋ 가 선다 */
+  /** 넓은 폭의 제목 줄에 있는 `＋ 기록 추가`. 이것이 화면 밖으로 굴러 나가면 오른쪽 아래 ＋ 가 선다 */
   const addRef = useRef<HTMLSpanElement>(null)
 
   // 넘긴 기록의 날짜가 든 기간으로 옮겨 그 날을 고르고, 받은 기록은 곧바로 지운다.
@@ -237,7 +238,8 @@ function CashbookContent() {
         canOpenRecord={canOpenOnWeb}
         onOpenEnhancedItem={setCorrectingItem}
       />
-      {records.state === 'failed' ? null : (
+      {/* 1024 미만의 ＋ 는 늘 떠 있어 `CashbookView` 가 그린다. */}
+      {frame !== 'wide' || records.state === 'failed' ? null : (
         <SpeedDial
           label="기록 추가"
           items={RECORD_ITEMS}

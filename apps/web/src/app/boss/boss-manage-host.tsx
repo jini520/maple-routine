@@ -13,7 +13,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { BossManageContent, BossManageModal, UnsavedBossManageNotice, useBossManage, type BossManageSource } from '../../components/organisms/BossManageModal'
 import { BossManageBody, type BossManagePageState } from '../../components/templates/BossManageBody'
-import { useFrame } from '../../frame/use-frame'
+import { useTutorialLayout } from '../../frame/use-tutorial-layout'
 import { useLeaveGuard } from '../../lib/leave-guard'
 import { afterPageEntryReleased, releasePageEntry, restorePageEntry, useBackClosesPage } from '../../navigation/back-closes-page'
 
@@ -32,7 +32,7 @@ export function useBossManageSource(characters: readonly BossCharacterView[]): B
 
 /** 보스 관리에 처음 들어온 사람에게 튜토리얼을 띄운다 */
 function useBossManageTutorial({ trackedOcids, characters }: Pick<BossSchedule, 'trackedOcids' | 'characters'>): void {
-  const layout = useFrame() === 'phone' ? 'narrow' : 'wide'
+  const layout = useTutorialLayout()
   useTutorialPage('boss-manage', { visible: true, ready: hasLoadedCharacters(trackedOcids, characters), layout })
 }
 
