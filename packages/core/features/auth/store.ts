@@ -30,6 +30,8 @@ import { currentCredential } from './current-credential'
 import { reusableNexonAccountId } from './reentry-account-id'
 import { destinationOf, planInvalidSubKey, retireInvalidSubKey, type InvalidKeyDestination } from './key-problem'
 import { useAccountManageOpenStore } from '../account-manage/open-request'
+import { useDataStartDateStore } from '../data-start-date/store'
+import { useMvpAskStore } from '../mvp-grade/flow-store'
 import {
   authReducer,
   initialAuthState,
@@ -106,6 +108,16 @@ export interface AuthStore extends AuthState {
  * 그사이 첫 로그인은 끝까지 가므로 사용자는 로그인이 됐는데도 실패했다는 말을 듣는다.
  */
 let nexonSignInRunning = false
+
+/**
+ * 진입 단계를 로그인으로 되돌리는 일. 떠나는 사람에게 묻고 있던 MVP 등급과 기록 시작일도 거둔다. 남기면 다시 로그인한 사람에게 앞
+ * 사람의 메이플 ID 를 묻는다.
+ */
+function returnToSignIn(): void {
+  useMvpAskStore.setState({ ask: null, accounts: [] })
+  useDataStartDateStore.setState({ asking: false })
+  useAppEntryStore.getState().reset()
+}
 
 /** 키마다 마지막으로 띄운 429 알림의 차례와 시각. 기기에 남기지 않는다. 앱을 다시 켜면 처음부터 센다 */
 const rateLimitNotices = new Map<string, { attempt: number; at: number }>()
@@ -350,7 +362,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
       } catch {
         // 무엇을 적었는지 모르면 아래 지우기 실패와 같이 로그인 화면으로 보낸다.
         set((state) => authReducer(state, { type: 'SIGNED_OUT' }))
-        useAppEntryStore.getState().reset()
+        returnToSignIn()
         return
       }
       if (plan !== null) {
@@ -389,7 +401,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
     // 이동은 상태를 뒤집는 것으로 일어난다. 스토어는 라우터를 모른다. 화면 목록을 가르는 진입
     // 게이트도 함께 되돌린다.
     set((state) => authReducer(state, { type: 'SIGNED_OUT' }))
-    useAppEntryStore.getState().reset()
+    returnToSignIn()
   },
 
   // 로그인 화면과 today 의 연동 시트가 함께 쓴다. 두 자리가 같은 끝을 내야 한다.
@@ -417,7 +429,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
     if (남은수단 !== null) return true
 
     set((state) => authReducer(state, { type: 'SIGNED_OUT' }))
-    useAppEntryStore.getState().reset()
+    returnToSignIn()
     return false
   },
 
@@ -433,7 +445,7 @@ export const useAuthStore = create<AuthStore>()((set, get) => ({
     // 넥슨 로그인과 메인 키를 지운다. 부계정 키는 그 로그인에 귀속된 채 남아, 같은 넥슨 ID 로 다시 로그인하면 이어진다.
     await signOutAuth()
     set((state) => authReducer(state, { type: 'SIGNED_OUT' }))
-    useAppEntryStore.getState().reset()
+    returnToSignIn()
   },
 
   async deleteAccount() {

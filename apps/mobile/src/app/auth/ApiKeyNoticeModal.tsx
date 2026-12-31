@@ -142,6 +142,8 @@ export function ApiKeyNoticeModal(): React.JSX.Element | null {
           description={destination !== null ? INVALID_KEY_BODY[destination] : NOTICE_COPY[apiKeyNotice.kind].body}
           action={{ label: '확인', onPress: () => void confirmApiKeyNotice() }}
           // 닫을 수 없어 `onClose` 를 넘기지 않는다. 뒤에 있는 화면이 이미 제 기능을 못 해 닫아서 돌아갈 곳이 없다.
+          // 로그인 만료는 화면과 상관없이 와서 다른 모달이 떠 있을 수 있다. iOS 는 그 위에 새 창을 띄우지 못한다.
+          alone={apiKeyNotice.kind === 'signInRequired'}
           testId="api-key-notice-overlay"
         />
       )}

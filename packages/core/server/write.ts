@@ -10,6 +10,7 @@
  */
 import { API_BASE_URL } from './base-url'
 import { whenAdmitted } from './admission'
+import { reportSessionRejection } from './session-rejected'
 
 /**
  * 얼마나 기다리나. 조회(4~8초)보다 길다. 기기 저장이 끝난 뒤 배경으로 나가는 요청이라 사용자를 기다리게 하지 않는다.
@@ -43,7 +44,9 @@ async function request<T>(
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
-    return await read(await fetch(`${API_BASE_URL}${path}`, { ...init, signal: controller.signal }), controller.signal)
+    const response = await fetch(`${API_BASE_URL}${path}`, { ...init, signal: controller.signal })
+    reportSessionRejection(init, response.status)
+    return await read(response, controller.signal)
   } catch {
     // 연결이 안 됐거나 상한에 걸려 끊겼다. 서버가 답한 적이 없으므로 요청을 탓할 근거가 없다.
     return null

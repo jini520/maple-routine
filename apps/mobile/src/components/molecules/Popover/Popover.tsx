@@ -14,6 +14,7 @@ import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
 import { usePopoverPlacement } from '../../../hooks/usePopoverPlacement'
 import { CARET_HEIGHT, CARET_OVERLAP, CARET_WIDTH, anchorPopover } from '@maple-routine/core/lib/popover-anchor'
 import { useInDemo } from '../../../lib/demo-stage'
+import { useNativeModalGate } from '../../../lib/native-modal-gate'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { useThemeAppearance } from '../../../theme/context'
 import { buildPopoverScopeVariables, toColorVariableName } from '../../../theme/theme-vars'
@@ -86,6 +87,7 @@ export function PopoverLayer(props: {
   children: ReactNode
 }): React.JSX.Element {
   const inDemo = useInDemo()
+  const gate = useNativeModalGate(!inDemo)
   const { onClose } = props
   // 돌리면 앵커가 다른 자리로 간다. 전에 잰 자리에 두면 상자가 엉뚱한 것을 가리킨다.
   useEffect(() => {
@@ -96,7 +98,8 @@ export function PopoverLayer(props: {
   if (inDemo) return <View style={StyleSheet.absoluteFill}>{props.children}</View>
   return (
     <Modal
-      visible
+      visible={gate.visible}
+      onDismiss={gate.onDismiss}
       transparent
       animationType="none"
       statusBarTranslucent

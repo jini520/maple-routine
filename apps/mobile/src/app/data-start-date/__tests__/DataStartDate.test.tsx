@@ -26,6 +26,7 @@ import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
 import { historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
 import { useDataStartDateStore } from '@maple-routine/core/features/data-start-date/store'
+import { useLiveUpdateStore } from '@maple-routine/core/features/live-update/store'
 import { useMvpAskStore } from '@maple-routine/core/features/mvp-grade/flow-store'
 import { useServerPullStore } from '@maple-routine/core/features/server-sync/pulled'
 import { getEarliestHandEntries } from '@maple-routine/core/storage/data-start-date'
@@ -149,6 +150,17 @@ describe('DataStartDateHost', () => {
     const view = await renderOverlay(<DataStartDateHost />)
 
     expect(view.queryByText('기록을 시작할 날짜를 골라 주세요')).toBeNull()
+  })
+
+  it('업데이트 완료 안내가 서 있으면 그 안내를 닫은 뒤에 뜬다', async () => {
+    useAppEntryStore.setState({ stage: 'ready' })
+    useDataStartDateStore.setState({ asking: true })
+    useLiveUpdateStore.setState({ justUpdated: true })
+    const view = await renderOverlay(<DataStartDateHost />)
+    expect(view.queryByText('기록을 시작할 날짜를 골라 주세요')).toBeNull()
+
+    await act(async () => useLiveUpdateStore.getState().dismissUpdated())
+    expect(view.getByText('기록을 시작할 날짜를 골라 주세요')).toBeTruthy()
   })
 })
 

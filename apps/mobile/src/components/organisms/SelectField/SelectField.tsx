@@ -16,6 +16,7 @@ import {
 import Animated, { Easing, Keyframe, useAnimatedStyle, useDerivedValue, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useNativeModalGate } from '../../../lib/native-modal-gate'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { ChevronDownIcon, PressableCell, Text } from '../../atoms'
 import { boxShadowOf } from '@maple-routine/core/lib/shadow'
@@ -123,6 +124,7 @@ export function SelectField(props: SelectFieldProps): React.JSX.Element {
   const triggerRef = useRef<View | null>(null)
   const { definition } = useThemeAppearance()
   const [isOpen, setIsOpen] = useState(false)
+  const gate = useNativeModalGate(isOpen)
   const [anchor, setAnchor] = useState<{
     left: number
     top: number
@@ -278,7 +280,8 @@ export function SelectField(props: SelectFieldProps): React.JSX.Element {
         // (`&& ( … )` 안은 JS 표현식 자리라 `{/* */}` 이 아니라 `//` 다.)
         <Modal
           testID={`${props.testID}-modal`}
-          visible
+          visible={gate.visible}
+          onDismiss={gate.onDismiss}
           transparent
           animationType="none"
           statusBarTranslucent

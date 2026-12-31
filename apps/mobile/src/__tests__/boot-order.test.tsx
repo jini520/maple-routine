@@ -42,6 +42,9 @@ jest.mock('@maple-routine/core/features/app-entry/store', () => ({
     }),
 }))
 
+/** `ApiKeyNoticeModal` 이 읽는 알림. 평소에는 꺼 둔다. */
+const mockAuthNotice = { current: null as { kind: string; apiKey: null } | null }
+
 // 인증과 진입 단계가 **각각** 저장소를 읽는다. 둘 다 apiKey 를 보지만 묻는 것이 달라서
 // (로그인했는가 · 어느 화면이 서는가) 한쪽이 다른 쪽에서 파생되지 않는다.
 jest.mock('@maple-routine/core/features/auth/store', () => ({
@@ -51,8 +54,7 @@ jest.mock('@maple-routine/core/features/auth/store', () => ({
       restoreFromStorage: async () => {
         mockCalls.push('restore:auth')
       },
-      // `ApiKeyNoticeModal` 이 읽는 둘. 이 파일의 관심사가 아니라 꺼진 상태로 둔다.
-      apiKeyNotice: null,
+      apiKeyNotice: mockAuthNotice.current,
       confirmApiKeyNotice: async () => {},
     }),
 }))
@@ -251,6 +253,7 @@ import { useNoticeViewStore, useWaitingRoomStore } from '@maple-routine/core/fea
 import { AppShell } from '../app/AppShell'
 import { BOOT_SPLASH_HOLD_MS } from '../app/BootSplash'
 import { renderOverlay } from '../components/__tests__/render-atom'
+import { NATIVE_MODAL_CLOSE_CAP_MS } from '../lib/native-modal-gate'
 import { installAppStateFocus } from '@maple-routine/core/features/query/app-focus'
 
 const RN_ROOT = path.resolve(__dirname, '../..')
@@ -269,6 +272,7 @@ describe('① 셸이 무엇을 언제 하는가', () => {
     useNoticeViewStore.setState({ viewing: false })
     mockEndNoticeView.mockClear()
     mockFirstSync.phase = 'idle'
+    mockAuthNotice.current = null
     mockRestoreFirstSync.mockClear()
     mockStartChangedPoll.mockClear()
     mockStopChangedPoll.mockClear()
@@ -477,6 +481,22 @@ describe('① 셸이 무엇을 언제 하는가', () => {
   })
 
   // 로그인 · 캐릭터 설정 화면을 가리면 신원을 세울 수 없어 처음 동기화가 시작하지 못한다.
+  // 세션이 거절되면 처음 동기화가 끝나지 않는다. 잠금 뒤에 두면 다시 로그인할 길이 없다.
+  it('처음 동기화 잠금 위에도 로그인 만료 모달이 혼자 선다', async () => {
+    mockFirstSync.phase = 'running'
+    mockLiveUpdate.status = 'ready-to-apply'
+    mockAuthNotice.current = { kind: 'signInRequired', apiKey: null }
+    const view = await renderOverlay(<AppShell />)
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(NATIVE_MODAL_CLOSE_CAP_MS)
+    })
+
+    expect(view.getByTestId('first-sync-lock')).toBeTruthy()
+    expect(view.getByText('넥슨 로그인이 만료됐습니다')).toBeTruthy()
+    expect(view.queryByText('업데이트 준비 완료')).toBeNull()
+    mockLiveUpdate.status = 'idle'
+  })
+
   it('앱이 열리기 전의 진입 화면은 처음 동기화 잠금이 가리지 않는다', async () => {
     mockFirstSync.phase = 'running'
     mockEntry.stage = 'signIn'

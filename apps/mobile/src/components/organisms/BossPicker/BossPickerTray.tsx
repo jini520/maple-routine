@@ -27,6 +27,7 @@ import { BossPortrait } from '../../molecules/BossPortrait/BossPortrait'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { useInDemo } from '../../../lib/demo-stage'
+import { useNativeModalGate } from '../../../lib/native-modal-gate'
 import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { groupBossesByCharacter, moveWithinGroup } from '@maple-routine/core/features/party-appointments/boss-groups'
 import { bossShortNameOf, bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
@@ -126,6 +127,7 @@ function FlyingPortrait(props: {
   onDone: () => void
 }): React.JSX.Element {
   const { flight, to, from } = props
+  const gate = useNativeModalGate(true)
   const progress = useSharedValue(0)
   const left = from.left
   const top = from.top
@@ -159,7 +161,7 @@ function FlyingPortrait(props: {
   // 자리는 바깥 View 가 잡고 Animated.View 에는 움직임만 준다. 정적 스타일을 함께 주면 그쪽이 버려져
   // 초상이 창 왼쪽 위 구석에 그려졌다(실측).
   return (
-    <Modal visible transparent animationType="none" statusBarTranslucent navigationBarTranslucent>
+    <Modal visible={gate.visible} onDismiss={gate.onDismiss} transparent animationType="none" statusBarTranslucent navigationBarTranslucent>
       <View pointerEvents="none" style={{ position: 'absolute', left, top, width: TILE_PORTRAIT, height: TILE_PORTRAIT }}>
         <Animated.View style={style}>
           <BossPortrait

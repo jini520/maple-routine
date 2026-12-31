@@ -4,6 +4,7 @@ import { act, fireEvent } from '@testing-library/react-native'
 
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { useAppEntryStore } from '@maple-routine/core/features/app-entry/store'
+import { useLiveUpdateStore } from '@maple-routine/core/features/live-update/store'
 import { useMvpAskStore } from '@maple-routine/core/features/mvp-grade/flow-store'
 import { useTaskRunnerStore } from '@maple-routine/core/features/resumable-task/store'
 import { MvpGradeHost } from '../MvpGradeHost'
@@ -15,6 +16,7 @@ beforeEach(() => {
   evaluate = jest.fn(async () => {})
   complete = jest.fn(async () => {})
   useMvpAskStore.setState({ ask: null, accounts: [], weeklyOff: false, evaluate, complete })
+  useLiveUpdateStore.setState({ justUpdated: false })
   // 끝나지 않은 작업을 확인했고 도는 작업이 없다
   useTaskRunnerStore.setState({ checked: true, running: false, resume: null, progress: null })
 })
@@ -86,5 +88,20 @@ describe('MvpGradeHost', () => {
       expect.objectContaining({ choices: [expect.objectContaining({ accountId: 'A', grade: 'normal' })] }),
       expect.any(Date),
     )
+  })
+
+  // iOS 는 떠 있는 창 때문에 못 띄운 창을 그 창이 닫힌 뒤에도 다시 띄우지 않는다. 함께 그리면 이번 실행에서 등급을 묻지 못한다.
+  it('업데이트 완료 안내가 서 있으면 그 안내를 닫은 뒤에 뜬다', async () => {
+    useAppEntryStore.setState({ stage: 'ready' })
+    useLiveUpdateStore.setState({ justUpdated: true })
+    useMvpAskStore.setState({
+      ask: { kind: 'select', accountIds: ['A'], bulk: false },
+      accounts: [{ accountId: 'A', summary: null, portraitUrl: null, currentGrade: null }],
+    })
+    const view = await renderOverlay(<MvpGradeHost />)
+    expect(view.queryByText('MVP 등급을 알려주세요')).toBeNull()
+
+    await act(async () => useLiveUpdateStore.getState().dismissUpdated())
+    expect(view.getByText('MVP 등급을 알려주세요')).toBeTruthy()
   })
 })
