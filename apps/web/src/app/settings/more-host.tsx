@@ -16,7 +16,7 @@ import { useWebSession } from '../web-shell'
 const subscribeNothing = () => () => {}
 
 /**
- * 더보기의 배선. 소식은 레이아웃이 받아 둔 것을 쓰고, 소식 창과 개발 노트 창은 레이아웃의 창을 연다.
+ * 더보기의 배선. 소식은 레이아웃이 받아 둔 것을 쓰고, 소식 창은 레이아웃의 창을 연다.
  *
  * 메일 본문 끝 줄은 브라우저 정보다. 앱이 적는 기기 정보처럼 문의를 받는 쪽이 어디서 생긴 일인지 알게 하려는 것이다. 로그인 전에는
  * 톱니가 설정 페이지 대신 로그인 창을 연다. 설정이 로그인해야 여는 주소이기 때문이다.
@@ -24,7 +24,7 @@ const subscribeNothing = () => () => {}
 export function MoreHost() {
   const faq = useFaqSheet('settings')
   const feed = useNoticeFeed()
-  const { openDetail, openList, openReleaseNotes } = useNoticeModal()
+  const { openDetail, openList } = useNoticeModal()
   const { access, openSignIn } = useWebSession()
   const releaseNotes = useLatestReleaseNotes()
   // 구운 HTML 은 어느 브라우저가 열지 모른다.
@@ -53,7 +53,6 @@ export function MoreHost() {
         onOpenDetail={openDetail}
         onOpenList={openList}
         onPlayTutorial={access === 'ready' ? play : undefined}
-        onOpenReleaseNotes={openReleaseNotes}
         onSignInForSettings={access === 'signedOut' ? openSignIn : undefined}
       />
     </>

@@ -53,8 +53,12 @@ function toBlocks(value: unknown): NoticeBlock[] | undefined {
   return blocks.length === 0 ? undefined : blocks
 }
 
-/** 계약을 지킨 것만 통과시킨다. 서버가 어겼을 때 빈 칸이 화면까지 흘러가면 안 된다. */
-function toNotice(value: unknown): Notice | null {
+/**
+ * 서버 공지 하나. 계약을 지킨 것만 통과시킨다. 서버가 어겼을 때 빈 칸이 화면까지 흘러가면 안 된다.
+ *
+ * @example const notice = parseNotice(body)
+ */
+export function parseNotice(value: unknown): Notice | null {
   if (typeof value !== 'object' || value === null) return null
   const n = value as Record<string, unknown>
 
@@ -130,7 +134,7 @@ export async function fetchNotices(
 
   const notices: Notice[] = []
   for (const one of items) {
-    const notice = toNotice(one)
+    const notice = parseNotice(one)
     if (notice !== null) notices.push(notice)
   }
   return notices
@@ -151,6 +155,6 @@ export async function fetchNotice(id: string): Promise<NoticeLookup> {
   if (response.status === 404) return { status: 'missing' }
   if (!('body' in response)) return { status: 'failed' }
 
-  const notice = toNotice(response.body)
+  const notice = parseNotice(response.body)
   return notice === null ? { status: 'failed' } : { status: 'found', notice }
 }

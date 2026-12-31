@@ -96,7 +96,7 @@ export function WebPage({
             />
           }
           noticeBar={<WebNoticeBar maspi={MASPI} notice={NOTICE} onNoticePress={noop} />}
-          footer={<WebFooter onOpenReleaseNotes={noop} />}
+          footer={<WebFooter />}
         >
           {children}
         </PageFrame>

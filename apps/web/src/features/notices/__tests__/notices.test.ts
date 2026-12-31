@@ -47,21 +47,25 @@ describe('ongoingBanners', () => {
 })
 
 describe('noticeOpenTarget', () => {
-  it('앱 공지는 링크가 있어도 상세 창을 연다', () => {
-    expect(noticeOpenTarget(notice({ id: 'a', link: 'https://x.test' }))).toEqual({ kind: 'detail' })
+  // 빌드할 때 구운 공지만 페이지가 있다. 마지막 배포 뒤에 올라온 공지는 창으로 본다.
+  it('앱 공지는 링크가 있어도 구운 공지면 그 페이지로, 아니면 상세 창을 연다', () => {
+    const app = notice({ id: 'a', link: 'https://x.test' })
+
+    expect(noticeOpenTarget(app, new Set(['a']))).toEqual({ kind: 'page', href: '/settings/notices/a' })
+    expect(noticeOpenTarget(app, new Set())).toEqual({ kind: 'detail' })
   })
 
   // 서버는 썬데이 밖의 넥슨 본문을 받지 않아 웹에 넥슨 상세가 없다.
   it('넥슨 공지는 넥슨 페이지를 연다', () => {
     const game = notice({ id: 'g', kind: 'game', link: 'https://maplestory.nexon.com/News/Notice/1' })
 
-    expect(noticeOpenTarget(game)).toEqual({ kind: 'external', href: 'https://maplestory.nexon.com/News/Notice/1' })
+    expect(noticeOpenTarget(game, new Set(['g']))).toEqual({ kind: 'external', href: 'https://maplestory.nexon.com/News/Notice/1' })
   })
 
   // 서버가 준 주소를 링크에 그대로 넣으므로 스크립트 주소는 누를 수 없어야 한다.
   it('웹 주소가 아니거나 주소가 없는 넥슨 공지는 열 곳이 없다', () => {
-    expect(noticeOpenTarget(notice({ id: 'g', kind: 'game', link: 'javascript:alert(1)' }))).toEqual({ kind: 'none' })
-    expect(noticeOpenTarget(notice({ id: 'u', kind: 'update' }))).toEqual({ kind: 'none' })
+    expect(noticeOpenTarget(notice({ id: 'g', kind: 'game', link: 'javascript:alert(1)' }), new Set())).toEqual({ kind: 'none' })
+    expect(noticeOpenTarget(notice({ id: 'u', kind: 'update' }), new Set())).toEqual({ kind: 'none' })
   })
 })
 

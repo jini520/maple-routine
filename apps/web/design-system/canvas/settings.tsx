@@ -1,6 +1,6 @@
 /**
- * 화면 캔버스의 `Web/더보기` 페이지. 더보기 · 설정 페이지와 그 위에 뜨는 소식 · 계정 · 캐릭터 · MVP 등급 창, 따로 그린 MVP 등급 묻는 창 ·
- * 작업 창 · 계정 관리 알림 창이다. 같은 종류의 Figma 섹션을 캔버스 화면 하나에 묶고, 좁음 · 중간 폭의 페이지는 끝에 둔다.
+ * 화면 캔버스의 `Web/더보기` 페이지. 더보기 · 설정 페이지, NOTICE · 개발 노트 · 자주 묻는 질문 페이지와 그 위에 뜨는 소식 · 계정 · 캐릭터 ·
+ * MVP 등급 창, 따로 그린 MVP 등급 묻는 창 · 작업 창 · 계정 관리 알림 창이다. 같은 종류의 Figma 섹션을 캔버스 화면 하나에 묶고, 좁음 · 중간 폭의 페이지는 끝에 둔다.
  *
  * 공지는 웹 디자인 시스템의 운영 공지이고 계정 · 캐릭터 · MVP 등급은 데모 값이다. 두 메이플 ID 는 데모 데이터처럼 6월 4일부터 블랙이다.
  * 데이터 삭제 물음의 건수와 작업 창에 보이는 건수는 Figma 의 같은 창에 적힌 값이다
@@ -15,17 +15,24 @@ import { dataStartChoiceRange, historyFloorDateKey } from '@maple-routine/core/f
 import { dataStartDateText } from '@maple-routine/core/features/data-start-date/copy'
 import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
+import { formatNoticeDate } from '@maple-routine/core/features/notice/format'
+import { noticeDisplayTitle } from '@maple-routine/core/features/notice/notice-display'
 import type { MvpGradeAccountView } from '@maple-routine/core/features/mvp-grade/settings-store'
 import { mvpBulkFeeTask, mvpRecalcFeeTask } from '@maple-routine/core/features/mvp-grade/tasks'
 import type { TaskStepView } from '@maple-routine/core/features/resumable-task/store'
 import { TRACKING_MODE_LABELS } from '@maple-routine/core/features/tracking-mode/copy'
 import { formatAppVersion } from '@maple-routine/core/lib/app-version'
+import { faqsTable } from '@maple-routine/core/lib/faq/faqs'
 import { mapleIdNameOf } from '@maple-routine/core/lib/maple-id-name'
 import { editDateBounds } from '@maple-routine/core/lib/mvp/history'
 import type { CacheDataCounts } from '@maple-routine/core/storage/cache-data'
 import type { NoticeKind } from '@maple-routine/core/types/notice'
+import type { ReleaseNote } from '@maple-routine/core/types/release-notes'
 import { Crown } from 'lucide-react'
 
+import { FaqItems } from '../../src/components/molecules/FaqItems'
+import { NoticeDetailBody } from '../../src/components/molecules/NoticeDetailBody'
+import { ReleaseNoteCard } from '../../src/components/molecules/ReleaseNoteCard'
 import {
   AccountLimitNotice,
   AccountManageModal,
@@ -50,14 +57,16 @@ import {
 } from '../../src/components/organisms/MvpGradeSettingsModals'
 import { NoticeDetailModal } from '../../src/components/organisms/NoticeDetailModal'
 import { NoticeListModal } from '../../src/components/organisms/NoticeListModal'
-import { ReleaseNotesModal } from '../../src/components/organisms/ReleaseNotesModal'
 import { TaskProgressWindow, TaskResumeWindow } from '../../src/components/organisms/TaskWindows'
 import { ThemeModal, WEB_THEME_LABELS } from '../../src/components/organisms/ThemeModal'
 import { TrackingModeModal } from '../../src/components/organisms/TrackingModeModal'
 import { AppSettingsBody } from '../../src/components/templates/AppSettingsBody'
 import { MoreBody } from '../../src/components/templates/MoreBody'
+import { PostPageBody } from '../../src/components/templates/PostPageBody'
 import type { KindFeed } from '../../src/features/notices/notice-feed'
 import { latestReleaseNotes } from '../../src/features/notices/release-note-heads'
+import { faqPostsOf, type FaqPost } from '../../src/features/posts/faq-posts'
+import { FAQ_LIST_PATH, faqPath, NOTICE_LIST_PATH, noticePath, RELEASE_NOTE_LIST_PATH, releaseNotePath } from '../../src/navigation/post-paths'
 import { webAppInfoPort } from '../../src/native/adapters/web-native'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import {
@@ -69,7 +78,7 @@ import {
   DEMO_SECOND_MAPLE_ID,
   demoMvpAccount,
 } from '../demo'
-import { DEMO_NOTICE_FEED, DEMO_UPDATE_BLOCKS, demoNotice } from '../notices'
+import { DEMO_NOTICE_FEED, DEMO_NOTICES, DEMO_UPDATE_BLOCKS, demoNotice } from '../notices'
 import { MANAGE } from './entry'
 import { noop, pressButton, Pressed, WebPage, windowScene } from './frame'
 import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
@@ -198,7 +207,6 @@ function MorePage({ theme, signedIn = true, children }: { readonly theme: WebThe
         onOpenDetail={noop}
         onOpenList={noop}
         onPlayTutorial={signedIn ? noop : undefined}
-        onOpenReleaseNotes={noop}
         onSignInForSettings={signedIn ? undefined : noop}
       />
       {children}
@@ -324,13 +332,84 @@ const ACCOUNTS_VIEW = { hasLogin: true, accounts: [LOGIN_ACCOUNT, SUB_KEY_ACCOUN
 const NOTICE_DETAIL = (): ReactNode => (
   <NoticeDetailModal notice={UPDATE_NOTICE} lookup={{ status: 'found', notice: { ...UPDATE_NOTICE, blocks: [...DEMO_UPDATE_BLOCKS] } }} onClose={noop} />
 )
-const RELEASE_NOTES_WINDOW = (): ReactNode => <ReleaseNotesModal notes={RELEASE_NOTES} from={null} onClose={noop} />
 const ABOUT = (): ReactNode => <AboutModal version={VERSION} onOpenPrivacy={noop} onSignOut={noop} onClearData={noop} onDeleteAccount={noop} onClose={noop} />
 const THEME = (theme: WebTheme): ReactNode => <ThemeModal current={theme} overFrame={false} onApply={noop} onClose={noop} />
 const TRACKING = (): ReactNode => <TrackingModeModal mode="auto" onApply={saved} onClose={noop} />
 const SIGN_OUT = (): ReactNode => <SignOutConfirm busy={false} onConfirm={noop} onClose={noop} />
 const CLEAR_DATA = (): ReactNode => <ClearDataModal counts={CACHE_COUNTS} busy={false} onConfirm={noop} onClose={noop} />
 const DELETE_ACCOUNT = (): ReactNode => <DeleteAccountConfirm busy={false} onConfirm={noop} onClose={noop} />
+
+type PostMode = 'list' | 'post'
+
+/**
+ * NOTICE 페이지. 배선(`notice-post-page.tsx`)처럼 앱 공지마다 그 글 주소로 가는 줄과, 고른 공지의 날짜 · 본문이다. 고른 공지는 공지 상세 창과
+ * 같은 `1.0.14 업데이트 안내` 이고, 마지막 웹 배포 뒤에 올라온 공지는 없는 때다
+ */
+function NoticePostPage({ theme, mode }: { readonly theme: WebTheme; readonly mode: PostMode }): React.JSX.Element {
+  const faq = useFaqSheet(mode === 'list' ? 'settings-notices' : 'settings-notice-detail')
+  return (
+    <WebPage pathname={mode === 'list' ? NOTICE_LIST_PATH : noticePath(UPDATE_NOTICE.id)} theme={theme}>
+      <PostPageBody
+        title="NOTICE"
+        faq={faq}
+        listHref={NOTICE_LIST_PATH}
+        rows={DEMO_NOTICES.app.map((notice) => ({ href: noticePath(notice.id), title: noticeDisplayTitle(notice), sub: formatNoticeDate(notice.publishedAt) }))}
+        selectedHref={noticePath(UPDATE_NOTICE.id)}
+        mode={mode}
+        postTitle={noticeDisplayTitle(UPDATE_NOTICE)}
+      >
+        <p className="text-xs text-text-muted">{formatNoticeDate(UPDATE_NOTICE.publishedAt)}</p>
+        <NoticeDetailBody body={{ kind: 'blocks', blocks: DEMO_UPDATE_BLOCKS }} />
+      </PostPageBody>
+    </WebPage>
+  )
+}
+
+/** 개발 노트 페이지. 배선(`release-note-post-page.tsx`)처럼 모든 버전의 줄과 `note` 의 카드다 */
+function ReleaseNotePostPage({ theme, note, mode }: { readonly theme: WebTheme; readonly note: ReleaseNote; readonly mode: PostMode }): React.JSX.Element {
+  const faq = useFaqSheet('settings-release-notes')
+  return (
+    <WebPage pathname={mode === 'list' ? RELEASE_NOTE_LIST_PATH : releaseNotePath(note.version)} theme={theme}>
+      <PostPageBody
+        title="개발 노트"
+        faq={faq}
+        listHref={RELEASE_NOTE_LIST_PATH}
+        rows={RELEASE_NOTES.map(({ version, date }) => ({ href: releaseNotePath(version), title: version, sub: date }))}
+        selectedHref={releaseNotePath(note.version)}
+        mode={mode}
+        postTitle={note.version}
+        showHeading={false}
+      >
+        <ReleaseNoteCard note={note} />
+      </PostPageBody>
+    </WebPage>
+  )
+}
+
+/** 자주 묻는 질문 페이지. 배선(`faq-post-page.tsx`)처럼 문항이 있는 묶음의 줄과 첫 묶음의 질문과 답이다 */
+function FaqPostPage({ theme, mode }: { readonly theme: WebTheme; readonly mode: PostMode }): React.JSX.Element | null {
+  const sheets: readonly FaqPost[] = faqPostsOf(faqsTable.get())
+  const sheet = sheets[0]
+  if (sheet === undefined) return null
+  return (
+    <WebPage pathname={mode === 'list' ? FAQ_LIST_PATH : faqPath(sheet.key)} theme={theme}>
+      <PostPageBody
+        title="자주 묻는 질문"
+        faq={null}
+        listHref={FAQ_LIST_PATH}
+        rows={sheets.map(({ key, title }) => ({ href: faqPath(key), title }))}
+        selectedHref={faqPath(sheet.key)}
+        mode={mode}
+        postTitle={sheet.title}
+      >
+        <FaqItems items={sheet.items} />
+      </PostPageBody>
+    </WebPage>
+  )
+}
+
+/** 좁은 폭의 개발 노트. 가장 최근 노트는 좁은 폭에서 캔버스 화면 한도를 넘기므로 묶음이 여럿인 짧은 노트를 그린다 */
+const SHORT_NOTE = RELEASE_NOTES.find(({ version }) => version === '1.0.9') as ReleaseNote
 const ACCOUNT_MANAGE = (): ReactNode => (
   <AccountManageModal view={ACCOUNTS_VIEW} nexonLoginEnabled={NEXON_LOGIN_ENABLED} nameOf={nameOf} onAdd={noop} onOpenAccount={noop} onLinkNexon={noop} onClose={noop} />
 )
@@ -397,10 +476,9 @@ function withFaq(name: string, width: number, height: number, render: () => Reac
 
 /** `Web/Modal` 의 더보기 섹션 칸. Figma 창 목록의 차례이고, 높이는 그린 창을 잰 값이다 */
 const MODALS: readonly Scene[] = [
-  windowScene('MoreModal · 웹 · 소식 전체 · NOTICE', 720, 797, noticeList('app')),
+  windowScene('MoreModal · 웹 · 소식 전체 · 공지 사항', 720, 797, noticeList('game')),
   windowScene('MoreModal · 웹 · 소식 전체 · 진행 중인 이벤트', 720, 803, noticeList('event')),
   windowScene('MoreModal · 웹 · 공지 상세', 720, 475, NOTICE_DETAIL),
-  windowScene('MoreModal · 웹 · 개발 노트', 720, 905, RELEASE_NOTES_WINDOW),
   windowScene('MoreModal · 웹 · 앱 정보 및 계정', 480, 499, ABOUT),
   windowScene('MoreModal · 웹 · 테마', 480, 405, THEME),
   windowScene('MoreModal · 웹 · 스케줄 관리 방법', 480, 470, TRACKING),
@@ -415,7 +493,7 @@ const MODALS: readonly Scene[] = [
   windowScene('MoreModal · 웹 · 데이터 삭제 확인', 480, 629, CLEAR_DATA),
   windowScene('MoreModal · 웹 · 계정 삭제 확인', 400, 366, DELETE_ACCOUNT),
   windowScene('MoreModal · 웹 · 소식 전체 · 캐시샵 업데이트', 720, 676, noticeList('cashshop')),
-  windowScene('MoreModal · 웹 · 소식 전체 · 불러오는 중', 720, 545, noticeList('app', { status: 'loading' })),
+  windowScene('MoreModal · 웹 · 소식 전체 · 불러오는 중', 720, 545, noticeList('game', { status: 'loading' })),
   windowScene('MoreModal · 웹 · 소식 전체 · 이벤트 없음', 720, 303, noticeList('event', { status: 'ready', notices: [] })),
   windowScene('MoreModal · 웹 · 캐릭터 관리 · FAQ · 1', 720, 720, CHARACTERS),
   withFaq('MoreModal · 웹 · 캐릭터 관리 · FAQ · 2', 720, 720, CHARACTERS),
@@ -437,19 +515,32 @@ export const page: CanvasPage = {
       ]),
     ],
     [
+      board('web-settings-posts', 'NOTICE · 개발 노트 · 자주 묻는 질문 페이지 · 목록 주소는 가장 최근 글을 편다', [
+        { name: 'NOTICE', width: PAGE_WIDTH, height: 1329, render: (theme) => <NoticePostPage theme={theme} mode="list" /> },
+        { name: '개발 노트', width: PAGE_WIDTH, height: 3107, render: (theme) => <ReleaseNotePostPage theme={theme} note={RELEASE_NOTES[0] as ReleaseNote} mode="list" /> },
+        { name: '자주 묻는 질문', width: PAGE_WIDTH, height: 1491, render: (theme) => <FaqPostPage theme={theme} mode="list" /> },
+      ]),
+    ],
+    [
+      board('web-settings-posts-narrow', 'NOTICE · 개발 노트 · 자주 묻는 질문 · 좁음 · 중간 폭 · 목록 주소는 목록만, 글 주소는 글만', [
+        narrowScene('phone', 'NOTICE · 좁은 폭 390', (theme) => <NoticePostPage theme={theme} mode="list" />, { height: 1409 }),
+        narrowScene('phone', '공지 · 좁은 폭 390', (theme) => <NoticePostPage theme={theme} mode="post" />, { height: 1167 }),
+        narrowScene('phone', `개발 노트 ${SHORT_NOTE.version} · 좁은 폭 390`, (theme) => <ReleaseNotePostPage theme={theme} note={SHORT_NOTE} mode="post" />, { height: 1156 }),
+        narrowScene('phone', '자주 묻는 질문 · 좁은 폭 390', (theme) => <FaqPostPage theme={theme} mode="post" />, { height: 1144 }),
+        narrowScene('mid', '공지 · 중간 폭 820', (theme) => <NoticePostPage theme={theme} mode="post" />, { height: 1041 }),
+      ]),
+    ],
+    [
       board('web-settings-notices', '더보기 · 소식 전체', [
-        noticeScene('소식 전체 · NOTICE', 'app'),
+        noticeScene('소식 전체 · 공지 사항', 'game'),
         noticeScene('소식 전체 · 진행 중인 이벤트', 'event'),
         noticeScene('소식 전체 · 캐시샵 업데이트', 'cashshop'),
-        noticeScene('소식 전체 · 불러오는 중', 'app', { status: 'loading' }),
+        noticeScene('소식 전체 · 불러오는 중', 'game', { status: 'loading' }),
         noticeScene('소식 전체 · 이벤트 없음', 'event', { status: 'ready', notices: [] }),
       ]),
     ],
     [
-      board('web-settings-more-windows', '더보기 · 공지 상세 · 개발 노트', [
-        overScene('공지 상세', 'more', NOTICE_DETAIL),
-        overScene('개발 노트', 'more', RELEASE_NOTES_WINDOW),
-      ]),
+      board('web-settings-more-windows', '더보기 · 공지 상세', [overScene('공지 상세', 'more', NOTICE_DETAIL)]),
     ],
     [
       board('web-settings-app-windows', '설정 · 앱 정보 · 테마 · 스케줄 관리 방법 창', [

@@ -21,7 +21,7 @@ import type { ReactNode } from 'react'
  * 넘기는 가로 스크롤을 만들지 않게 하려는 것이다.
  *
  * @example
- * <PageFrame topBar={<SiteTopBar />} noticeBar={<SiteNoticeBar />} footer={<SiteFooter />} rails={<SiteAdRails />}>{children}</PageFrame>
+ * <PageFrame topBar={<SiteTopBar />} noticeBar={<SiteNoticeBar />} footer={<WebFooter />} rails={<SiteAdRails />}>{children}</PageFrame>
  */
 export function PageFrame({
   topBar,

@@ -20,7 +20,7 @@ jest.mock('../../components/templates/PageFrame', () => ({ PageFrame: ({ childre
 jest.mock('../inventory/inventory-page-slot', () => ({ InventoryPageSlot: ({ children }: { children: ReactNode }) => children }))
 jest.mock('../site-top-bar', () => ({ SiteTopBar: () => null }))
 jest.mock('../site-notice-bar', () => ({ SiteNoticeBar: () => null }))
-jest.mock('../site-footer', () => ({ SiteFooter: () => null }))
+jest.mock('../../features/posts/post-sources', () => ({ noticePosts: async () => [] }))
 jest.mock('../site-ads', () => ({ SiteAdScript: () => null, SiteAdBanner: () => null, SiteAdEnd: () => null, SiteAdRails: () => null }))
 
 function MockLayer() {
@@ -33,8 +33,8 @@ function MockLayer() {
   )
 }
 
-it('셸이 페이지 옆에 그리는 층도 최근 개발 노트를 받는다', () => {
-  const html = renderToStaticMarkup(<RootLayout>{null}</RootLayout>)
+it('셸이 페이지 옆에 그리는 층도 최근 개발 노트를 받는다', async () => {
+  const html = renderToStaticMarkup(await RootLayout({ children: null }))
   const latest = RELEASE_NOTES.slice(0, 3).map(({ version }) => version)
 
   expect(html).toContain(`<aside>${latest.join(' ')}</aside>`)

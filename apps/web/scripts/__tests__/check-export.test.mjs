@@ -106,6 +106,12 @@ describe('광고 스크립트', () => {
     )
   })
 
+  // 글 주소의 HTML 은 빌드할 때 받은 글마다 하나씩이다.
+  it('공지 · 개발 노트 · FAQ 의 글 주소 HTML 은 광고를 띄우는 페이지다', () => {
+    const names = ['settings/notices/notice-1', 'settings/release-notes/1.1.0', 'settings/faq/today', 'settings/notices/a/b']
+    expect(names.map((name) => checkHtml(page(`${THEME}${AD_SCRIPT}`), name))).toEqual([[], [], [], ['광고를 띄우지 않는 페이지에 광고 스크립트가 있다']])
+  })
+
   // 한쪽만 고치면 검사가 광고를 띄우는 페이지의 광고 스크립트를 잡거나, 띄우지 않는 페이지의 것을 놓친다
   it('광고를 띄우는 페이지가 웹의 광고 판정과 같다', () => {
     expect([...AD_PAGES].sort()).toEqual(AD_PATHS.map((path) => (path === '/' ? 'index' : path.slice(1))).sort())

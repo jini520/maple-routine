@@ -21,7 +21,7 @@ const AD_SCRIPT = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.j
 
 /**
  * 광고를 띄우는 페이지의 HTML 파일 이름(`.html` 뺌). `src/features/ads/ad-placement.ts` 의 `AD_PATHS` 와 같아야 한다. 다른 HTML(넥슨 로그인에서
- * 돌아오는 페이지 · 설정 · 보스 관리 · 404)에 광고 스크립트가 있으면 잡는다
+ * 돌아오는 페이지 · 설정 · 보스 관리 · 404)에 광고 스크립트가 있으면 잡는다. 대괄호 칸(`[id]`)은 글마다의 HTML 이름 한 칸에 맞는다
  */
 export const AD_PAGES = [
   'index',
@@ -38,7 +38,22 @@ export const AD_PAGES = [
   'utility/boss-profit-calculator',
   'utility/item-split',
   'utility/maspi',
+  'settings/notices',
+  'settings/release-notes',
+  'settings/faq',
+  'settings/notices/[id]',
+  'settings/release-notes/[version]',
+  'settings/faq/[sheet]',
 ]
+
+/** HTML 파일 이름이 `AD_PAGES` 의 이름 하나에 맞는지 */
+function isAdPage(page) {
+  const got = page.split('/')
+  return AD_PAGES.some((name) => {
+    const want = name.split('/')
+    return want.length === got.length && want.every((part, index) => (part.startsWith('[') ? got[index] !== '' : part === got[index]))
+  })
+}
 
 /** 테마 스크립트임을 알아보는 글자. `src/theme/theme-boot.ts` 의 스크립트가 문서에 테마를 거는 자리다 */
 const THEME_MARK = 'root.dataset.theme'
@@ -58,7 +73,7 @@ export function checkHtml(html, page) {
   const problems = []
   for (const [, src] of html.matchAll(/<script\b[^>]*\bsrc="([^"]*)"/gi)) {
     if (src.startsWith(AD_SCRIPT)) {
-      if (!AD_PAGES.includes(page)) problems.push('광고를 띄우지 않는 페이지에 광고 스크립트가 있다')
+      if (!isAdPage(page)) problems.push('광고를 띄우지 않는 페이지에 광고 스크립트가 있다')
     } else if (FOREIGN.test(src)) problems.push(`다른 출처의 스크립트: ${src}`)
   }
   for (const [tag] of html.matchAll(/<link\b[^>]*>/gi)) {

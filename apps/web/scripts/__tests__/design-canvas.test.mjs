@@ -631,13 +631,14 @@ describe('Web/더보기', () => {
     return [...html.matchAll(/<button type="button" class="text-left [^"]*">(.*?)<\/button>/g)].map((match) => textOf(match[1]))
   }
 
-  // 더보기의 NOTICE 줄과 소식 전체 창은 한 공지 묶음을 그린다. 장면마다 공지를 따로 적으면 두 장면의 공지가 갈린다
-  it('더보기 맨 위의 NOTICE 세 줄은 소식 전체 · NOTICE 장면의 첫 세 줄과 같다', () => {
+  // 더보기의 NOTICE 줄과 NOTICE 페이지의 목록은 한 공지 묶음을 그린다. 장면마다 공지를 따로 적으면 두 장면의 공지가 갈린다
+  it('더보기 맨 위의 NOTICE 세 줄은 NOTICE 페이지 목록의 첫 세 줄과 같다', () => {
     const more = moreCell('더보기')
     const section = more.slice(more.indexOf(`aria-label="${NOTICE_KIND_LABELS.app}"`))
     const lines = noticeRows(section.slice(0, section.indexOf('</section>')))
-    const list = moreCell('소식 전체 · NOTICE')
-    const listed = noticeRows(list.slice(list.indexOf('role="dialog"')))
+    const list = moreCell('NOTICE')
+    const nav = list.slice(list.indexOf(`aria-label="${NOTICE_KIND_LABELS.app} 목록"`))
+    const listed = [...nav.slice(0, nav.indexOf('</nav>')).matchAll(/<a [^>]*>(.*?)<\/a>/g)].map((match) => textOf(match[1]))
 
     expect(listed.length).toBeGreaterThan(3)
     expect(lines).toEqual(listed.slice(0, 3))

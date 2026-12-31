@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-// 웹 더보기의 배선. 튜토리얼의 이름을 누르면 창을 거치지 않고 더보기에서 재생하는지, 개발 노트의 줄이 그 버전부터 여는지, 메일 본문에 브라우저
+// 웹 더보기의 배선. 튜토리얼의 이름을 누르면 창을 거치지 않고 더보기에서 재생하는지, 개발 노트의 줄이 그 버전의 페이지로 가는지, 메일 본문에 브라우저
 // 정보가 드는지, 점검 띠가 로그인했을 때만 서는지 본다.
 import { nexonMaintenanceReporter, resetNexonMaintenanceForTest } from '@maple-routine/core/features/nexon-maintenance/store'
 import { __resetTutorialForTest, useTutorialStore } from '@maple-routine/core/features/tutorial/store'
@@ -15,16 +15,14 @@ import { MoreHost } from '../../../app/settings/more-host'
 import type { FrameKind } from '../../../frame/frame-boot'
 import { FrameScope } from '../../../frame/use-frame'
 import { LOADING_FEED } from '../../../features/notices/notice-feed'
-import { ReleaseNotesModal } from '../ReleaseNotesModal'
 
 let mockAccess = 'ready'
 jest.mock('@maple-routine/core/features/faq/use-faq-sheet', () => ({ useFaqSheet: () => null }))
 jest.mock('@maple-routine/core/features/usage-log/record', () => ({ recordUsageAction: jest.fn() }))
 jest.mock('../../../app/web-shell', () => ({ useWebSession: () => ({ access: mockAccess, openSignIn: () => {} }) }))
-jest.mock('../../../app/site-notice-modals', () => ({ useNoticeModal: () => ({ openReleaseNotes: mockOpenReleaseNotes }) }))
+jest.mock('../../../app/site-notice-modals', () => ({ useNoticeModal: () => ({ openDetail: () => {}, openList: () => {} }) }))
 jest.mock('../../../features/notices/NoticeFeedProvider', () => ({ useNoticeFeed: () => mockFeed, useLatestReleaseNotes: () => mockNotes }))
 const mockFeed = LOADING_FEED
-const mockOpenReleaseNotes = jest.fn()
 const mockNotes = [
   { version: '1.0.9', date: '2026-09-04' },
   { version: '1.0.8', date: '2026-08-20' },
@@ -40,7 +38,6 @@ beforeEach(() => {
   __resetToastsForTest()
   resetNexonMaintenanceForTest()
   mockAccess = 'ready'
-  mockOpenReleaseNotes.mockClear()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
@@ -125,30 +122,15 @@ it('로그인하기 전에는 튜토리얼 칸이 없다', async () => {
   expect(column('튜토리얼 다시 보기')).toBeNull()
 })
 
-it('개발 노트의 줄은 그 버전을, 전체는 버전 없이 창을 연다', async () => {
+// 창으로 열면 크롤러가 노트를 읽지 못한다. 노트는 버전마다 페이지다.
+it('개발 노트의 줄은 그 버전의 페이지로, 전체는 개발 노트 페이지로 가는 링크다', async () => {
   await show()
-  const [all, , second] = buttons('개발 노트')
-  await press(second)
-  await press(all)
-  expect(all!.textContent).toBe('전체')
-  expect(mockOpenReleaseNotes.mock.calls).toEqual([['1.0.8'], [null]])
-})
-
-// 누른 버전이 화면 밖에 있으면 다른 버전을 읽는다. 버전 없이 열면 굴리지 않는다.
-it('개발 노트 창은 받은 버전이 맨 위에 오게 굴린다', async () => {
-  const scrolled: (string | null | undefined)[] = []
-  // 요즘 크롬은 Promise 를 돌려준다. effect 가 그것을 그대로 돌려주면 창을 닫을 때 던진다.
-  Element.prototype.scrollIntoView = function (this: Element) {
-    scrolled.push(this.querySelector('h3')?.textContent)
-    return Promise.resolve() as never
-  }
-  const notes = mockNotes.map((head) => ({ ...head, items: [] }))
-  await act(async () => root.render(<ReleaseNotesModal notes={notes} from="1.0.8" onClose={() => {}} />))
-  expect(scrolled).toEqual(['1.0.8'])
-
-  await act(async () => root.render(null))
-  await act(async () => root.render(<ReleaseNotesModal notes={notes} from={null} onClose={() => {}} />))
-  expect(scrolled).toEqual(['1.0.8'])
+  const links = [...column('개발 노트')!.querySelectorAll('a')].map((link) => [link.textContent, link.getAttribute('href')])
+  expect(links).toEqual([
+    ['전체', '/settings/release-notes'],
+    ['1.0.92026. 9. 4.', '/settings/release-notes/1.0.9'],
+    ['1.0.82026. 8. 20.', '/settings/release-notes/1.0.8'],
+  ])
 })
 
 // 문의를 받는 쪽이 어디서 생긴 일인지 알아야 한다.

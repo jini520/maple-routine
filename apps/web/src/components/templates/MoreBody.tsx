@@ -18,7 +18,7 @@ import { PageTitleRow } from '../organisms/PageTitleRow'
  * 두면 비로그인 홈으로 쫓겨난 뒤에야 로그인 창이 뜬다.
  *
  * @example
- * <MoreBody faq={faq} feed={feed} releaseNotes={releaseNotes} contactDeviceLine={deviceLine} onOpenDetail={openDetail} onOpenList={openList} onPlayTutorial={play} onOpenReleaseNotes={openReleaseNotes} />
+ * <MoreBody faq={faq} feed={feed} releaseNotes={releaseNotes} contactDeviceLine={deviceLine} onOpenDetail={openDetail} onOpenList={openList} onPlayTutorial={play} />
  */
 export function MoreBody({
   faq,

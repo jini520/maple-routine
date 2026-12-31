@@ -181,7 +181,7 @@ describe('로고', () => {
   })
 
   it('footer 의 로고도 같은 글자 패스를 그리고 `메이플 루틴` 으로 읽힌다', () => {
-    act(() => root.render(<WebFooter onOpenReleaseNotes={noop} />))
+    act(() => root.render(<WebFooter />))
 
     const logo = host.querySelector('[role="img"][aria-label="메이플 루틴"]')
 
