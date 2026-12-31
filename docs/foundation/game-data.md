@@ -28,7 +28,7 @@
 | `server/game-data.ts` | `GET /v1/game-data` 를 ETag 와 함께 받고 칸마다 검사한다 |
 | `storage/game-data-copy.ts` | 기기 사본(SQLite `game_data_sections` · `game_data_meta`) |
 | `storage/adapters/rn-asset-files.ts` | 그림 파일(문서 디렉터리 `game-assets/`) |
-| `packages/core/__fixtures__/game-data/` | 테스트가 쓰는 칸 스물. DB 박스 서버(운영 DB 사본)의 응답을 2026-11-21 에 떠 둔 것이고, 울티마 폴리스(지역 · 사냥터 24곳 · 코어 아이템 · 그림 둘)만 2026-12-20 운영 서버의 값으로 더했다. `webFiles` 는 2026-12-29 운영 응답에서 fixture 에 원본이 있는 56장을 옮겼다. 서버가 그림을 자르기([[ADR-020]] 결정 19) 전의 응답이라 보스 초상 · 지도는 원본이 들어 있고, 테스트에서는 원본을 크롭대로 그린다 |
+| `packages/core/__fixtures__/game-data/` | 테스트가 쓰는 칸 스물. DB 박스 서버(운영 DB 사본)의 응답을 2026-11-21 에 떠 둔 것이고, 울티마 폴리스(지역 · 사냥터 24곳 · 코어 아이템 · 그림 둘)는 2026-12-20, 울티마 폴리스 일일 퀘스트 줄은 2026-12-30 운영 서버의 값으로 더했다. `webFiles` 는 2026-12-29 운영 응답에서 fixture 에 원본이 있는 56장을 옮겼다. 서버가 그림을 자르기([[ADR-020]] 결정 19) 전의 응답이라 보스 초상 · 지도는 원본이 들어 있고, 테스트에서는 원본을 크롭대로 그린다 |
 | `lib/boss/boss-profit-period.ts` | 줄의 유효 기간 판정(`isEffectiveIn` · `isEffectiveAnytimeIn`) |
 
 ## 칸 스물

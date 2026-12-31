@@ -10,15 +10,15 @@
  *    캐릭터 관리 순서다. 뷰모델은 관리 순서까지만 준다. 웹 위젯도 같은 함수를 쓴다.
  *
  * 접힌 수와 펼친 본문(`ScheduleChecklist`)은 둘 다 캐릭터의 체크리스트를 탭으로 고른 것(`cycleChecklistOf`)이라 같은 수를 말한다.
- * 주간 보스만 남은 수를 주간 한도로 잘라, 펼친 본문의 이름이 그 수보다 많을 수 있다. 어느 보스를 거를지 앱은 모른다.
+ * 주간 보스만 남은 수를 주간 한도로 잘라, 펼친 본문의 초상이 그 수보다 많을 수 있다. 어느 보스를 거를지 앱은 모른다.
  *
- * 태블릿 가로는 캐릭터마다 펼친 채 서는 세로 열이다. 폭이 남아 누르지 않아도 다 보인다. 세로는 폰과 같은 줄이다.
+ * 태블릿은 캐릭터마다 칸 하나에 본문을 펼친 채 둔다. 폭이 남아 누르지 않아도 다 보인다. 세로는 한 줄에 둘, 가로는 셋이고 넘치면 다음 줄로 내린다.
  *
  * @see docs/features/today.md 위젯 정책
  */
 
 import { useEffect, useState } from 'react'
-import { Image, Pressable, ScrollView, View } from 'react-native'
+import { Image, Pressable, View } from 'react-native'
 
 import { Badge, ChevronDownIcon, ChevronUpIcon, Text } from '../../../components/atoms'
 import { Segment } from '../../../components/molecules/Segment/Segment'
@@ -38,18 +38,11 @@ import {
 import type { ScheduleRowView } from '@maple-routine/core/features/today/view-model'
 import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
-import {
-  COLUMN_FACE_PX,
-  COLUMN_GAP_PX,
-  HEAD_ROOM_PX,
-  WIDGET_PADDING_PX,
-  columnWidthPx,
-  scheduleShapeOf,
-} from './schedule-columns'
+import { COLUMN_GAP_PX, columnWidthPx, columnsPerLine } from './schedule-columns'
 import { ClearBadge, ScheduleChecklist } from './ScheduleChecklist'
 import type { WidgetProps } from './types'
 
-/** 행 초상화 지름. 목록 밀도(행 45px)에 맞춘 값이라 `FACE_AVATAR_SIZE`(36)보다 작다. */
+/** 행과 칸 머리의 초상화 지름. 목록 밀도(행 45px)에 맞춘 값이라 `FACE_AVATAR_SIZE`(36)보다 작다. */
 const PORTRAIT_PX = 32
 
 /** 월드 엠블럼 높이. 웹 위젯 머리와 같은 값이다. 폭은 그림의 비율을 따른다 */
@@ -129,7 +122,7 @@ function IssueBadge(props: { issue: 'unavailable' | 'failed' }): React.JSX.Eleme
   )
 }
 
-function Portrait(props: { row: ScheduleRowView; size: number }): React.JSX.Element {
+function Portrait(props: { row: ScheduleRowView }): React.JSX.Element {
   return (
     <CharacterAvatar
       overFrame
@@ -137,13 +130,13 @@ function Portrait(props: { row: ScheduleRowView; size: number }): React.JSX.Elem
       mirrored
       imageUrl={props.row.imageUrl}
       name={props.row.characterName}
-      size={props.size}
+      size={PORTRAIT_PX}
       unavailable={props.row.syncIssue === 'unavailable'}
       className="shrink-0"
       fallback={
         // `CharacterRow` 와 같은 폴백. 이름 첫 글자는 이 캐릭터의 얼굴처럼 보여 못 가져왔다는 것을
         // 말하지 못한다.
-        <UnknownCharacterFace testID="schedule-face-fallback" size={props.size} mirrored />
+        <UnknownCharacterFace testID="schedule-face-fallback" size={PORTRAIT_PX} mirrored />
       }
     />
   )
@@ -179,7 +172,7 @@ function ScheduleRow(props: {
 
   const head = (
     <View testID="schedule-row" className="flex-row items-center gap-2 py-1.5">
-      <Portrait row={row} size={PORTRAIT_PX} />
+      <Portrait row={row} />
       <View className="min-w-0 flex-1 flex-row items-center gap-[3px]">
         <WorldEmblem worldKey={row.worldKey} />
         <Text testID="schedule-name" numberOfLines={1} className="min-w-0 shrink text-xs font-semibold text-text">
@@ -216,12 +209,12 @@ function ScheduleRow(props: {
       ) : (
         head
       )}
-      {openable && props.expanded && <ScheduleChecklist checklist={checklist} />}
+      {openable && props.expanded && <ScheduleChecklist checklist={checklist} className="pb-2.5 pt-0.5" />}
     </View>
   )
 }
 
-/** 태블릿 가로의 세로 열 하나. 머리 아래에 그 탭의 퀘스트와 보스를 펼친 채 둔다. 못 읽은 캐릭터는 남은 것을 몰라 머리만 선다 */
+/** 태블릿의 칸 하나. 머리 아래에 그 탭의 퀘스트와 보스를 펼친 채 둔다. 못 읽은 캐릭터는 남은 것을 몰라 머리만 선다 */
 function ScheduleColumn(props: { row: ScheduleRowView; cycle: Cycle; widthPx: number }): React.JSX.Element {
   const { row } = props
   const checklist = cycleChecklistOf(row.checklist, CYCLE_OF[props.cycle])
@@ -234,7 +227,7 @@ function ScheduleColumn(props: { row: ScheduleRowView; cycle: Cycle; widthPx: nu
       className={`shrink-0 rounded-[10px] px-2.5 pb-2.5 pt-2 ${cleared ? 'bg-secondary-tint' : 'bg-card-inset'}`}
     >
       <View className="flex-row items-center gap-1.5">
-        <Portrait row={row} size={COLUMN_FACE_PX} />
+        <Portrait row={row} />
         <View className="min-w-0 flex-1 flex-row items-center gap-[3px]">
           <WorldEmblem worldKey={row.worldKey} />
           <Text testID="schedule-name" numberOfLines={1} className="min-w-0 shrink text-xs font-semibold text-text">
@@ -243,36 +236,27 @@ function ScheduleColumn(props: { row: ScheduleRowView; cycle: Cycle; widthPx: nu
         </View>
         {row.syncIssue !== null ? <IssueBadge issue={row.syncIssue} /> : cleared && <ClearBadge testID="schedule-clear" />}
       </View>
-      {row.syncIssue === null && <ScheduleChecklist checklist={checklist} flush />}
+      {row.syncIssue === null && <ScheduleChecklist checklist={checklist} className="pt-1" />}
     </View>
   )
 }
 
-/** 태블릿 가로의 세로 열 전부. 여섯을 넘으면 열 폭을 줄이지 않고 옆으로 넘긴다 */
-function ScheduleColumns(props: { rows: readonly ScheduleRowView[]; cycle: Cycle; scrolls: boolean }): React.JSX.Element {
-  const widthPx = columnWidthPx(useScreenLayout().bodyWidthPx)
-  const columns = props.rows.map((row) => <ScheduleColumn key={row.ocid} row={row} cycle={props.cycle} widthPx={widthPx} />)
+/** 태블릿의 칸 전부. 한 줄에 `perLine` 칸씩이고 같은 줄의 칸은 높이가 같다 */
+function ScheduleColumns(props: { rows: readonly ScheduleRowView[]; cycle: Cycle; perLine: number }): React.JSX.Element {
+  const { rows, perLine } = props
+  const widthPx = columnWidthPx(useScreenLayout().bodyWidthPx, perLine)
+  const lines = Array.from({ length: Math.ceil(rows.length / perLine) }, (_, line) => rows.slice(line * perLine, (line + 1) * perLine))
 
-  if (!props.scrolls) {
-    return (
-      <View className="flex-row" style={{ gap: COLUMN_GAP_PX }}>
-        {columns}
-      </View>
-    )
-  }
   return (
-    <ScrollView
-      testID="schedule-columns-scroll"
-      // 탭을 바꾸면 열 차례를 다시 세워 처음 위치에서 연다. 넘긴 위치를 두면 다른 캐릭터가 그 위치에 선다.
-      key={props.cycle}
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      // 카드 끝까지 넘어가고, 열 위로 나온 머리가 잘리지 않게 상자를 넓힌 뒤 같은 만큼 안을 비운다.
-      style={{ marginHorizontal: -WIDGET_PADDING_PX, marginTop: -HEAD_ROOM_PX }}
-      contentContainerStyle={{ paddingHorizontal: WIDGET_PADDING_PX, paddingTop: HEAD_ROOM_PX, gap: COLUMN_GAP_PX }}
-    >
-      {columns}
-    </ScrollView>
+    <View style={{ gap: COLUMN_GAP_PX }}>
+      {lines.map((line) => (
+        <View key={line[0]?.ocid} testID="schedule-column-line" className="flex-row" style={{ gap: COLUMN_GAP_PX }}>
+          {line.map((row) => (
+            <ScheduleColumn key={row.ocid} row={row} cycle={props.cycle} widthPx={widthPx} />
+          ))}
+        </View>
+      ))}
+    </View>
   )
 }
 
@@ -308,13 +292,12 @@ export function RemainingScheduleWidget({ data }: WidgetProps): React.JSX.Elemen
   }, [])
 
   const rows = orderScheduleRows(data.schedule, CYCLE_OF[cycle])
-  const shape = useScreenLayout().kind === 'wide' ? scheduleShapeOf(rows.length) : 'rows'
+  const perLine = columnsPerLine(useScreenLayout().kind, rows.length)
 
   return (
-    <View testID="widget-remaining-schedule" className={shape === 'rows' ? 'p-3' : 'gap-2.5 p-3.5'}>
-      {/* 제목 줄이 곧 탭 줄이다. 합계 `N개` 가 있던 자리에 세그먼트가 선다. 옆으로 넘기는 열은 스크롤 상자가 이 줄에 겹쳐서,
-          이 줄이 위에 있어야 세그먼트가 눌린다. */}
-      <View className={shape === 'scroll' ? 'z-10 flex-row items-center' : 'flex-row items-center'}>
+    <View testID="widget-remaining-schedule" className={perLine === null ? 'p-3' : 'gap-2.5 p-3.5'}>
+      {/* 제목 줄이 곧 탭 줄이다. 합계 `N개` 가 있던 자리에 세그먼트가 선다. */}
+      <View className="flex-row items-center">
         <Text className="text-11 font-bold text-text-muted">남은 스케줄</Text>
         <View className="ml-auto">
           <Segment
@@ -333,8 +316,8 @@ export function RemainingScheduleWidget({ data }: WidgetProps): React.JSX.Elemen
 
       {rows.length === 0 ? (
         <Text className="pt-2.5 text-11 text-text-muted">추적 중인 캐릭터가 없습니다</Text>
-      ) : shape !== 'rows' ? (
-        <ScheduleColumns rows={rows} cycle={cycle} scrolls={shape === 'scroll'} />
+      ) : perLine !== null ? (
+        <ScheduleColumns rows={rows} cycle={cycle} perLine={perLine} />
       ) : (
         <View className="gap-1.5 pt-2">
           {rows.map((row) => (

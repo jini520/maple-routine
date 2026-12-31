@@ -518,8 +518,8 @@ const PARTS_ITEMS: readonly PartItem[] = [
   widget('SharedContentsWidget · 기본', 358, 178, () => <SharedContentsWidget data={TODAY} />),
   widget('SharedContentsWidget · 빈', 358, 40, () => <SharedContentsWidget data={{ ...EMPTY_TODAY, sharedContents: [] }} />),
   widget('RemainingScheduleWidget · 기본', 358, 350, () => <RemainingScheduleWidget data={TODAY} />),
-  widget('RemainingScheduleWidget · 주간 · 남음 펼침', 358, 457, () => <RemainingScheduleWidget data={TODAY} initialCycle="주간" initialExpandedOcid={SENA.ocid} />),
-  widget('RemainingScheduleWidget · 주간 · CLEAR 펼침', 358, 405, () => (
+  widget('RemainingScheduleWidget · 주간 · 남음 펼침', 358, 483, () => <RemainingScheduleWidget data={TODAY} initialCycle="주간" initialExpandedOcid={SENA.ocid} />),
+  widget('RemainingScheduleWidget · 주간 · CLEAR 펼침', 358, 413, () => (
     <RemainingScheduleWidget data={TODAY} initialCycle="주간" initialExpandedOcid={KANG_EUNHO.ocid} />
   )),
   widget('RemainingScheduleWidget · 오류', 358, 350, () => <RemainingScheduleWidget data={TODAY_WITH_ISSUES} />),

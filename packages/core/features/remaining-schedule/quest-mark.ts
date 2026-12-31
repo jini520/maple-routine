@@ -15,6 +15,7 @@ export type QuestMark =
   | { readonly kind: 'icon'; readonly image: ImageAssetRef; readonly crop: ImageCrop }
   | {
       readonly kind: 'text'
+      /** `[길드]` 를 뗀 이름 */
       readonly label: string
       /** `52480점` 꼴. 지하 수로가 아니면 `null` */
       readonly score: string | null
@@ -22,6 +23,8 @@ export type QuestMark =
 
 /** 사용자가 부르는 이름. 표 이름 `[길드] 지하 수로` 는 좁은 줄에 길다 */
 const WATERWAY_LABEL = '지하수로'
+/** 길드 컨텐츠의 표 이름 앞에 붙은 말. 이름표가 좁아 뗀다 */
+const GUILD_PREFIX = /^\[길드\]\s*/
 
 /**
  * 퀘스트 한 줄의 표시. 지하 수로 · 그림 없는 퀘스트는 글자, 그 밖은 지역 아이콘.
@@ -33,6 +36,6 @@ export function questMarkOf(quest: ChecklistQuest): QuestMark {
     return { kind: 'text', label: WATERWAY_LABEL, score: scoreLabelOf(quest.score ?? 0) }
   }
   const icon = contentIconOf(quest.contentKey)
-  if (icon.image === null) return { kind: 'text', label: quest.name, score: null }
+  if (icon.image === null) return { kind: 'text', label: quest.name.replace(GUILD_PREFIX, ''), score: null }
   return { kind: 'icon', image: icon.image, crop: icon.crop }
 }
