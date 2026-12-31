@@ -105,6 +105,14 @@ interface CashbookView {
 export const WEEKLY: CashbookView = { weekly: true, records: TODAY_RECORDS }
 const MONTHLY: CashbookView = { weekly: false, records: TODAY_RECORDS }
 
+/** 보스가 가장 많은 결정석 줄을 편 주간 페이지 */
+const CRYSTAL_VIEW: CashbookView = {
+  ...WEEKLY,
+  expandedKey: TODAY_RECORDS.filter((record) => record.kind === 'bossCrystal')
+    .sort((a, b) => b.bosses.length - a.bosses.length)
+    .map((record) => dayRowFacts(record).key)[0],
+}
+
 /** 고치는 창이 여는 기록. 배선(`cashbook-host.tsx`)과 같은 규칙이다 */
 function editingOf(entry: ManualDayRecord): CashbookEditing {
   if (entry.kind === 'spend') return { kind: 'spend', record: entry.record }
@@ -568,7 +576,12 @@ const START_WEEKLY: CashbookView = {
 export const page: CanvasPage = {
   name: 'Web/가계부',
   rows: [
-    [board('web-cashbook-weekly', '가계부 · 주간', [pageScene('이번 주 · 11월 26일 고름', 1429, WEEKLY)])],
+    [
+      board('web-cashbook-weekly', '가계부 · 주간', [
+        pageScene('이번 주 · 11월 26일 고름', 1429, WEEKLY),
+        pageScene('보스 결정석 줄을 펴면', 1509, CRYSTAL_VIEW),
+      ]),
+    ],
     [board('web-cashbook-monthly', '가계부 · 월간', [pageScene('이번 달 · 11월 26일 고름', 1653, MONTHLY)])],
     [
       board('web-cashbook-start', '가계부 · 기록 시작일 11월 24일(화) · 시작 주 목요일 11월 19일', [

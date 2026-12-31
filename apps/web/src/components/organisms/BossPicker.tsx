@@ -6,17 +6,16 @@ import { bossPortraitAssetIdOf, bossShortNameOf } from '@maple-routine/core/lib/
 import { bossPortraitIconArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import { BOSS_DIFFICULTIES, type BossDifficulty } from '@maple-routine/core/types'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
-import { Check } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { useDemoSize } from '../../lib/demo-stage'
 import { BottomDock } from '../atoms/BottomDock'
 import { Button } from '../atoms/Button'
 import { CropImage } from '../atoms/CropImage'
-import { DifficultyBadge } from '../atoms/DifficultyBadge'
+import { DoneShade } from '../atoms/DoneShade'
 import { Switch } from '../atoms/Switch'
 import { BossDifficultyPopover } from '../molecules/BossDifficultyPopover'
-import { BossRingPortrait } from '../molecules/BossRingPortrait'
+import { BossRing, BossRingPortrait, PORTRAIT_INSET } from '../molecules/BossRingPortrait'
 import { CharacterFace } from '../molecules/CharacterFace'
 import type { AppointmentCharacter } from './AppointmentBossList'
 
@@ -32,20 +31,24 @@ function difficultyOf(value: string): BossDifficulty | null {
   return (BOSS_DIFFICULTIES as readonly string[]).includes(value) ? (value as BossDifficulty) : null
 }
 
+/** 타일 초상의 한 변 */
+const TILE_PORTRAIT = 48
+
 /**
- * 보스 타일 하나. 고른 타일은 초상 오른쪽 아래에 체크 원이 붙고 이름이 굵다. 이미 다른 스케줄에 든 보스는 초상 위에 `등록됨` 을 붙인다. 고를 수
- * 없는 타일은 35% 로 흐리고 누를 수 없다
+ * 보스 타일 하나. 고른 타일은 어둡게 덮은 초상에 흰 체크를 놓고 고른 난이도의 고리를 두르며, 이름이 굵다. 이미 다른 스케줄에 든 보스는 초상
+ * 위에 `등록됨` 을 붙인다. 고를 수 없는 타일은 35% 로 흐리고 누를 수 없다
  */
 function Tile({
   tile,
-  selected,
+  selectedDifficulty,
   locked,
   registered,
   fifth,
   onClick,
 }: {
   readonly tile: PickerTile
-  readonly selected: boolean
+  /** 고른 난이도. `null` 이면 고르지 않은 타일이다 */
+  readonly selectedDifficulty: BossDifficulty | null
   readonly locked: boolean
   readonly registered: boolean
   /** 한 줄에 다섯을 놓는 폭 */
@@ -54,6 +57,7 @@ function Tile({
 }) {
   const portrait = bossPortraitAssetIdOf(tile.bossKey)
   const name = bossShortNameOf(tile.bossKey, tile.bossKey)
+  const selected = selectedDifficulty !== null
   return (
     <button
       type="button"
@@ -64,16 +68,18 @@ function Tile({
       className={`group flex flex-col items-center gap-[5px] rounded-[14px] pt-1.5 pb-2.5 disabled:opacity-35 ${fifth ? 'w-1/5' : 'w-[88px]'}`}
     >
       <span className="relative size-12">
-        <CropImage
-          {...bossPortraitIconArt(portrait)}
-          size={48}
-          className="rounded-full bg-hover transition-transform group-enabled:group-hover:scale-105"
-        />
-        {selected ? (
-          <span className="absolute top-[29px] left-[29px] flex size-[22px] items-center justify-center rounded-full border-[3px] border-field bg-accent text-on-accent">
-            <Check size={12} strokeWidth={3} aria-hidden="true" />
+        {/* 폭 352 아래의 페이지에서는 타일이 고리(59)보다 좁아 고른 초상과 고리를 함께 줄인다. 폭 320 에서 이웃한 고리 사이가 2 남는 값이다 */}
+        <span className={`relative block ${selected && fifth ? 'max-[351px]:scale-[0.86]' : ''}`}>
+          <span className="relative block overflow-hidden rounded-full transition-transform group-enabled:group-hover:scale-105">
+            <CropImage {...bossPortraitIconArt(portrait)} size={TILE_PORTRAIT} className="bg-hover" />
+            {selected ? <DoneShade checkSize={22} /> : null}
           </span>
-        ) : null}
+          {selected ? (
+            <span className="absolute" style={{ left: -PORTRAIT_INSET, top: -PORTRAIT_INSET }}>
+              <BossRing difficulty={selectedDifficulty} portraitSize={TILE_PORTRAIT} />
+            </span>
+          ) : null}
+        </span>
         {registered ? (
           <span className="absolute -top-2 left-1.5 rounded-full border-2 border-field">
             <span className="block rounded-full bg-secondary px-1.5 py-0.5 text-chip-xs font-bold whitespace-nowrap text-on-secondary">
@@ -91,13 +97,13 @@ function Tile({
  * 보스 고르기의 본문. 앱의 `BossPickerBody` 와 같다. 첫 줄은 캐릭터 자리와 `모든 보스` 토글, 그 아래 묶음마다 `field` 카드에 타일을
  * 놓는다. 고른 타일은 다시 누르면 빠진다. 좁은 폭의 페이지(`page`)는 앱처럼 한 줄에 다섯이다.
  *
- * @example <BossPickerBody character={<PickerCharacterSelect … />} groups={groups} isSelected={…} isRegistered={…} onPressTile={…} />
- * @example <BossPickerBody character={<CharacterPill … />} groups={groups} isSelected={…} isLocked={…} onPressTile={…} />
+ * @example <BossPickerBody character={<PickerCharacterSelect … />} groups={groups} selectedDifficulty={…} isRegistered={…} onPressTile={…} />
+ * @example <BossPickerBody character={<CharacterPill … />} groups={groups} selectedDifficulty={…} isLocked={…} onPressTile={…} />
  */
 export function BossPickerBody({
   character,
   groups,
-  isSelected,
+  selectedDifficulty,
   isLocked = () => false,
   isRegistered = () => false,
   page = false,
@@ -106,7 +112,8 @@ export function BossPickerBody({
   /** 첫 줄 왼쪽. 파티 스케줄은 캐릭터 드롭다운이다 */
   readonly character: ReactNode
   readonly groups: readonly BossPickerTileGroup[]
-  readonly isSelected: (tile: PickerTile) => boolean
+  /** 그 타일에서 고른 난이도. 고르지 않았으면 `null` */
+  readonly selectedDifficulty: (tile: PickerTile) => BossDifficulty | null
   /** 고를 수 없는 타일. 계산기에서 12개를 다 고른 뒤의 나머지다 */
   readonly isLocked?: (tile: PickerTile) => boolean
   /** 초상 위에 `등록됨` 을 붙일 타일. 알리기만 하고 고르기는 막지 않는다 */
@@ -141,7 +148,7 @@ export function BossPickerBody({
                 <Tile
                   key={tile.bossKey}
                   tile={tile}
-                  selected={isSelected(tile)}
+                  selectedDifficulty={selectedDifficulty(tile)}
                   locked={isLocked(tile)}
                   registered={isRegistered(tile)}
                   fifth={page}
@@ -182,12 +189,9 @@ function PickedBoss({
       onClick={() => {
         if (ref.current !== null) onClick(ref.current)
       }}
-      className="flex flex-col items-center gap-1.5 rounded-[12px] px-[3px] pt-[5px] hover:bg-hover"
+      className="rounded-[12px] px-[3px] py-[5px] hover:bg-hover"
     >
-      <span className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.18)]">
-        <BossRingPortrait portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)} label={name} difficulty={difficulty} portraitSize={42} badge={false} />
-      </span>
-      {difficulty === null ? null : <DifficultyBadge difficulty={difficulty} size="sm" />}
+      <BossRingPortrait portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)} label={name} difficulty={difficulty} portraitSize={42} />
     </button>
   )
 }

@@ -70,7 +70,7 @@ core 소스(`packages/core/`)
 | `components/molecules/SideScroller.tsx` | 보드를 가로로 넘기는 띠와 양옆 화살표 |
 | `navigation/back-closes-page.ts` 의 `useBackClosesPages` · `navigation/phone-pages.ts` 의 `usePhonePages` | 좁은 폭에서 겹쳐 연 페이지마다 방문 기록을 더해 휴대폰의 뒤로 가기가 하나씩 닫게 하는 훅과, 거기에 페이지를 열고 닫을 때의 스크롤 위치를 더한 훅. 아이템 가격 입력 · 인벤토리도 쓴다. 닫은 뒤의 위치는 `scrollBackTo` 가 방문 기록을 걷은 다음에 맞춘다 |
 | `components/atoms/BottomDock.tsx` | 좁은 폭 페이지의 바닥 고정 영역. 높이를 재서 문서 끝 여백과 가방 단추를 맞춘다. 계산기 · 관리 페이지도 쓴다 |
-| `components/molecules/OccurrenceGroup.tsx` | 캐릭터 칸. today 위젯(열 227) · 목록 카드(열 286, 중간 폭 240) · 보드 카드와 좁은 폭 목록 카드(반 폭 둘씩)가 함께 쓴다 |
+| `components/molecules/OccurrenceGroup.tsx` | 캐릭터 칸과 그 왼쪽 머리(`OccurrenceGroupHead`, 스케줄 창의 보스 목록 카드도 쓴다). today 위젯(열 227) · 목록 카드(열 286, 중간 폭 240) · 보드 카드와 좁은 폭 목록 카드(반 폭 둘씩)가 함께 쓴다 |
 | `components/molecules/EmptyState.tsx` | 빈 상태 |
 | `components/organisms/AppointmentModal.tsx` | 상세 · 추가 · 수정 · 시간 정하기 · 보스 추가 단계의 720 창(좁은 폭은 페이지)과 저장 · 삭제. 약속 목록 · 보스 고르기 원천은 배선이 넘긴 것으로 그린다 |
 | `components/organisms/AppointmentTimeBand.tsx` · `components/molecules/AppointmentTile.tsx` · `WeekdayTile.tsx` | 날짜 · 요일 · 시작 · 종료 타일과 그 팝오버 |

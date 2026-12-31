@@ -71,6 +71,38 @@ function difficultyOf(value: string): BossDifficulty | null {
 }
 
 /**
+ * 캐릭터 카드의 왼쪽 머리. 얼굴 아래에 월드 엠블럼과 이름(두 줄까지)을 둔다. 스케줄 창의 보스 목록 카드가 함께 쓴다.
+ *
+ * @example <OccurrenceGroupHead name={group.name} imageUrl={group.imageUrl} worldKey={group.worldKey} />
+ */
+export function OccurrenceGroupHead({
+  name,
+  imageUrl,
+  worldKey,
+}: {
+  readonly name: string
+  readonly imageUrl: string | null
+  readonly worldKey: string | null
+}) {
+  const lines = nameLinesOf(name)
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-0.5" style={{ width: HEAD_WIDTH }}>
+      <CharacterFace imageUrl={imageUrl} name={name} size={32} overFrame mirrored />
+      <div className="flex w-full items-center gap-1">
+        <WorldEmblem worldKey={worldKey} height={15} width={14} />
+        <span className="flex min-w-0 flex-1 flex-col text-center text-10 font-semibold text-text">
+          {lines.map((line) => (
+            <span key={line} className={`truncate ${lines.length > 1 ? 'leading-[11px]' : ''}`}>
+              {line}
+            </span>
+          ))}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/**
  * 회차의 캐릭터 칸 하나. 왼쪽 머리는 얼굴 · 월드 엠블럼 · 이름(두 줄까지), 오른쪽은 그 캐릭터가 갈 보스의 난이도 고리다. 파티 스케줄의 회차
  * 카드와 today 의 다음 파티 스케줄이 같은 칸을 쓰고, 폭 규칙(`fit`)만 쓰는 곳마다 갈린다.
  *
@@ -89,25 +121,12 @@ export function OccurrenceGroup({
   readonly bosses: readonly PartyAppointmentBoss[]
   readonly fit?: OccurrenceGroupFit
 }) {
-  const lines = nameLinesOf(name)
   return (
     <div
       className="flex items-center gap-2.5 rounded-2xl bg-field px-2.5 py-2"
       style={fitStyle(fit, bosses.length)}
     >
-      <div className="flex shrink-0 flex-col items-center gap-0.5" style={{ width: HEAD_WIDTH }}>
-        <CharacterFace imageUrl={imageUrl} name={name} size={32} overFrame mirrored />
-        <div className="flex w-full items-center gap-1">
-          <WorldEmblem worldKey={worldKey} height={15} width={14} />
-          <span className="flex min-w-0 flex-1 flex-col text-center text-10 font-semibold text-text">
-            {lines.map((line) => (
-              <span key={line} className={`truncate ${lines.length > 1 ? 'leading-[11px]' : ''}`}>
-                {line}
-              </span>
-            ))}
-          </span>
-        </div>
-      </div>
+      <OccurrenceGroupHead name={name} imageUrl={imageUrl} worldKey={worldKey} />
       <div className="flex min-w-0 flex-1 flex-wrap gap-1">
         {bosses.map((boss) => (
           <BossRingPortrait

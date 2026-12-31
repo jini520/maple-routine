@@ -121,13 +121,15 @@ describe('달력', () => {
 })
 
 describe('하루 목록 줄', () => {
-  it('결정석 줄은 그 자리에서 펴는 버튼이고, 펴면 잡은 보스가 난이도 배지와 함께 선다', () => {
+  it('결정석 줄은 그 자리에서 펴는 버튼이고, 펴면 잡은 보스가 난이도 고리와 배지로 선다', () => {
     const closed = html(<LedgerRow row={결정석()} expanded={false} onToggle={noop} />)
     expect(closed).toContain('aria-label="아델 · 보스 결정석 2마리 펼치기" aria-expanded="false"')
     const open = html(<LedgerRow row={결정석()} expanded onToggle={noop} />)
     expect(open).toContain('aria-expanded="true"')
+    // 고리(원 둘)와 그 아래 걸친 배지가 한 보스에 하나씩이다.
     expect(open).toContain('aria-label="하드 스우"')
-    expect(open).toContain('하드')
+    expect(open.match(/<circle/g)).toHaveLength(4)
+    expect(open.match(/>하드</g)).toHaveLength(2)
   })
 
   // 눌러도 아무 일이 없는 줄이 화살촉을 달면 고장으로 읽힌다.
