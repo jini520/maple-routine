@@ -1,7 +1,7 @@
 // 웹 컨텐츠 스케줄러. 앱과 같은 목록 계산(core `content-lists` · `content-status` · `content-completion`)을 캐릭터마다의 판에
-// 펼칠 때 웹에서 새로 정한 것을 본다. 판 목록의 열 수, 판의 머리 자리와 묶음 타일의 열 수 · 폭, 타일의 완료 `CLEAR` · 흐림과 오른쪽 위 큰 숫자, 지역 / 내용 이름, 판의
-// 안내, 수동 추적에서만 서는 `컨텐츠 관리`, 관리 창의 추적 수 · 길드 잠금 · 저장, 관리 창이 스토어 · 쿼리 없이 배선이 넘긴 값으로 그리는
-// 것이다.
+// 펼칠 때 웹에서 새로 정한 것을 본다. 판 목록의 열 수, 판의 머리 자리와 묶음 타일의 열 수 · 폭, 타일의 완료 `CLEAR` · 흐림과 오른쪽 위
+// 큰 숫자, 지역 / 내용 이름, 판의 안내, 수동 추적에서만 서는 `컨텐츠 관리`, 관리 창의 추적 수 · 길드 잠금 · 저장, 관리 창이 스토어 · 쿼리
+// 없이 배선이 넘긴 값으로 그리는 것이다.
 import type { ContentGroup, ScheduledContent } from '@maple-routine/core/features/content-scheduler/content-groups'
 import type { ContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
 import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/views'
