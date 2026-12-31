@@ -255,18 +255,28 @@ describe('스케줄 창의 보스', () => {
     return renderToStaticMarkup(<AppointmentBossList bosses={BOSSES} characters={CHARACTERS} readOnly={readOnly} onChange={noop} onAdd={noop} />)
   }
 
-  it('보스 목록은 캐릭터마다 카드 하나이고, 카드 안에 그 캐릭터의 보스 줄이 모인다', () => {
+  it('보스 목록은 캐릭터마다 카드 하나이고, 이름 대신 난이도 고리를 두른 초상이 늘어선다', () => {
     const cards = list(false).split('role="group"').slice(1)
     expect(cards).toHaveLength(2)
     expect(cards[0]).toContain('아델')
-    expect(cards[0].match(/ 빼기"/g)).toHaveLength(2)
+    expect([...cards[0].matchAll(/role="img" aria-label="([^"]+ [^"]+)"/g)].map(([, label]) => label)).toEqual(['익스트림 카링', '하드 벨로나'])
     expect(cards[1]).toContain('세나')
-    expect(cards[1].match(/ 빼기"/g)).toHaveLength(1)
+    expect([...cards[1].matchAll(/role="img" aria-label="([^"]+ [^"]+)"/g)].map(([, label]) => label)).toEqual(['하드 스우'])
+    expect(list(false)).not.toMatch(/>(카링|벨로나|스우)</)
   })
 
-  it('상세의 보스 목록에는 손잡이 · `✕` · `보스 추가` 가 없다', () => {
+  // 창과 페이지의 폭이 달라도 줄바꿈 상자가 알아서 놓는다. 카드는 반 폭보다 작아지지 않아 한 줄에 셋이 서지 않는다.
+  it('카드는 고리를 한 줄에 놓을 폭을 바라고, 반 폭보다 작아지지 않는다', () => {
+    const cards = list(false).split('role="group"').slice(1)
+    expect(cards.map((card) => /flex:1 1 (\d+)px/.exec(card)?.[1])).toEqual(['179', '129'])
+    for (const card of cards) expect(card).toContain('min-width:calc(50% - 3px)')
+  })
+
+  it('상세의 보스 목록은 같은 고리이고 `✕` · 끌기 · `보스 추가` 가 없다', () => {
     const html = list(true)
     expect(html.split('role="group"')).toHaveLength(3)
+    expect(html).toContain('aria-label="하드 스우"')
+    expect(html).not.toContain('draggable')
     expect(html).not.toContain('cursor-grab')
     expect(html).not.toContain(' 빼기"')
     expect(html).not.toContain('보스 추가')

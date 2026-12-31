@@ -170,3 +170,13 @@ it('다른 난이도를 고르면 인원이 따로 선다', async () => {
   await show(other)
   expect(partyText()).toBe('솔로')
 })
+
+// 말풍선이 `보스 오른쪽 위의 ✕` 라고 말한다. 하나만 밝히면 어느 보스의 `✕` 인지, 또는 `✕` 가 어디 있는지 보이지 않는다.
+it.each(FRAMES)('추가한 보스는 고리와 `✕` 를 함께 밝힌다 · %s', async (frame, layout) => {
+  document.documentElement.dataset.frame = frame
+  await show(movesOf('party-schedule', layout).find(({ anchor }) => anchor === 'party-boss-row')!)
+
+  const [row] = demoAnchorElements(box(), 'party-boss-row')
+  expect(row!.querySelectorAll('[role="img"]')).toHaveLength(1)
+  expect(row!.querySelectorAll('button[aria-label$=" 빼기"]')).toHaveLength(1)
+})

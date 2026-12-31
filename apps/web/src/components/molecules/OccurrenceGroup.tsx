@@ -27,6 +27,8 @@ const PADDING_X = 10
 const HEAD_WIDTH = 55
 const HEAD_GAP = 10
 const RING_GAP = 4
+/** 칸에서 고리 말고 머리와 여백이 차지하는 폭. 스케줄 창의 보스 목록 카드도 같은 머리와 여백이다 */
+export const GROUP_HEAD_SPACE = PADDING_X + HEAD_WIDTH + HEAD_GAP + PADDING_X
 
 /**
  * 고리를 모두 한 줄에 놓는 칸의 폭. 보스 하나면 137 이라 보드 카드 안 폭(280)의 반에 든다.
@@ -35,7 +37,7 @@ const RING_GAP = 4
  */
 export function occurrenceGroupMinWidth(bossCount: number): number {
   const rings = bossCount * bossRingWidth(40) + Math.max(bossCount - 1, 0) * RING_GAP
-  return PADDING_X + HEAD_WIDTH + HEAD_GAP + rings + PADDING_X
+  return GROUP_HEAD_SPACE + rings
 }
 
 /**
