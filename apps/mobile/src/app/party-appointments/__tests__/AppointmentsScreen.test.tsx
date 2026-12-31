@@ -9,7 +9,7 @@ import { AppointmentsScreen } from '../AppointmentsScreen'
 let mockLoaded = false
 let mockLoad = async (): Promise<never[]> => []
 jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
-  useParties: () => ({ parties: [], storedParties: [] }),
+  useParties: () => ({ parties: [], storedParties: [], loaded: true }),
   usePartyAppointments: () => ({ appointments: [], stored: [], hidden: () => false, loaded: mockLoaded }),
   loadPartyAppointments: () => mockLoad(),
 }))
@@ -18,6 +18,7 @@ jest.mock('@react-navigation/native', () => ({
   ...jest.requireActual('@react-navigation/native'),
   useFocusEffect: (effect: () => void) => jest.requireActual<typeof import('react')>('react').useEffect(effect, [effect]),
 }))
+jest.mock('../../../hooks/useScreenNavigation', () => ({ useScreenNavigation: () => ({ navigate: jest.fn() }) }))
 jest.mock('../AppointmentSheet', () => ({ AppointmentSheet: () => null }))
 const mockTutorial = jest.fn<void, [string, { ready: boolean }]>()
 jest.mock('../../tutorial/use-screen-tutorial', () => ({

@@ -198,13 +198,13 @@ function partyScene(name: string, position: ScrollPosition, screen: ScreenProps 
 }
 
 /** 파티 시간 정하기 화면 한 장. `overlay` 는 그 위의 시트다 */
-function partyTimeScene(name: string, overlay?: ReactNode): Scene {
+function partyTimeScene(name: string, overlay?: ReactNode, parties: readonly Party[] = PARTIES): Scene {
   return {
     name,
     render: () => (
       <AtNow>
         <StackScreen>
-          <PartyTimeScreen parties={PARTIES} stored={DECIDED} names={NAMES} />
+          <PartyTimeScreen parties={parties} stored={DECIDED} names={NAMES} />
           {overlay}
         </StackScreen>
       </AtNow>
@@ -427,6 +427,7 @@ export const page: CanvasPage = {
         themes: TWO_THEMES,
         scenes: [
           partyTimeScene('파티 시간 정하기'),
+          partyTimeScene('파티 없음', undefined, []),
           partyTimeScene('시간 미정인 파티', sheet({ party: UNDECIDED_PARTY })),
           partyTimeScene('시간을 정한 파티', sheet({ party: DECIDED_PARTY })),
           partyTimeScene('파티 수정', sheet({ party: DECIDED_PARTY, initialStep: 'form' })),

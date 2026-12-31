@@ -52,7 +52,7 @@ function AppointmentModalWiring(props: Omit<ComponentProps<typeof AppointmentMod
 function AppointmentsContent() {
   const faq = useFaqSheet('appointments')
   const { appointments, stored, loaded } = usePartyAppointments()
-  const { parties } = useParties()
+  const { parties, loaded: partiesLoaded } = useParties()
   const { characters } = useBossSchedule()
   const [modal, setModal] = useState<OpenModal | null>(null)
   /** 파티 시간 정하기 창이 보는 주. 닫혀 있으면 `null` */
@@ -149,8 +149,6 @@ function AppointmentsContent() {
     setPartyWeek(thisWeek)
     setTimeTarget({ party: pendingParty, occurrence: row?.occurrence ?? null, weekStart: thisWeek })
   }
-  // 마지막 파티가 사라지면 창을 여는 버튼도 없으므로 창을 닫는다. 숨기기만 하면 다음에 파티를 등록할 때 창이 저절로 열린다.
-  if (partyWeek !== null && parties.length === 0) setPartyWeek(null)
 
   return (
     <>
@@ -175,21 +173,19 @@ function AppointmentsContent() {
             setModal(kind)
           }}
           partyTime={
-            parties.length === 0 ? null : (
-              <PartyTimeButton
-                undecided={undecidedPartyCount(parties, stored, buttonWeek)}
-                onClick={() => {
-                  rememberScroll()
-                  setPartyWeek(buttonWeek)
-                }}
-              />
-            )
+            <PartyTimeButton
+              undecided={undecidedPartyCount(parties, stored, buttonWeek)}
+              onClick={() => {
+                rememberScroll()
+                setPartyWeek(buttonWeek)
+              }}
+            />
           }
         />
       </div>
       {partyWeek === null || timeTarget !== null ? null : (
         <PartyTimeModal
-          parties={parties}
+          parties={partiesLoaded ? parties : null}
           stored={stored}
           characters={cardCharacters}
           weekStart={partyWeek}

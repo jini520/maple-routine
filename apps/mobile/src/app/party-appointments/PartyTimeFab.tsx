@@ -1,7 +1,7 @@
 /**
  * 파티 시간 정하기로 가는 떠 있는 버튼. 파티 스케줄의 ＋ 바로 위에 선다.
  *
- * 등록한 파티가 있을 때만 서고, 그 주에 시간을 정하지 않은 파티 수를 배지로 단다. `SpeedDial` 의 `beneath` 로 넘겨 ＋ 를 펼치면
+ * 등록한 파티가 없어도 서고, 그 주에 시간을 정하지 않은 파티 수를 배지로 단다. `SpeedDial` 의 `beneath` 로 넘겨 ＋ 를 펼치면
  * 스크림 아래로 가게 한다.
  */
 import { useParties, usePartyAppointments } from '@maple-routine/core/features/party-appointments/query'
@@ -15,11 +15,10 @@ import { TutorialAnchor } from '../../lib/tutorial-anchor'
 export function PartyTimeFab(props: {
   /** 배지가 세고 화면이 열릴 리셋 주 */
   weekStart: string
-}): React.JSX.Element | null {
+}): React.JSX.Element {
   const navigation = useScreenNavigation()
   const { parties } = useParties()
   const { stored } = usePartyAppointments()
-  if (parties.length === 0) return null
 
   return (
     <PartyTimeFabView
