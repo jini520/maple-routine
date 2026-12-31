@@ -113,10 +113,10 @@ describe('시간 미정 버튼', () => {
 describe('파티 시간 정하기 창', () => {
   const onSelect = jest.fn()
   const onChangeWeek = jest.fn()
-  const list = (weekStart: string) =>
+  const list = (weekStart: string, parties: Party[] | null = [LIMBO, KALING]) =>
     render(
       <PartyTimeModal
-        parties={[LIMBO, KALING]}
+        parties={parties}
         stored={[DECIDED]}
         characters={CHARACTERS}
         weekStart={weekStart}
@@ -142,6 +142,15 @@ describe('파티 시간 정하기 창', () => {
 
     await press('다음 주')
     expect(onChangeWeek).toHaveBeenCalledWith(NEXT_WEEK)
+  })
+
+  it('파티가 없으면 빈 상태를 보이고, 다 읽기 전에는 그리지 않는다', () => {
+    list(THIS_WEEK, null)
+    expect(text()).not.toContain('매주 시간을 정하는 파티가 없어요')
+
+    list(THIS_WEEK, [])
+    expect(text()).toContain('매주 시간을 정하는 파티가 없어요')
+    expect(text()).toContain('매주 반복에서 ‘매주 시간 정하기’를 켜 보세요')
   })
 })
 

@@ -99,8 +99,8 @@ export function PartyScheduleBody({
   readonly characters: ReadonlyMap<string, AppointmentCharacter>
   readonly onPressOccurrence: (occurrence: PartyAppointmentOccurrence) => void
   readonly onCreate: (kind: PartyAppointmentCreateKind) => void
-  /** ＋ 왼쪽의 파티 시간 정하기 버튼(`PartyTimeButton`) 자리. 등록한 파티가 없으면 비운다 */
-  readonly partyTime?: ReactNode
+  /** ＋ 왼쪽의 파티 시간 정하기 버튼(`PartyTimeButton`) */
+  readonly partyTime: ReactNode
   /** ＋ 메뉴를 연 채로 그리는가. 튜토리얼의 데모 화면이 준다 */
   readonly menuOpened?: boolean
 }) {

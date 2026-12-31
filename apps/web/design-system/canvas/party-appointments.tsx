@@ -198,14 +198,14 @@ const PICKER: BossPickerSource = {
 function PartyPage({
   theme,
   view,
-  partyTime,
+  undecided = 0,
   covered = false,
   children,
 }: {
   readonly theme: WebTheme
   readonly view: PartyScheduleView
   readonly covered?: boolean
-  readonly partyTime?: ReactNode
+  readonly undecided?: number
   readonly children?: ReactNode
 }): React.JSX.Element {
   const faq = useFaqSheet('appointments')
@@ -224,7 +224,7 @@ function PartyPage({
           characters={CHARACTERS}
           onPressOccurrence={noop}
           onCreate={noop}
-          partyTime={partyTime}
+          partyTime={<PartyTimeButton undecided={undecided} onClick={noop} />}
         />
       )}
       {children}
@@ -248,23 +248,23 @@ function Modal({
 }
 
 /** 파티 시간 정하기 창 */
-function PartyList() {
-  return <PartyTimeModal parties={PARTIES} stored={DECIDED} characters={CHARACTERS} weekStart={THIS_WEEK} onChangeWeek={noop} onSelect={noop} onClose={noop} />
+function PartyList({ parties = PARTIES }: { readonly parties?: readonly Party[] }) {
+  return <PartyTimeModal parties={parties} stored={DECIDED} characters={CHARACTERS} weekStart={THIS_WEEK} onChangeWeek={noop} onSelect={noop} onClose={noop} />
 }
 
 /**
  * 화면 한 장으로 자른 목록 위에 창이나 팝오버를 띄운 장면
  * @param names 그린 뒤 차례로 누를 단추
- * @param partyTime 제목 줄의 시간 미정 버튼. 등록한 파티가 있는 장면만 준다
+ * @param undecided 제목 줄의 시간 미정 버튼이 배지로 다는 파티 수
  */
-function overList(name: string, layer: ReactNode, names?: readonly string[], partyTime?: ReactNode): Scene {
+function overList(name: string, layer: ReactNode, names?: readonly string[], undecided?: number): Scene {
   return {
     name,
     width: PAGE_WIDTH,
     height: VIEWPORT_HEIGHT,
     render: (theme) => (
       <Pressed names={names}>
-        <PartyPage theme={theme} view="list" partyTime={partyTime}>
+        <PartyPage theme={theme} view="list" undecided={undecided}>
           {layer}
         </PartyPage>
       </Pressed>
@@ -303,7 +303,8 @@ function board(id: string, title: string, items: readonly Scene[]): Board {
 
 /** 보스 추가 장면이 누르는 단추. 보스 고르기를 열고 스우의 난이도 팝오버를 연다 */
 const BOSS_STEPS = ['보스 추가', '스우 난이도 변경 · 제거']
-const PARTY_BUTTON = <PartyTimeButton undecided={2} onClick={noop} />
+/** 이번 주 시간을 정하지 않은 파티 수 */
+const UNDECIDED = 2
 const WEEKLY_TIME_DRAFT: Partial<AppointmentDraft> = { ...ADD_DRAFT, timeEachWeek: true }
 const MEMO_DRAFT: Partial<AppointmentDraft> = { ...ADD_DRAFT, memo: '3채널 파티 방, 엘릭서 챙기기' }
 
@@ -327,6 +328,7 @@ const MODALS: readonly Scene[] = [
   windowScene('AppointmentModal · 웹 · 메모 입력', 720, 905, () => <Modal repeats draft={MEMO_DRAFT} />),
   windowScene('AppointmentModal · 웹 · 매주 시간 정하기를 켠 추가 폼', 720, 905, () => <Modal repeats draft={WEEKLY_TIME_DRAFT} />),
   windowScene('PartyTimeModal · 웹', 480, 558, () => <PartyList />),
+  windowScene('PartyTimeModal · 웹 · 파티 없음', 480, 558, () => <PartyList parties={[]} />),
   windowScene('AppointmentModal · 웹 · 시간 정하기 · 시간 미정', 720, 905, () => <Modal timeTarget={UNDECIDED_PARTY} />),
   windowScene('AppointmentModal · 웹 · 시간 정하기 · 정함', 720, 905, () => <Modal timeTarget={DECIDED_PARTY} />),
   windowScene('AppointmentModal · 웹 · 파티 수정', 720, 905, () => (
@@ -386,18 +388,19 @@ export const page: CanvasPage = {
     ],
     [
       board('web-party-time-windows', '파티 스케줄 · 파티 시간 정하기 · 파티 수정 창', [
-        overList('시간 미정 버튼 · 등록한 파티가 있으면', null, undefined, PARTY_BUTTON),
-        overList('파티 시간 정하기 · 시간 미정을 누르면', <PartyList />, undefined, PARTY_BUTTON),
-        overList('시간 정하기 · 시간 미정인 파티를 누르면', <Modal timeTarget={UNDECIDED_PARTY} />, undefined, PARTY_BUTTON),
-        overList('시간 정하기 · 시간을 정한 파티를 누르면', <Modal timeTarget={DECIDED_PARTY} />, undefined, PARTY_BUTTON),
-        overList('파티 수정 · 시간 정하기에서 파티 수정을 누르면', <Modal timeTarget={DECIDED_PARTY} />, ['파티 수정'], PARTY_BUTTON),
-        overList('파티 삭제 확인 · 파티 수정에서 삭제를 누르면', <Modal timeTarget={DECIDED_PARTY} />, ['파티 수정', '삭제'], PARTY_BUTTON),
+        overList('시간 미정 버튼 · 시간을 정하지 않은 파티가 있으면', null, undefined, UNDECIDED),
+        overList('파티 시간 정하기 · 시간 미정을 누르면', <PartyList />, undefined, UNDECIDED),
+        overList('파티 시간 정하기 · 파티가 없으면', <PartyList parties={[]} />),
+        overList('시간 정하기 · 시간 미정인 파티를 누르면', <Modal timeTarget={UNDECIDED_PARTY} />, undefined, UNDECIDED),
+        overList('시간 정하기 · 시간을 정한 파티를 누르면', <Modal timeTarget={DECIDED_PARTY} />, undefined, UNDECIDED),
+        overList('파티 수정 · 시간 정하기에서 파티 수정을 누르면', <Modal timeTarget={DECIDED_PARTY} />, ['파티 수정'], UNDECIDED),
+        overList('파티 삭제 확인 · 파티 수정에서 삭제를 누르면', <Modal timeTarget={DECIDED_PARTY} />, ['파티 수정', '삭제'], UNDECIDED),
       ]),
     ],
     [
       board('web-party-phone', '파티 스케줄 · 좁은 폭', [
-        narrowScene('phone', '목록', (theme) => <PartyPage theme={theme} view="list" partyTime={PARTY_BUTTON} />, { height: 2781 }),
-        narrowScene('phone', '보드 · 손으로 넘긴다', (theme) => <PartyPage theme={theme} view="board" partyTime={PARTY_BUTTON} />, { height: 1472 }),
+        narrowScene('phone', '목록', (theme) => <PartyPage theme={theme} view="list" undecided={UNDECIDED} />, { height: 2781 }),
+        narrowScene('phone', '보드 · 손으로 넘긴다', (theme) => <PartyPage theme={theme} view="board" undecided={UNDECIDED} />, { height: 1472 }),
         phonePage('상세 페이지', 1215, <Modal target={FRIDAY_TARGET} />),
       ]),
       board('web-party-phone-forms', '파티 스케줄 · 좁은 폭 · 추가 · 시간 정하기 페이지', [
@@ -408,10 +411,10 @@ export const page: CanvasPage = {
         phonePage('시간 정하기 · 시간을 정한 파티', 1085, <Modal timeTarget={DECIDED_PARTY} />),
       ]),
       board('web-party-mid', '파티 스케줄 · 중간 폭', [
-        narrowScene('mid', '목록', (theme) => <PartyPage theme={theme} view="list" partyTime={PARTY_BUTTON} />, { height: 2713 }),
-        narrowScene('mid', '보드', (theme) => <PartyPage theme={theme} view="board" partyTime={PARTY_BUTTON} />, { height: 1199 }),
+        narrowScene('mid', '목록', (theme) => <PartyPage theme={theme} view="list" undecided={UNDECIDED} />, { height: 2713 }),
+        narrowScene('mid', '보드', (theme) => <PartyPage theme={theme} view="board" undecided={UNDECIDED} />, { height: 1199 }),
         narrowScene('mid', '추가 창 · 날짜와 시각이 두 줄로 접히고 보스 묶음은 두 열', (theme) => (
-          <PartyPage theme={theme} view="list" partyTime={PARTY_BUTTON}>
+          <PartyPage theme={theme} view="list" undecided={UNDECIDED}>
             <Modal draft={ADD_DRAFT} />
           </PartyPage>
         )),

@@ -162,7 +162,7 @@ export function AppointmentModal({
   /** 보스 추가 단계에서 고른 첫 보스의 난이도 캡슐을 연 채로 그리는가. 튜토리얼의 데모 화면이 준다 */
   readonly pickedOpened?: boolean
   /** 약속과 파티. 화면에 보이는 것 · 저장된 그대로 · 숨길 캐릭터 */
-  readonly party: Pick<PartyAppointments, 'appointments' | 'stored' | 'hidden'> & Parties
+  readonly party: Pick<PartyAppointments, 'appointments' | 'stored' | 'hidden'> & Pick<Parties, 'parties' | 'storedParties'>
   /** 보스 추가 단계의 캐릭터 · 보스 묶음 */
   readonly pickerSource: BossPickerSource
   /** 캐릭터 `ocid → 이름 · 얼굴 · 월드` */

@@ -1,5 +1,6 @@
 /**
- * 파티 시간 정하기 화면의 브라우저 판. 매주 시간을 정하는 파티가 한 줄씩 서고, 시간 미정이 위, 정한 파티가 아래다.
+ * 파티 시간 정하기 화면의 브라우저 판. 매주 시간을 정하는 파티가 한 줄씩 서고, 시간 미정이 위, 정한 파티가 아래다. 파티가
+ * 없으면 빈 상태를 보인다.
  *
  * 앱은 파티 · 스케줄 · 캐릭터를 저장소에서 읽는다. 브라우저 판은 그 값과 보는 주를 받고, 지금은 장면의 시각이다. 시간 정하기 시트는
  * 부르는 쪽이 이 화면 위에 그린다
@@ -15,9 +16,11 @@ import { isTabletLayout } from '../../../src/lib/resolve-screen-layout'
 import { useSceneNow } from '../../clock'
 import { useDesignLayout } from '../../device'
 import { View } from '../../native'
+import { UsersIcon } from '../../parts/atoms/Icon'
 import { Text } from '../../parts/atoms/Text'
 import { BackButton } from '../../parts/molecules/BackButton'
 import { ColumnGrid } from '../../parts/molecules/ColumnGrid'
+import { EmptyState } from '../../parts/molecules/EmptyState'
 import { PeriodStepper } from '../../parts/molecules/PeriodStepper'
 import { PageHeader, PageHeaderTitleRow } from '../../parts/templates/PageHeader'
 import { ScreenScroll } from '../../parts/templates/ScreenScroll'
@@ -64,13 +67,21 @@ export function PartyTimeScreen(props: {
           prev={{ label: '이전 주', disabled: weekStart <= resetWeekStartOf(todayKey), onPress: noop }}
           next={{ label: '다음 주', onPress: noop }}
         />
-        <View className="gap-1.5">
-          <ColumnGrid testID="party-time-columns" columns={isTablet ? 2 : 1}>
-            {partyRowsInWeek(props.parties, props.stored, weekStart, nameOf).map(({ party, occurrence }) => (
-              <PartyTimeRow key={party.id} party={party} characterNames={partyCharacterNames(party, nameOf)} occurrence={occurrence} onPress={noop} />
-            ))}
-          </ColumnGrid>
-        </View>
+        {props.parties.length === 0 ? (
+          <EmptyState
+            icon={UsersIcon}
+            title="매주 시간을 정하는 파티가 없어요"
+            description="매주 반복에서 ‘매주 시간 정하기’를 켜 보세요"
+          />
+        ) : (
+          <View className="gap-1.5">
+            <ColumnGrid testID="party-time-columns" columns={isTablet ? 2 : 1}>
+              {partyRowsInWeek(props.parties, props.stored, weekStart, nameOf).map(({ party, occurrence }) => (
+                <PartyTimeRow key={party.id} party={party} characterNames={partyCharacterNames(party, nameOf)} occurrence={occurrence} onPress={noop} />
+              ))}
+            </ColumnGrid>
+          </View>
+        )}
       </View>
     </ScreenScroll>
   )

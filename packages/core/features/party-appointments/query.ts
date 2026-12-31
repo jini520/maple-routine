@@ -70,17 +70,20 @@ export interface Parties {
   parties: Party[]
   /** 기기에 저장된 그대로의 파티. 저장은 이것으로 한다 */
   storedParties: Party[]
+  /** 파티를 읽었는가. 읽기 전의 빈 목록을 파티가 없는 것으로 보면 빈 상태가 잠깐 보인다 */
+  loaded: boolean
 }
 
 /** 매주 시간을 정하는 파티 */
 export function useParties(): Parties {
-  const { data: storedParties = NO_PARTIES } = useQuery(partiesOptions)
+  const { data } = useQuery(partiesOptions)
   const { data: scope } = useQuery(hiddenMapleIdsOptions)
+  const storedParties = data ?? NO_PARTIES
   const parties = useMemo(
     () => visibleParties(storedParties, hiddenOcidOf(scope ?? NO_HIDDEN_MAPLE_IDS)),
     [storedParties, scope],
   )
-  return { parties, storedParties }
+  return { parties, storedParties, loaded: data !== undefined }
 }
 
 /** 아직 안 읽었으면 읽어 숨은 보스를 뺀 목록. 알림을 눌러 들어온 화면이 그 회차를 찾을 때 쓴다. 숨은 회차는 찾지 못한다. */

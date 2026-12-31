@@ -544,7 +544,7 @@ const STEPS: Readonly<Record<TutorialPage, readonly StepRow[]>> = {
           says: ['요일과 시간이 흐려졌어요', '흐려진 칸은 비워 두고 저장해요. 요일과 시간은 매주 따로 정할 수 있어요.'],
         }),
         press('party-time-button', appointments({ repeated: true, saved: true }), {
-          says: ['새로 생긴 버튼을 눌러 보세요', '파티를 저장하면 생겨요. 숫자는 이번 주 시간을 정하지 않은 파티의 수예요.'],
+          says: ['파티 시간 정하기', '시간을 정하는 버튼을 눌러 보세요.'],
         }),
         press('party-time-row', partyTime(), {
           says: ['시간을 정할 파티를 눌러 보세요', '매주 시간을 정하는 파티가 여기에 모여 있어요. 파티를 눌러 이번 주의 요일과 시간을 정해요.'],
