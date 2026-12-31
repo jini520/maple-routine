@@ -137,8 +137,10 @@ it('개발 노트의 줄은 그 버전을, 전체는 버전 없이 창을 연다
 // 누른 버전이 화면 밖에 있으면 다른 버전을 읽는다. 버전 없이 열면 굴리지 않는다.
 it('개발 노트 창은 받은 버전이 맨 위에 오게 굴린다', async () => {
   const scrolled: (string | null | undefined)[] = []
+  // 요즘 크롬은 Promise 를 돌려준다. effect 가 그것을 그대로 돌려주면 창을 닫을 때 던진다.
   Element.prototype.scrollIntoView = function (this: Element) {
     scrolled.push(this.querySelector('h3')?.textContent)
+    return Promise.resolve() as never
   }
   const notes = mockNotes.map((head) => ({ ...head, items: [] }))
   await act(async () => root.render(<ReleaseNotesModal notes={notes} from="1.0.8" onClose={() => {}} />))

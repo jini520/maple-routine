@@ -62,7 +62,9 @@ export function ReleaseNotesModal({
 }) {
   const first = useRef<HTMLElement>(null)
   // 창이 화면에 나오기 전에 굴린다. 나온 뒤에 굴리면 맨 위 버전이 잠깐 보인다.
-  useLayoutEffect(() => first.current?.scrollIntoView({ block: 'start' }), [])
+  useLayoutEffect(() => {
+    first.current?.scrollIntoView({ block: 'start' })
+  }, [])
   return (
     <WebModal title="개발 노트" width={720} onClose={onClose}>
       <div className="flex flex-col gap-3">
