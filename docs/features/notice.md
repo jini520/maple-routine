@@ -41,7 +41,7 @@
 
 | 파일 | 하는 일 |
 |---|---|
-| `features/notices/NoticeFeedProvider.tsx` | 다섯 분류를 서버에서 한 번 받아 모든 페이지가 함께 읽는 `useNoticeFeed`. 이벤트 · 캐시샵은 끝난 글을 빼고 넘긴다 |
+| `features/notices/NoticeFeedProvider.tsx` | 다섯 분류를 서버에서 한 번 받아 모든 페이지와 튜토리얼의 데모가 함께 읽는 `useNoticeFeed`. 이벤트 · 캐시샵은 끝난 글을 빼고 넘긴다. 더보기에 보일 최근 개발 노트(`useLatestReleaseNotes`)도 나눠 준다 |
 | `app/site-notice-modals.tsx` | 목록 · 상세 창 하나를 여닫는 `useNoticeModal`. 공지 줄과 비로그인 홈이 같은 창을 연다 |
 | `features/notices/notice-modal.ts` | 열린 창의 상태. 늦게 온 본문은 그 공지의 상세 창이 열려 있을 때만 넣는다(`withDetailLookup`) |
 | `features/notices/notice-feed.ts` | 분류마다의 받는 중 · 받음 · 실패(`KindFeed`), 최근순 `latestNotices`, 끝난 이벤트를 빼는 `ongoingBanners` |
@@ -50,6 +50,7 @@
 | `app/site-notice-bar.tsx` · `components/organisms/WebNoticeBar.tsx` | 모든 페이지의 공지 줄(MASPI 칩 · 최근 앱 공지) |
 | `components/atoms/SparkLine.tsx` · `lib/spark-path.ts` | MASPI 칩의 작은 꺾은선과 그 경로 |
 | `components/organisms/LandingNotices.tsx` · `LandingBanners.tsx` | 비로그인 홈의 공지 세 칸 · 이벤트 · 캐시샵 배너 |
+| `components/molecules/NewsColumn.tsx` | 공지 세 칸과 더보기의 튜토리얼 · 개발 노트 · 문의가 함께 쓰는 칸(제목 · `전체` · 글 한 줄) |
 | `components/organisms/WebModal.tsx` · `NoticeListModal.tsx` · `NoticeDetailModal.tsx` | 가운데 창의 틀 · 분류별 목록 창 · 앱 공지 상세 창 |
 | `components/molecules/NoticeLink.tsx` · `NoticeBlocks.tsx` · `NoticeLine.tsx` · `NoticeBannerCard.tsx` | 공지를 누르는 자리(상세 창 단추 · 넥슨 페이지 링크) · 상세 본문 블록 · 목록 줄 · 목록 카드 |
 

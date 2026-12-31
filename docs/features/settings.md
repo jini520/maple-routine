@@ -72,7 +72,8 @@ core 소스(`packages/core/`)
 | `components/organisms/MoreGuides.tsx` | 더보기의 튜토리얼 · 개발 노트 · 문의 세 칸 |
 | `components/molecules/SettingsCard.tsx` | 설정의 카드. 아이콘 원 40 · 이름 · 지금 값 · 셰브런 |
 | `components/molecules/SettingsRow.tsx` · `components/atoms/SectionTitle.tsx` | 창 안의 행(셰브런 · 바깥 링크, 대표값 · 빨간 경고 글자)과 섹션 제목 |
-| `components/organisms/ReleaseNotesModal.tsx` | 개발 노트 창 |
+| `features/notices/release-note-heads.ts` | 더보기에 적을 최근 세 버전의 버전과 날짜를 노트 원본에서 뽑는 `latestReleaseNotes`. 레이아웃이 빌드할 때 부른다 |
+| `components/organisms/ReleaseNotesModal.tsx` | 개발 노트 창. 받은 버전이 맨 위에 오게 연다 |
 | `app/site-notice-modals.tsx` | 소식 목록 · 상세 창과 개발 노트 창을 여는 자리. 더보기 · 비로그인 홈 · footer 가 같은 창을 연다 |
 | `app/site-release-notes.tsx` | 노트 원본을 실은 개발 노트 창. 모든 버전의 글이라 커서 창을 열 때만 받는다 |
 | `app/site-footer.tsx` | footer 의 `개발 노트` 를 같은 창에 잇는 자리 |

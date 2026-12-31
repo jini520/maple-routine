@@ -226,7 +226,8 @@
 | `apps/web/src/components/organisms/__tests__/boss-profit-narrow.test.tsx` · `apps/mobile/src/app/party-appointments/__tests__/AppointmentsScreen.test.tsx` · `apps/mobile/src/app/today/__tests__/TodayScreen.test.tsx` · `apps/mobile/src/app/settings/__tests__/SettingsAccountScreens.test.tsx` · `apps/web/src/app/settings/app/__tests__/account-manage.test.tsx` | 결정 1: 보스 수입에서 지난 주나 월간 탭을 보고 있거나 캐릭터 · 클리어한 보스가 없어도 뜨는지, today · 파티 스케줄 · 계정 관리는 내용을 다 읽은 뒤에 뜨는지, 불러오지 못했거나 다른 창이 열려 있으면 뜨지 않는지 |
 | `apps/mobile/src/app/tutorial/__tests__/use-screen-tutorial.spec.tsx` | 결정 1: 새로 연 화면은 전환이 끝난 뒤에, 전환이 없는 탭은 잠시 뒤에 시작하는지, 기다리느라 화면을 다시 그리지 않는지, 기다리는 동안 떠나거나 시트를 열면 시작하지 않는지 |
 | `packages/core/features/tutorial/__tests__/store.spec.ts` | 결정 1 · 2 · 4 · 7 ~ 9 · 11: 첫 화면에서 `보기` 를 눌러야 시작하는지, 끝내거나 거절하거나 종료하면 다시 뜨지 않고 떠나면 처음부터인지, `건너뛰기` 가 다음 단계의 시작으로 가는지, 보스 표를 받은 적이 없을 때, 가리킬 곳을 잃었을 때, 목록에서 고르면 첫 화면 없이 시작하는지, 저장소를 읽거나 적지 못할 때, 다른 탭에서 본 것을 지우지 않는지, 동작 이름 |
-| `apps/mobile/src/app/settings/__tests__/SettingsScreen.test.tsx` · `apps/web/src/components/organisms/__tests__/more-tutorials.test.tsx` | 결정 7: 앱은 행이 목록 창을 열고 이름을 누르면 창이 닫히는지, 웹은 이름이 더보기에 바로 있는지, 이름을 누르면 그 튜토리얼이 시작되는지, 더보기를 떠나거나 로그인이 풀리면 닫히는지, 시작하지 못하면 토스트가 뜨는지 |
+| `apps/mobile/src/app/settings/__tests__/SettingsScreen.test.tsx` · `apps/web/src/components/organisms/__tests__/more-host.test.tsx` | 결정 7: 앱은 행이 목록 창을 열고 이름을 누르면 창이 닫히는지, 웹은 이름이 더보기에 바로 있는지, 이름을 누르면 그 튜토리얼이 시작되는지, 더보기를 떠나거나 로그인이 풀리면 닫히는지, 시작하지 못하면 토스트가 뜨는지 |
+| `apps/web/src/app/__tests__/layout.test.tsx` | 결정 10: 웹에서 셸이 페이지 옆에 그리는 튜토리얼도 레이아웃이 나눠 주는 소식과 개발 노트를 받는지 |
 | `packages/core/features/tutorial/__tests__/use-tutorial-target.spec.ts` | 결정 4 · 5: 스크롤 영역에 가려진 곳을 한 번만 굴리는지, 스크롤 영역보다 긴 곳은 보이는 부분만 내는지, 가만히 있는 곳의 위치를 60ms 안에 내는지 |
 | `packages/core/features/tutorial/__tests__/placement.spec.ts` | 결정 5 · 12: 말풍선이 위 · 아래 · 오른쪽 · 왼쪽 차례로 서고 화면 밖으로 나가지 않는지, 밝힌 곳까지의 거리를 맞게 재는지 |
 | `apps/mobile/src/app/tutorial/__tests__/TutorialHost.test.tsx` · `apps/web/src/app/tutorial/__tests__/tutorial-host.test.tsx` | 결정 4 ~ 6 · 11: 첫 화면의 두 버튼, 누르는 동작은 밝힌 곳을, 결과를 보여 주는 동작은 `다음` 을 눌러야 넘어가는지, 빠르게 두 번 눌러도 한 번만 넘어가는지, 웹에서 키보드 초점이 뒤 페이지로 가지 않는지, 캐릭터와 말풍선에 움직임이 걸리지 않는지, 뒤로 가기 · Esc 가 종료인지, 다른 창이 서면 감추고 닫히면 이어 가는지 |
@@ -237,3 +238,5 @@
 - ADR-564 (2026-12-25): 처음 작성
 - (2026-12-30) 결정 8 에 관리 화면이 튜토리얼을 따로 모아 보인다는 것을 더했다([[ADR-158]] 결정 11, #1857)
 - (2026-12-31) 결정 7 에 웹이 고르는 창 없이 이름을 더보기에 바로 편다는 것을 더했다([[ADR-416]] 결정 3, #1886)
+- (2026-12-31) 결정 10 의 테스트에 웹의 데모가 소식을 받는지를 더했다. 소식을 나눠 주는 자리가 셸 안쪽에 있어 튜토리얼의 더보기 장면이 늘 받는 중
+  모양이던 것을 찾아 셸 밖으로 옮겼다(#1886)
