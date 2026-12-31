@@ -9,12 +9,12 @@ describe('questMarkOf', () => {
     expect(questMarkOf(quest('daily_quest_lacheln', '레헬른')).kind).toBe('icon')
   })
 
-  // 빈 상자로는 무엇을 끝냈는지 알 수 없다.
-  it('그림이 없는 퀘스트는 빈 상자 대신 이름 글자다', () => {
-    expect(questMarkOf(quest('guild_flag_race', '[길드] 플래그 레이스'))).toEqual({ kind: 'text', label: '[길드] 플래그 레이스', score: null })
+  // 빈 상자로는 무엇을 끝냈는지 알 수 없다. 이름표가 좁아 표 이름 앞의 `[길드]` 는 뗀다.
+  it('그림이 없는 퀘스트는 빈 상자 대신 `[길드]` 를 뗀 이름 글자다', () => {
+    expect(questMarkOf(quest('guild_flag_race', '[길드] 플래그 레이스'))).toEqual({ kind: 'text', label: '플래그 레이스', score: null })
     expect(questMarkOf(quest('guild_weekly_mission_points', '[길드] 주간 미션 포인트'))).toEqual({
       kind: 'text',
-      label: '[길드] 주간 미션 포인트',
+      label: '주간 미션 포인트',
       score: null,
     })
     expect(questMarkOf(quest(null, '지어낸 퀘스트'))).toEqual({ kind: 'text', label: '지어낸 퀘스트', score: null })

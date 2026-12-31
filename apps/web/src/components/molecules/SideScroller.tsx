@@ -65,7 +65,7 @@ function Arrow({
       onClick={onClick}
       style={{ top, [side]: -offset }}
       // 바탕만 반투명이라 화살표가 칸 위에 와도 뒤의 칸이 비친다. 다크는 바탕을 밝혀 꺾쇠가 묻히지 않게 한 단계 진한 글자색이다.
-      className="pointer-events-auto absolute flex size-10 items-center justify-center rounded-full bg-text/8 text-text-subtle enabled:hover:bg-text/15 disabled:opacity-35 dark:bg-text/25 dark:text-text-muted dark:enabled:hover:bg-text/35"
+      className="absolute flex size-10 items-center justify-center rounded-full bg-text/8 text-text-subtle enabled:hover:bg-text/15 disabled:opacity-35 dark:bg-text/25 dark:text-text-muted dark:enabled:hover:bg-text/35"
     >
       <Icon size={16} strokeWidth={2} aria-hidden="true" />
     </button>
@@ -73,14 +73,11 @@ function Arrow({
 }
 
 /**
- * 가로로 넘기는 띠와 그 양옆의 둥근 화살표. 파티 스케줄 보드와 today 남은 스케줄 세로 열이 함께 쓴다.
+ * 가로로 넘기는 띠와 그 양옆의 둥근 화살표. 파티 스케줄 보드가 쓴다.
  *
  * 화살표가 한 칸씩 넘기고, 트랙패드로 가로로 밀어도 넘어간다. 스크롤 막대는 숨긴다. 더 갈 수 없는 쪽 화살표는 흐리게 막힌다. 화살표는
  * 띠 중 화면에 보이는 부분의 가운데에 선다. 웹에서는 마우스로 가로로 넘기기 어려워 화살표를 둔다. 창이 좁아 판 바깥에 화살표가 다 들지
  * 않으면 판 끝에 반쯤 걸친다. 바깥에 그대로 두면 화면 밖에서 잘린다.
- *
- * 넘기는 상자는 그 밖으로 나온 그림을 자른다. 그래서 넘길 칸이 없으면(`arrows` 가 거짓) 넘기는 상자로 두지 않고, 칸 위로 그림이 나오면
- * `bleedTop` 만큼 띠를 위로 넓힌다. 넓힌 곳은 누름을 받지 않아 그 아래에 있는 것이 눌린다.
  *
  * @example
  * <SideScroller labels={{ prev: '앞 날', next: '뒤 날' }} stepOf={() => LANE_STEP} startKey={weekKey} className="flex gap-2">
@@ -92,9 +89,6 @@ export function SideScroller({
   stepOf,
   startScroll,
   startKey,
-  arrows = true,
-  inset = 0,
-  bleedTop = 0,
   className,
   children,
 }: {
@@ -104,12 +98,6 @@ export function SideScroller({
   /** `startKey` 가 바뀔 때 띠를 넘겨 둘 자리. 없으면 처음이다 */
   readonly startScroll?: (maxScroll: number) => number
   readonly startKey?: string
-  /** 넘길 칸이 없으면 화살표를 두지 않는다 */
-  readonly arrows?: boolean
-  /** 띠 끝에서 띠를 담은 판 끝까지. 화살표를 판 끝에서 재서 띠가 판 안쪽에 있어도 다른 화면과 같은 자리에 선다 */
-  readonly inset?: number
-  /** 칸 위끝 위로 그림이 나오는 높이 */
-  readonly bleedTop?: number
   /** 띠 안의 칸 배치(`flex` 와 사이) */
   readonly className: string
   readonly children: ReactNode
@@ -119,7 +107,6 @@ export function SideScroller({
   const [edges, setEdges] = useState({ start: true, end: false })
   const [top, setTop] = useState(0)
   const [outside, setOutside] = useState(OUTER_OFFSET)
-  const bleed = arrows ? bleedTop : 0
 
   const readEdges = useCallback(() => {
     const track = trackRef.current
@@ -149,11 +136,11 @@ export function SideScroller({
     if (frame === null) return
     const place = () => {
       const rect = frame.getBoundingClientRect()
-      setTop(arrowTop(rect.top + bleed, rect.height - bleed, window.innerHeight) + bleed)
+      setTop(arrowTop(rect.top, rect.height, window.innerHeight))
       const page = (frame.closest('[data-frame]') ?? document.documentElement).getBoundingClientRect()
       // 화면 캔버스는 장면을 줄여 그린다. 줄이기 전의 폭으로 되돌려 잰다.
       const scale = rect.width / frame.offsetWidth
-      const room = Math.min(rect.left - page.left, page.right - rect.right) / scale - inset
+      const room = Math.min(rect.left - page.left, page.right - rect.right) / scale
       setOutside(room >= OUTER_OFFSET ? OUTER_OFFSET : EDGE_OFFSET)
       readEdges()
     }
@@ -167,7 +154,7 @@ export function SideScroller({
       window.removeEventListener('scroll', place)
       window.removeEventListener('resize', place)
     }
-  }, [readEdges, bleed, inset])
+  }, [readEdges])
 
   function step(direction: -1 | 1): void {
     const track = trackRef.current
@@ -176,23 +163,16 @@ export function SideScroller({
   }
 
   return (
-    <div ref={frameRef} style={bleed > 0 ? { marginTop: -bleed, pointerEvents: 'none' } : undefined} className="relative">
+    <div ref={frameRef} className="relative">
       <div
         ref={trackRef}
         onScroll={readEdges}
-        style={bleed > 0 ? { paddingTop: bleed } : undefined}
-        className={`${arrows ? 'overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : ''} ${
-          bleed > 0 ? '[&>*]:pointer-events-auto' : ''
-        } ${className}`}
+        className={`overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
       >
         {children}
       </div>
-      {arrows ? (
-        <>
-          <Arrow icon={ChevronLeft} label={labels.prev} side="left" offset={outside + inset} top={top} disabled={edges.start} onClick={() => step(-1)} />
-          <Arrow icon={ChevronRight} label={labels.next} side="right" offset={outside + inset} top={top} disabled={edges.end} onClick={() => step(1)} />
-        </>
-      ) : null}
+      <Arrow icon={ChevronLeft} label={labels.prev} side="left" offset={outside} top={top} disabled={edges.start} onClick={() => step(-1)} />
+      <Arrow icon={ChevronRight} label={labels.next} side="right" offset={outside} top={top} disabled={edges.end} onClick={() => step(1)} />
     </div>
   )
 }

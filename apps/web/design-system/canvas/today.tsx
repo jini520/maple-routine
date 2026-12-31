@@ -615,7 +615,7 @@ export const page: CanvasPage = {
           {
             name: 'today',
             width: PAGE_WIDTH,
-            height: 2054,
+            height: 1923,
             render: (theme) => <TodayPage theme={theme} />,
           },
           {
@@ -668,20 +668,17 @@ export const page: CanvasPage = {
     ],
     [
       widgetBoard('web-today-remaining', 'today · 위젯 · 남은 스케줄', [
-        widget('일일 · 다 끝냄(데모 값)', 1200, 444, () => <RemainingScheduleWidget rows={SCHEDULE} />),
-        widget('주간(데모 값)', 1200, 358, () => <RemainingScheduleWidget rows={SCHEDULE} initialCycle="weekly" />),
-        widget('월간(데모 값)', 1200, 222, () => <RemainingScheduleWidget rows={SCHEDULE} initialCycle="monthly" />),
-        widget('일일 · 남은 것 있음(남은 항목은 지은 값)', 1200, 442, () => <RemainingScheduleWidget rows={DAILY_LEFT} />),
-        widget('주간 · 남은 것 있음(남은 항목은 지은 값)', 1200, 410, () => <RemainingScheduleWidget rows={WEEKLY_LEFT} initialCycle="weekly" />),
-        widget('캐릭터가 적을 때 · 1캐릭터 · 주간', 1200, 206, () => <RemainingScheduleWidget rows={ONE_WEEKLY} initialCycle="weekly" />),
-        widget('캐릭터가 적을 때 · 2캐릭터 · 주간', 1200, 369, () => <RemainingScheduleWidget rows={TWO_WEEKLY} initialCycle="weekly" />),
-        widget('캐릭터가 적을 때 · 1캐릭터 · 일일', 1200, 190, () => <RemainingScheduleWidget rows={TAYO_DAILY_LEFT} />),
-        widget('캐릭터가 적을 때 · 2캐릭터 · 일일', 1200, 313, () => <RemainingScheduleWidget rows={TWO_DAILY} />),
-        // 화살표가 판 끝에서 56 밖으로 나와 장면을 양옆 56 넓힌다.
-        widget('일곱 명이 넘을 때 · 주간 · 양옆 화살표(7 · 8번째 열은 데모 캐릭터 둘을 한 번 더 놓음, 남은 항목은 지은 값)', 1312, 410, () => (
-          <div className="px-14">
-            <RemainingScheduleWidget rows={EIGHT_WEEKLY} initialCycle="weekly" />
-          </div>
+        widget('일일 · 다 끝냄(데모 값)', 1200, 313, () => <RemainingScheduleWidget rows={SCHEDULE} />),
+        widget('주간(데모 값)', 1200, 475, () => <RemainingScheduleWidget rows={SCHEDULE} initialCycle="weekly" />),
+        widget('월간(데모 값)', 1200, 341, () => <RemainingScheduleWidget rows={SCHEDULE} initialCycle="monthly" />),
+        widget('일일 · 남은 것 있음(남은 항목은 지은 값)', 1200, 381, () => <RemainingScheduleWidget rows={DAILY_LEFT} />),
+        widget('주간 · 남은 것 있음(남은 항목은 지은 값)', 1200, 529, () => <RemainingScheduleWidget rows={WEEKLY_LEFT} initialCycle="weekly" />),
+        widget('캐릭터가 적을 때 · 1캐릭터 · 주간', 1200, 141, () => <RemainingScheduleWidget rows={ONE_WEEKLY} initialCycle="weekly" />),
+        widget('캐릭터가 적을 때 · 2캐릭터 · 주간', 1200, 262, () => <RemainingScheduleWidget rows={TWO_WEEKLY} initialCycle="weekly" />),
+        widget('캐릭터가 적을 때 · 1캐릭터 · 일일', 1200, 155, () => <RemainingScheduleWidget rows={TAYO_DAILY_LEFT} />),
+        widget('캐릭터가 적을 때 · 2캐릭터 · 일일', 1200, 224, () => <RemainingScheduleWidget rows={TWO_DAILY} />),
+        widget('일곱 명이 넘을 때 · 주간 · 다음 줄로 내려 모두 보임(7 · 8번째 칸은 데모 캐릭터 둘을 한 번 더 놓음, 남은 항목은 지은 값)', 1200, 724, () => (
+          <RemainingScheduleWidget rows={EIGHT_WEEKLY} initialCycle="weekly" />
         )),
       ]),
       widgetBoard('web-today-next-party', 'today · 위젯 · 다음 파티 스케줄', [
@@ -717,7 +714,7 @@ export const page: CanvasPage = {
         title: 'today · 중간 폭',
         themes: ['light', 'dark'],
         items: [
-          narrowScene('mid', 'today · 폭 820', (theme) => <TodayPage theme={theme} />, { height: 2606 }),
+          narrowScene('mid', 'today · 폭 820', (theme) => <TodayPage theme={theme} />, { height: 2681 }),
           narrowScene('mid', '결산과 넥슨 점검이 겹칠 때의 띠 둘', (theme) => <TodayPage theme={theme} strips={BOTH_STRIPS} />),
         ],
       },

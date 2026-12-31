@@ -25,6 +25,9 @@
         "party-appointments/occurrence-characters.ts",
         "utility/maspi/tone.ts",
         "data-start-date/DataStartDateRow.tsx"
+      ],
+      "reads": [
+        "../../../packages/tokens/quest-color.ts"
       ]
     },
     "App/파티 스케줄": {

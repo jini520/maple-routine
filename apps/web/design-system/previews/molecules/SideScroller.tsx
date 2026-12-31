@@ -3,7 +3,7 @@ import { SideScroller } from '../../../src/components/molecules/SideScroller'
 import type { Cards } from '../../card'
 import { DEMO_CHARACTERS } from '../../demo'
 
-/** today 남은 스케줄 세로 열의 폭 하나와 사이 */
+/** 칸 하나의 폭과 사이 */
 const COLUMN = 185
 const GAP = 10
 
@@ -13,7 +13,7 @@ export const cards = {
     width: 860,
     render: () => (
       <div className="px-20 py-6">
-        <SideScroller labels={{ prev: '이전 캐릭터', next: '다음 캐릭터' }} stepOf={() => COLUMN + GAP} className="flex items-stretch gap-2.5">
+        <SideScroller labels={{ prev: '앞 날', next: '뒤 날' }} stepOf={() => COLUMN + GAP} className="flex items-stretch gap-2.5">
           {DEMO_CHARACTERS.map((character) => (
             <div key={character.ocid} style={{ width: COLUMN }} className="flex h-20 shrink-0 items-start gap-[5px] rounded-2xl bg-field px-2.5 pt-2.5">
               <CharacterFace imageUrl={character.imageUrl} name={character.name} size={32} overFrame mirrored />
