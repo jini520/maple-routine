@@ -20,8 +20,6 @@
         "party-appointments/OccurrenceExtras.tsx",
         "party-appointments/PartyTimeRow.tsx",
         "party-appointments/character-cell-metrics.ts",
-        "party-appointments/name-lines.ts",
-        "party-appointments/name-widths.ts",
         "party-appointments/occurrence-characters.ts",
         "utility/maspi/tone.ts",
         "data-start-date/DataStartDateRow.tsx"

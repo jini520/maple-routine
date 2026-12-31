@@ -1,29 +1,25 @@
 /**
  * 보스 고르기의 본문. 캐릭터 자리와 `모든 보스` 토글, 그 아래 보스 타일 묶음.
  *
- * 묶음마다 흰 카드에 5열로 타일을 놓는다. 고른 타일은 초상 오른쪽 아래에 체크 원이 붙는다. 다시 누르면 빠진다.
+ * 묶음마다 카드에 5열로 타일을 놓는다. 고른 타일은 어둡게 덮은 초상에 체크를 놓고 고른 난이도의 고리를 두른다. 다시 누르면 빠진다.
  * 파티 스케줄과 주간 보스 수입 계산기가 함께 쓰고, 화면마다 다른 것(캐릭터 자리 · 묶음 · 잠긴 타일 · 등록됨)은 여는 쪽이 넘긴다.
  */
 import { useRef, useState } from 'react'
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 import { Pressable, View } from 'react-native'
 
-import { Badge, CheckIcon, Switch, Text } from '../../atoms'
+import { Badge, DoneShade, Switch, Text } from '../../atoms'
 import { BossPortrait } from '../../molecules/BossPortrait/BossPortrait'
 import type { PickerTile } from '@maple-routine/core/features/party-appointments/boss-picker'
 import { bossShortNameOf, bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
 import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { useThemeAppearance } from '../../../theme/context'
+import type { BossDifficulty } from '@maple-routine/core/types'
+import { PORTRAIT_INSET } from '../BossRingPortrait/boss-ring-box'
+import { BossRing } from '../BossRingPortrait/BossRingPortrait'
 import type { Flight } from './BossPickerTray'
-import {
-  CHECK_GAP,
-  CHECK_SIZE,
-  LOCKED_OPACITY,
-  REGISTERED_RING,
-  REGISTERED_RISE,
-  TILE_PORTRAIT,
-} from './picker-metrics'
+import { LOCKED_OPACITY, pickedTileScale, REGISTERED_RING, REGISTERED_RISE, TILE_PORTRAIT } from './picker-metrics'
 
 /** 타일 묶음 하나. `onlyWithAll` 이면 `모든 보스` 토글을 켰을 때만 선다 */
 export interface BossPickerTileGroup {
@@ -39,7 +35,8 @@ export interface BossPickerBodyProps {
   /** `모든 보스` 토글을 캐릭터 아랫줄에 둔다. 파티 스케줄의 드롭다운은 화면 폭을 다 써야 해서 한 줄에 둘 수 없다 */
   toggleBelow?: boolean
   groups: readonly BossPickerTileGroup[]
-  isSelected: (tile: PickerTile) => boolean
+  /** 고른 타일이면 고른 난이도, 아니면 `null`. 선택 줄에서 바꾼 난이도라 `tile.difficulty` 와 다를 수 있다 */
+  selectedDifficulty: (tile: PickerTile) => BossDifficulty | null
   /** 고를 수 없는 타일. 흐리게 그리고 눌러도 부르지 않는다 */
   isLocked?: (tile: PickerTile) => boolean
   /** 초상 위에 `등록됨` 을 붙일 타일. 알리기만 하고 고르기는 막지 않는다 */
@@ -56,12 +53,15 @@ const PULSE_SPREAD = 12
 
 function Tile(props: {
   tile: PickerTile
-  selected: boolean
+  selectedDifficulty: BossDifficulty | null
+  /** 골랐을 때 초상과 고리를 줄이는 배율 */
+  pickedScale: number
   locked: boolean
   registered: boolean
   onPress: (from: PopoverAnchorRect, measureFrom: Flight['measureFrom']) => void
 }): React.JSX.Element {
-  const { tile, selected, locked, registered } = props
+  const { tile, selectedDifficulty, pickedScale, locked, registered } = props
+  const selected = selectedDifficulty !== null
   const name = bossShortNameOf(tile.bossKey, tile.bossKey)
   const { definition } = useThemeAppearance()
   // 누른 좌표로 되짚지 않고 초상을 직접 잰다. 누름의 locationX 는 손가락이 닿은 안쪽 그림 기준이라 어긋난다.
@@ -106,7 +106,22 @@ function Tile(props: {
             />
           </Animated.View>
         </View>
-        <BossPortrait portraitAssetId={bossPortraitAssetIdOf(tile.bossKey)} label={name} size={TILE_PORTRAIT} />
+        <View
+          testID={`boss-picker-portrait-${tile.bossKey}`}
+          style={selected && pickedScale < 1 ? { transform: [{ scale: pickedScale }] } : undefined}
+        >
+          <BossPortrait portraitAssetId={bossPortraitAssetIdOf(tile.bossKey)} label={name} size={TILE_PORTRAIT} />
+          {selected && (
+            <>
+              <View className="absolute inset-0 overflow-hidden rounded-full">
+                <DoneShade testID={`boss-picker-check-${tile.bossKey}`} checkClassName="h-[22px] w-[22px]" />
+              </View>
+              <View className="absolute" style={{ left: -PORTRAIT_INSET, top: -PORTRAIT_INSET }}>
+                <BossRing difficulty={selectedDifficulty} portraitSize={TILE_PORTRAIT} />
+              </View>
+            </>
+          )}
+        </View>
         {registered && (
           <View pointerEvents="none" className="absolute left-0 right-0 items-center" style={{ top: -REGISTERED_RISE }}>
             <View className="rounded-full" style={{ boxShadow: `0 0 0 ${REGISTERED_RING}px ${definition.surface}` }}>
@@ -114,22 +129,6 @@ function Tile(props: {
                 등록됨
               </Badge>
             </View>
-          </View>
-        )}
-        {selected && (
-          <View
-            testID={`boss-picker-check-${tile.bossKey}`}
-            pointerEvents="none"
-            className="absolute items-center justify-center rounded-full bg-primary"
-            style={{
-              right: -CHECK_GAP,
-              bottom: -CHECK_GAP,
-              width: CHECK_SIZE,
-              height: CHECK_SIZE,
-              boxShadow: `0 0 0 ${CHECK_GAP}px ${definition.surface}`,
-            }}
-          >
-            <CheckIcon className="h-3 w-3 text-on-primary" strokeWidth={4} aria-hidden />
           </View>
         )}
       </View>
@@ -140,22 +139,28 @@ function Tile(props: {
 
 function TileGroup(props: {
   group: BossPickerTileGroup
-  isSelected: BossPickerBodyProps['isSelected']
+  selectedDifficulty: BossPickerBodyProps['selectedDifficulty']
   isLocked: BossPickerBodyProps['isLocked']
   isRegistered: BossPickerBodyProps['isRegistered']
   onPressTile: BossPickerBodyProps['onPressTile']
 }): React.JSX.Element | null {
+  const [rowWidth, setRowWidth] = useState<number | null>(null)
   if (props.group.tiles.length === 0) return null
   return (
     // 테두리 없이 카드와 시트 바탕의 색 차이로 묶음을 가른다.
     <View className="rounded-[22px] bg-surface px-3 pb-1 pt-3.5">
       <Text className="px-1.5 pb-2.5 text-xs font-bold text-text">{props.group.label}</Text>
-      <View className="flex-row flex-wrap">
+      <View
+        testID={`boss-picker-tiles-${props.group.key}`}
+        className="flex-row flex-wrap"
+        onLayout={(event) => setRowWidth(event.nativeEvent.layout.width)}
+      >
         {props.group.tiles.map((tile) => (
           <TutorialAnchor key={tile.bossKey} name="party-boss-tile" of={tile.bossKey} className="w-1/5">
             <Tile
               tile={tile}
-              selected={props.isSelected(tile)}
+              selectedDifficulty={props.selectedDifficulty(tile)}
+              pickedScale={pickedTileScale(rowWidth)}
               locked={props.isLocked?.(tile) === true}
               registered={props.isRegistered?.(tile) === true}
               onPress={(from, measureFrom) => props.onPressTile(tile, from, measureFrom)}
@@ -194,7 +199,7 @@ export function BossPickerBody(props: BossPickerBodyProps): React.JSX.Element {
           <TileGroup
             key={group.key}
             group={group}
-            isSelected={props.isSelected}
+            selectedDifficulty={props.selectedDifficulty}
             isLocked={props.isLocked}
             isRegistered={props.isRegistered}
             onPressTile={props.onPressTile}

@@ -1,13 +1,16 @@
 /**
- * 목록 카드 · 선택 줄에서 캐릭터 묶음 왼쪽 열에 서는 얼굴과 이름. 열 폭이 묶음마다 같아 보스 줄의 왼쪽 끝이 맞는다.
+ * 캐릭터 카드 왼쪽의 얼굴과 이름. 파티 스케줄 시트의 보스 목록과 보스 고르기의 선택 줄이 쓴다.
+ *
+ * 열 폭이 카드마다 같아 보스가 시작하는 자리가 맞는다. 열 폭을 넘는 이름은 두 줄로 나눈다.
  */
 import { View } from 'react-native'
 
-import { Text } from '../../atoms'
 import { CharacterAvatar } from '../../molecules/CharacterAvatar/CharacterAvatar'
-import { CHARACTER_LABEL_WIDTH, FACE_SIZE, NAME_MAX_SCALE } from './label-metrics'
+import { CharacterName, useNameLines } from '../../molecules/CharacterName'
+import { CHARACTER_LABEL_WIDTH, FACE_SIZE, NAME_TEXT } from './label-metrics'
 
 export function CharacterGroupLabel(props: { name: string; imageUrl: string | null }): React.JSX.Element {
+  const { linesOf, probe } = useNameLines([props.name], NAME_TEXT, CHARACTER_LABEL_WIDTH)
   return (
     <View testID="character-group-label" style={{ width: CHARACTER_LABEL_WIDTH }} className="items-center gap-0.5">
       <CharacterAvatar
@@ -19,9 +22,8 @@ export function CharacterGroupLabel(props: { name: string; imageUrl: string | nu
         size={FACE_SIZE}
         className="bg-surface-2"
       />
-      <Text className="text-10 text-text-muted" numberOfLines={1} maxScale={NAME_MAX_SCALE}>
-        {props.name}
-      </Text>
+      <CharacterName name={props.name} lines={linesOf(props.name)} cellWidth={CHARACTER_LABEL_WIDTH} textStyle={NAME_TEXT} />
+      {probe}
     </View>
   )
 }

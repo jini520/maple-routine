@@ -1,7 +1,8 @@
 /**
  * 난이도 고리를 두른 보스 초상. 초상에 난이도 배지의 테두리색 · 칠과 같은 고리를 두르고 아래쪽에 난이도 배지를 걸친다.
  *
- * 파티 스케줄의 캐릭터 칸과 통계의 보스별 수입 타일이 같이 쓴다. 따로 그리면 한쪽만 고쳐 고리 모양이 갈린다.
+ * 파티 스케줄의 캐릭터 칸, 보스 고르기의 선택 줄, 통계의 보스별 수입, today 의 남은 보스, 가계부의 결정석 줄이 같이 쓴다. 따로 그리면
+ * 한쪽만 고쳐 고리 모양이 갈린다.
  * 난이도를 합친 보스는 고리와 배지 없이 같은 크기의 자리 같은 곳에 초상만 그린다. 자리를 줄이면 보기를 바꿀 때 높이가 바뀐다.
  */
 import { View } from 'react-native'
@@ -49,7 +50,7 @@ export function BossRingPortrait(props: {
       </View>
       {difficulty !== null && (
         <>
-          <Ring difficulty={difficulty as BadgeDifficulty} portraitSize={portraitSize} />
+          <BossRing difficulty={difficulty} portraitSize={portraitSize} />
           <View
             testID="boss-ring-badge"
             style={{
@@ -70,12 +71,16 @@ export function BossRingPortrait(props: {
   )
 }
 
-/** 테두리와 칠 두 겹의 고리 */
-function Ring(props: { difficulty: BadgeDifficulty; portraitSize: number }): React.JSX.Element {
+/**
+ * 테두리와 칠 두 겹의 난이도 고리만. 부모의 왼쪽 위에서 시작하고, 초상은 거기서 `PORTRAIT_INSET` 만큼 안쪽에 있어야 맞는다.
+ *
+ * 배지 없이 고리만 두르는 보스 고르기의 고른 타일이 따로 쓴다.
+ */
+export function BossRing(props: { difficulty: BossDifficulty; portraitSize: number }): React.JSX.Element {
   const size = bossRingBox(props.portraitSize).width
   const center = size / 2
   const radius = props.portraitSize / 2 + RING_OFFSET
-  const { gradient, border } = difficultyBadgeStyle(props.difficulty)
+  const { gradient, border } = difficultyBadgeStyle(props.difficulty as BadgeDifficulty)
   // 그라데이션 id 를 난이도로 짓는다. 같은 id 를 다른 고리와 나눠 써도 칠이 같아서 어긋날 일이 없다.
   const fillId = `ring-fill-${props.difficulty}`
   return (

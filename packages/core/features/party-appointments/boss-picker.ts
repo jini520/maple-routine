@@ -9,6 +9,7 @@ import { getCurrentBossProfitPeriod } from '../../lib/boss/boss-profit-period'
 import { BOSS_ENTRIES, activeDifficultiesOf, bossCycleOf } from '../../lib/boss/bosses'
 import { resetWeekStartOf, shiftDateKey } from '../../lib/calendar'
 import type { BossPartyShareColumns } from '../../storage/boss-party-settings'
+import type { BossDifficulty } from '../../types'
 import type { PartyAppointment, PartyAppointmentBoss } from '../../types/party-appointment'
 import { partySizeKey } from '../boss-scheduler/store'
 import { occurrencesInWeek } from './occurrences'
@@ -59,6 +60,12 @@ export function bossPickerSections(input: BossPickerInput): BossPickerSections {
 
 export function isPicked(picked: readonly PartyAppointmentBoss[], ocid: string, bossKey: string): boolean {
   return picked.some((boss) => boss.ocid === ocid && boss.bossKey === bossKey)
+}
+
+/** 고른 보스의 난이도. 선택 줄에서 바꾼 난이도라 타일의 난이도와 다를 수 있다. 안 골랐으면 `null` */
+export function pickedDifficultyOf(picked: readonly PartyAppointmentBoss[], ocid: string, bossKey: string): BossDifficulty | null {
+  const boss = picked.find((one) => one.ocid === ocid && one.bossKey === bossKey)
+  return boss === undefined ? null : (boss.difficulty as BossDifficulty)
 }
 
 /** 안 고른 보스는 그 캐릭터로 뒤에 붙이고, 고른 보스는 뺀다 */

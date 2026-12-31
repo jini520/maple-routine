@@ -45,12 +45,13 @@ core 소스(`packages/core/`)
 | `app/party-appointments/ScheduleTimeline.tsx` · `AppointmentAgenda.tsx` | 목록 보기의 시간표 카드 · 요일별 목록 |
 | `app/party-appointments/AppointmentBoard.tsx` · `board-metrics.ts` | 보드 보기의 요일 일곱 열 · 열 폭 |
 | `app/party-appointments/OccurrenceCard.tsx` · `OccurrenceExtras.tsx` | 두 보기와 today 위젯이 함께 쓰는 회차 카드 · 시각 줄 · 알림 · 반복 · 메모 줄 |
-| `app/party-appointments/OccurrenceCharacterCells.tsx` · `occurrence-characters.ts` · `character-cell-metrics.ts` · `name-lines.ts` · `name-widths.ts` | 캐릭터 칸(얼굴 · 월드 · 이름 머리와 보스 고리) · 한 줄에 둘 놓기 · 잰 폭으로 이름 나누기 |
-| `components/organisms/BossRingPortrait/` | 보스 고리(난이도 고리 · 배지를 두른 초상). 통계 보스별 수입 타일도 쓴다 |
+| `app/party-appointments/OccurrenceCharacterCells.tsx` · `occurrence-characters.ts` · `character-cell-metrics.ts` | 캐릭터 칸(얼굴 · 월드 · 이름 머리와 보스 고리) · 한 줄에 둘 놓기 |
+| `components/molecules/CharacterName/` · `components/organisms/CharacterGroupLabel/` | 잰 폭으로 이름을 두 줄로 나누기 · 보스 목록 카드와 선택 줄 카드의 왼쪽 얼굴 · 이름 |
+| `components/organisms/BossRingPortrait/` | 보스 고리(난이도 고리 · 배지를 두른 초상). 시트의 보스 목록, 보스 추가 단계의 선택 줄, 통계의 보스별 수입, today 의 남은 보스, 가계부의 결정석 줄도 쓴다 |
 | `app/party-appointments/AppointmentMemoField.tsx` | 시트의 메모 칸(`components/molecules/MemoField/`, 누르면 여러 줄 입력 카드) · 상세의 메모 타일 |
 | `app/party-appointments/AppointmentSheet.tsx` | 추가 · 상세 · 수정 · 시간 정하기 시트와 보스 추가 단계 |
 | `app/party-appointments/AppointmentTimeBand.tsx` · `AppointmentWeekdayTile.tsx` · `time-band-layout.ts` | 날짜 · 요일 · 시작 · 종료 타일 · 태블릿에서 시작 · 종료 타일이 쓰는 폭 |
-| `app/party-appointments/AppointmentBossList.tsx` · `AppointmentAlarmField.tsx` · `AppointmentSummaryTiles.tsx` | 보스 목록 · 알림 칸 · 상세의 알림 · 반복 타일 |
+| `app/party-appointments/AppointmentBossList.tsx` · `boss-card-metrics.ts` · `AppointmentAlarmField.tsx` · `AppointmentSummaryTiles.tsx` | 보스 목록 · 그 캐릭터 카드의 치수와 한 줄에 둘 놓기 · 알림 칸 · 상세의 알림 · 반복 타일 |
 | `components/organisms/BossPicker/` | 보스 추가 단계의 본문 · 선택 줄 · 난이도 팝오버. 주간 보스 수입 계산기와 함께 쓴다 |
 | `app/party-appointments/useBossPicker.ts` · `PickerCharacterSelect.tsx` | 보스 추가 단계의 상태 · 캐릭터 드롭다운. 캐릭터와 타일 묶음은 core `useBossPickerSource` 가 낸다 |
 | `navigation/bar-groups.ts` · `navigation/LayerStack.tsx` | 스케줄러의 첫째 하위 탭 `Appointments` |
@@ -167,6 +168,11 @@ core 소스(`packages/core/`)
 | 수정 | `스케줄 수정` | 추가와 같고, 반복이면 `이 주만 적용하기` 체크박스 |
 | 보스 추가 | `보스 추가` | 캐릭터 드롭다운 · 그 아랫줄 `모든 보스` 토글 · `파티` · `스케줄러` · `모든 보스` 타일, `n개 선택됨` 줄 · `n개 추가` |
 
+- 보스 목록은 캐릭터마다 카드 하나다. 왼쪽에 얼굴과 이름, 오른쪽에 난이도 고리를 두른 보스 초상이 늘어선다. 보스 이름은 적지 않는다.
+  고리 오른쪽 위의 `✕` 로 빼고, 초상을 길게 눌러 끌면 그 캐릭터 안에서 차례가 바뀐다. 상세와 시간 정하기는 `✕` 가 없고 끌리지 않는다
+  ([[ADR-051]] 결정 7).
+- 보스 추가의 고른 타일은 어둡게 덮은 초상에 흰 체크를 놓고 고른 난이도의 고리를 두른다. 선택 줄은 고른 보스를 캐릭터마다 카드에
+  담는다. 고리를 단 초상을 누르면 난이도를 바꾸거나 뺀다([[ADR-051]] 결정 8).
 - 알림을 켤 때와 알림을 단 채 저장할 때 기기 권한과 `파티 스케줄 알림` 스위치를 확인한다.
 - `저장` 을 누르면 버튼에 스피너가 돌고, 서버가 받은 뒤에 시트가 닫힌다. 그동안 시트는 스크림 탭 · 끌어 내리기로 닫히지 않는다. 받지 않으면 `저장하지 못했습니다` 토스트가 뜨고 친 값을 둔 채
   시트가 남는다. 삭제는 확인 창의 `삭제` 가 스피너를 그리고 `취소` 와 닫기가 잠긴다. 받지 않으면 `스케줄을 삭제하지 못했습니다` 가
@@ -180,7 +186,8 @@ core 소스(`packages/core/`)
 - 목록 보기의 캐릭터 칸은 폭 240 이상인 열에 맞춰 선다. 보스가 많아 한 열에 안 드는 칸은 두 열을 쓴다.
 - 보드 보기의 열은 폰과 같은 폭이고, 본문 좌우 여백 밖 화면 끝까지 넘어간다. 화살표 없이 손으로 넘긴다.
 - `파티 시간 정하기` 화면은 파티를 두 열로 놓는다.
-- 시트는 시작 · 종료 타일이 날짜 타일 오른쪽에 나란히, 요일 타일 오른쪽에는 위아래로 선다. 보스 목록은 캐릭터 묶음을 두 열로 놓는다.
+- 시트는 시작 · 종료 타일이 날짜 타일 오른쪽에 나란히, 요일 타일 오른쪽에는 위아래로 선다. 보스 목록은 폰과 같은 규칙이라, 두 카드가
+  반 폭에 들면 한 줄에 둘이다.
 
 ## 웹
 

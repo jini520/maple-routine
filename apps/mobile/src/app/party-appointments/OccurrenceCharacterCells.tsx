@@ -10,20 +10,17 @@
  *
  * 태블릿은 칸을 열에 맞춘다. 고리가 한 열에 안 드는 칸은 두 열을 쓴다. 보드 열은 폭이 폰과 같아 `compact` 는 태블릿에서도 그대로다.
  *
- * 이름 칸 폭은 같은 글자 크기의 한글 네 글자 폭이고, 이름을 몇 줄로 나눌지는 기기에서 잰 폭으로 정한다(`name-lines.ts`).
- * 재는 글자는 화면 밖의 보이지 않는 상자에 그려 폭만 읽고, 잰 폭은 글자 크기마다 앱이 켜져 있는 동안 기억한다.
+ * 이름 칸 폭은 같은 글자 크기의 한글 네 글자 폭이고, 넘치는 이름은 `CharacterName` 이 두 줄로 나눈다.
  */
-import { useState } from 'react'
-import { Image, View, type LayoutChangeEvent, type ViewStyle } from 'react-native'
+import { Image, View, type ViewStyle } from 'react-native'
 
-import { Text } from '../../components/atoms'
 import { BossRingPortrait } from '../../components/organisms/BossRingPortrait/BossRingPortrait'
 import { CharacterAvatar } from '../../components/molecules/CharacterAvatar/CharacterAvatar'
+import { CharacterName, useNameLines, type NameLines } from '../../components/molecules/CharacterName'
 import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import { bossPortraitAssetIdOf, bossShortNameOf } from '@maple-routine/core/lib/boss/bosses'
 import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
-import { useTextScale } from '../../theme/text-scale'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import {
   CELL_PADDING_Y,
@@ -40,70 +37,9 @@ import {
   RING_GAP,
   type CellSize,
 } from './character-cell-metrics'
-import { CELL_REFERENCE_TEXT, nameLinesOf, nameMeasureTexts, type NameLines } from './name-lines'
-import { measuredWidths, widthKeyOf } from './name-widths'
 import type { OccurrenceCharacter } from './occurrence-characters'
 
-const NAME_CLASS = 'text-10 font-semibold text-text'
-/** 두 줄 이름의 줄 높이. 영문 아래 획과 다음 줄 위 획이 겹치지 않는 가장 작은 값이다 */
-const TWO_LINE_HEIGHT = 11
-/** 재는 상자의 폭. 가장 넓은 이름도 한 줄로 재도록 넉넉히 */
-const PROBE_WIDTH = 1000
-
-/**
- * 폭을 잴 글자들을 그리는 보이지 않는 상자. 크기가 0 인 상자가 잘라서 화면과 배치에 아무것도 남기지 않는다.
- *
- * 다 재면 `onDone` 을 부른다. 화면이 그때 다시 그려 이름을 나눈다.
- */
-function WidthProbe(props: { texts: readonly string[]; scale: number; onDone: () => void }): React.JSX.Element {
-  const onLayout = (text: string) => (event: LayoutChangeEvent) => {
-    measuredWidths.set(widthKeyOf(props.scale, text), event.nativeEvent.layout.width)
-    if (props.texts.every((one) => measuredWidths.has(widthKeyOf(props.scale, one)))) props.onDone()
-  }
-  return (
-    <View
-      pointerEvents="none"
-      aria-hidden
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, overflow: 'hidden' }}
-    >
-      <View style={{ width: PROBE_WIDTH, alignItems: 'flex-start' }}>
-        {props.texts.map((text) => (
-          <Text key={text} testID="character-name-probe" numberOfLines={1} className={NAME_CLASS} onLayout={onLayout(text)}>
-            {text}
-          </Text>
-        ))}
-      </View>
-    </View>
-  )
-}
-
-/** 이름. 재기 전에는 자리만 두고 숨긴다. 한 번 보였다가 줄이 바뀌면 튀어 보인다 */
-function CharacterName(props: { name: string; lines: NameLines | null; cellWidth: number }): React.JSX.Element {
-  const { lines } = props
-  if (lines === null || lines.lines.length === 1) {
-    return (
-      <Text testID="character-name" numberOfLines={1} className={NAME_CLASS} style={lines === null ? { opacity: 0 } : undefined}>
-        {props.name}
-      </Text>
-    )
-  }
-  // 두 줄이면 글자 상자가 넓은 줄의 폭으로 줄고 두 줄이 가운데로 선다. 짧은 둘째 줄이 첫째 줄의 가운데 아래에 온다.
-  // 잘리는 이름은 둘째 줄이 칸 끝에서 말줄임이 되도록 상자를 칸 폭으로 둔다.
-  return (
-    <Text
-      testID="character-name"
-      accessibilityLabel={props.name}
-      numberOfLines={2}
-      ellipsizeMode={lines.clipped ? 'tail' : undefined}
-      className={NAME_CLASS}
-      style={{ lineHeight: TWO_LINE_HEIGHT, textAlign: 'center', ...(lines.clipped ? { width: props.cellWidth } : {}) }}
-    >
-      {lines.lines.join('\n')}
-    </Text>
-  )
-}
+const NAME_TEXT = { className: 'text-10 font-semibold text-text' }
 
 /** 머리. 얼굴 아래에 월드 엠블럼과 이름 칸을 한 줄로 둔다 */
 function CharacterHead(props: {
@@ -136,7 +72,7 @@ function CharacterHead(props: {
         </View>
         {/* 이름 칸은 두세 글자 이름도 같은 폭이고 이름은 왼쪽에서 시작한다. */}
         <View style={{ width: props.cellWidth }} className="items-start">
-          <CharacterName name={character.name} lines={props.lines} cellWidth={props.cellWidth} />
+          <CharacterName name={character.name} lines={props.lines} cellWidth={props.cellWidth} textStyle={NAME_TEXT} />
         </View>
       </View>
     </View>
@@ -179,17 +115,10 @@ export function OccurrenceCharacterCells(props: {
   compact?: boolean
 }): React.JSX.Element {
   const size: CellSize = props.compact === true ? 'compact' : 'regular'
-  const scale = useTextScale()
-  const [, setMeasuredCount] = useState(0)
-
-  const texts = [...new Set([CELL_REFERENCE_TEXT, ...props.characters.flatMap((one) => nameMeasureTexts(one.name))])]
-  const missing = texts.filter((text) => !measuredWidths.has(widthKeyOf(scale, text)))
-  const cellWidth = measuredWidths.get(widthKeyOf(scale, CELL_REFERENCE_TEXT))
-  const widthOf = (text: string): number => measuredWidths.get(widthKeyOf(scale, text)) ?? Infinity
-  const linesOf = (name: string): NameLines | null =>
-    cellWidth === undefined || nameMeasureTexts(name).some((text) => !measuredWidths.has(widthKeyOf(scale, text)))
-      ? null
-      : nameLinesOf(name, cellWidth, widthOf)
+  const { cellWidth, linesOf, probe } = useNameLines(
+    props.characters.map((character) => character.name),
+    NAME_TEXT,
+  )
 
   const layout = useScreenLayout()
   const columns = size === 'regular' && isTabletLayout(layout) ? characterColumns(layout.bodyWidthPx) : null
@@ -220,9 +149,7 @@ export function OccurrenceCharacterCells(props: {
           <CharacterCell character={character} lines={linesOf(character.name)} cellWidth={cellWidth ?? 0} size={size} />
         </View>
       ))}
-      {missing.length > 0 && (
-        <WidthProbe texts={missing} scale={scale} onDone={() => setMeasuredCount((count) => count + 1)} />
-      )}
+      {probe}
     </View>
   )
 }

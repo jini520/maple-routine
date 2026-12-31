@@ -1,8 +1,8 @@
 /**
  * 보스 고르기의 바닥. 개수 배지가 있는 선택 줄과 확정 버튼.
  *
- * `grouped` 면 고른 보스가 캐릭터별로 묶여 선다. 묶음마다 왼쪽 열에 얼굴 · 이름이 서고 그 오른쪽에 초상이 서며, 묶음 사이는
- * 간격으로만 가른다. 묶지 않으면 받은 차례 그대로 한 줄이고 끌어서 순서를 바꾸지 않는다.
+ * `grouped` 면 고른 보스를 캐릭터마다 카드 하나에 담는다. 카드 왼쪽에 얼굴 · 이름이, 오른쪽에 난이도 고리와 배지를 단 초상이 선다.
+ * 묶지 않으면 카드 없이 받은 차례 그대로 한 줄이고 끌어서 순서를 바꾸지 않는다.
  * 타일을 누르면 그 초상이 그 캐릭터 묶음의 끝 자리로 날아온다. 날아오는 동안 진짜 칸은 숨겨 두었다가 도착하면
  * 드러낸다. 칸을 길게 누르면 떠서 **같은 묶음 안에서** 좌우로 끌어 차례를 바꾸고, 누르면 난이도 팝오버가 열린다.
  */
@@ -23,35 +23,35 @@ import { ScrollView as GestureScrollView } from 'react-native-gesture-handler'
 import Sortable from 'react-native-sortables'
 
 import { Badge, Text } from '../../atoms'
-import { BossPortrait } from '../../molecules/BossPortrait/BossPortrait'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
-import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { useInDemo } from '../../../lib/demo-stage'
 import { useNativeModalGate } from '../../../lib/native-modal-gate'
 import { TutorialAnchor } from '../../../lib/tutorial-anchor'
 import { groupBossesByCharacter, moveWithinGroup } from '@maple-routine/core/features/party-appointments/boss-groups'
 import { bossShortNameOf, bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
-import { PORTRAIT_SHADOW, boxShadowOf } from '@maple-routine/core/lib/shadow'
+import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../../theme/context'
 import type { PopoverAnchorRect } from '../../../hooks/useAnchoredPopover'
 import type { BossDifficulty } from '@maple-routine/core/types'
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
+import { PORTRAIT_INSET } from '../BossRingPortrait/boss-ring-box'
+import { BossRingPortrait } from '../BossRingPortrait/BossRingPortrait'
 import { CharacterGroupLabel } from '../CharacterGroupLabel/CharacterGroupLabel'
 import { CHARACTER_LABEL_WIDTH } from '../CharacterGroupLabel/label-metrics'
 import {
-  GROUP_GAP,
+  CARD_GAP,
+  CARD_PADDING,
   ITEM_PORTRAIT,
   ITEM_WIDTH,
   LABEL_GAP,
+  ROW_BOTTOM,
   ROW_PAD,
   ROW_TOP,
   SLOT_GAP,
   TILE_PORTRAIT,
   TRAY_SHADOW,
 } from './picker-metrics'
-
-const GROUP_SPACE = GROUP_GAP * 2
 
 /** 선택 줄의 스크롤. RN 기본 ScrollView 면 안드로이드에서 시트의 Pan 제스처가 가로 스와이프를 가져간다 */
 const TrayScrollView = Animated.createAnimatedComponent(GestureScrollView)
@@ -110,12 +110,17 @@ export interface BossPickerTrayProps {
   onConfirm: () => void
 }
 
+/** 고리 `count` 개를 한 줄에 놓은 폭 */
+function itemsWidthOf(count: number): number {
+  return count * ITEM_WIDTH + (count - 1) * SLOT_GAP
+}
+
 function keyOf(boss: PartyAppointmentBoss): string {
   return `${boss.ocid}:${boss.bossKey}`
 }
 
 /**
- * 날아가는 초상. 난이도 배지를 달고 간다. 도착점을 알기 전에는 출발 자리에 떠 있다.
+ * 날아가는 초상. 도착할 칸처럼 난이도 고리와 배지를 달고 간다. 도착점을 알기 전에는 출발 자리에 떠 있다.
  *
  * 시안의 세 장면을 그대로 잇는다. 출발 · 중간(거리의 45%, 60 위로 뜨고 조금 커진다) · 도착.
  * reanimated 의 `Animated.View` 에 className 을 주면 조용히 사라진다. 스타일만 준다.
@@ -163,16 +168,17 @@ function FlyingPortrait(props: {
   return (
     <Modal visible={gate.visible} onDismiss={gate.onDismiss} transparent animationType="none" statusBarTranslucent navigationBarTranslucent>
       <View pointerEvents="none" style={{ position: 'absolute', left, top, width: TILE_PORTRAIT, height: TILE_PORTRAIT }}>
-        <Animated.View style={style}>
-          <BossPortrait
-            portraitAssetId={bossPortraitAssetIdOf(flight.boss.bossKey)}
-            label={bossShortNameOf(flight.boss.bossKey, flight.boss.bossKey)}
-            size={TILE_PORTRAIT}
-          />
-          <View style={{ position: 'absolute', bottom: -6, left: 0, right: 0, alignItems: 'center' }}>
-            <Badge variant={flight.boss.difficulty as BossDifficulty} size="xs">
-              {DIFFICULTY_NAME[flight.boss.difficulty as BossDifficulty] ?? flight.boss.difficulty}
-            </Badge>
+        <Animated.View testID="flying-portrait" style={style}>
+          {/* 줄이는 기준점이 초상의 가운데가 되도록 이 상자는 초상 크기로 두고 고리 자리만 밖으로 낸다. */}
+          <View style={{ width: TILE_PORTRAIT, height: TILE_PORTRAIT }}>
+            <View style={{ position: 'absolute', left: -PORTRAIT_INSET, top: -PORTRAIT_INSET }}>
+              <BossRingPortrait
+                portraitAssetId={bossPortraitAssetIdOf(flight.boss.bossKey)}
+                label={bossShortNameOf(flight.boss.bossKey, flight.boss.bossKey)}
+                difficulty={flight.boss.difficulty as BossDifficulty}
+                portraitSize={TILE_PORTRAIT}
+              />
+            </View>
           </View>
         </Animated.View>
       </View>
@@ -185,8 +191,6 @@ function TrayItem(props: {
   boss: PartyAppointmentBoss
   index: number
   hidden: boolean
-  /** 초상 그림자. 테마 그림자 색으로 만든 `boxShadow` 다 */
-  shadow: string
   opened: boolean
   onPress: BossPickerTrayProps['onPressItem']
 }): React.JSX.Element {
@@ -239,18 +243,15 @@ function TrayItem(props: {
       style={{ width: ITEM_WIDTH }}
     >
       <Animated.View style={popStyle}>
-        <TutorialAnchor name="party-boss-picked" style={{ alignItems: 'center', gap: 4 }}>
-        {/* 난이도는 아래 배지가 말한다. 테두리를 두르지 않고 옅은 그림자로 바탕에서 띄운다. */}
-        <View
-          ref={itemRef}
-          testID={`tray-item-${keyOf(boss)}`}
-          style={{ width: ITEM_PORTRAIT, height: ITEM_PORTRAIT, borderRadius: ITEM_PORTRAIT / 2, boxShadow: props.shadow }}
-        >
-          <BossPortrait portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)} label={name} size={ITEM_PORTRAIT} />
-        </View>
-        <Badge variant={boss.difficulty as BossDifficulty} size="xs">
-          {DIFFICULTY_NAME[boss.difficulty as BossDifficulty] ?? boss.difficulty}
-        </Badge>
+        <TutorialAnchor name="party-boss-picked">
+          <View ref={itemRef} testID={`tray-item-${keyOf(boss)}`}>
+            <BossRingPortrait
+              portraitAssetId={bossPortraitAssetIdOf(boss.bossKey)}
+              label={name}
+              difficulty={boss.difficulty as BossDifficulty}
+              portraitSize={ITEM_PORTRAIT}
+            />
+          </View>
         </TutorialAnchor>
       </Animated.View>
     </Pressable>
@@ -283,16 +284,15 @@ export function BossPickerTray(props: BossPickerTrayProps): React.JSX.Element {
   // 데모 화면은 동작마다 새로 그린다.
   const inDemo = useInDemo()
   const groups = props.grouped ? groupBossesByCharacter(picked) : [{ ocid: 'all', bosses: picked }]
-  /** 묶음 머리 열이 차지하는 폭. 묶지 않으면 머리가 없다 */
-  const labelSpace = props.grouped ? CHARACTER_LABEL_WIDTH + LABEL_GAP : 0
-  const itemShadow = boxShadowOf(definition.shadowColor, PORTRAIT_SHADOW)
-  /** 묶음마다 잰 폭. 머리 이름이 칸보다 길면 묶음이 칸 줄보다 넓다 */
-  const groupWidths = useRef(new Map<string, number>())
+  /** 카드 안에서 고리가 놓이는 자리와 고리 밖의 폭. 묶지 않으면 카드도 얼굴 열도 없다 */
+  const card = props.grouped
+    ? { left: CARD_PADDING.paddingLeft + CHARACTER_LABEL_WIDTH + LABEL_GAP, right: CARD_PADDING.paddingRight, top: CARD_PADDING.paddingVertical }
+    : { left: 0, right: 0, top: 0 }
   /** 날아가는 동안 줄을 세워 둘 가로 스크롤 자리 */
   const flightScrollX = useRef<number | null>(null)
 
   /**
-   * 새 칸의 도착점. 그 캐릭터 묶음의 끝 자리다. 앞 묶음들의 잰 폭과 칸 크기에서 계산하고, 줄이 넘치면 그 자리가
+   * 새 칸의 도착점. 그 캐릭터 카드의 끝 자리다. 카드와 칸의 크기에서 계산하고, 줄이 넘치면 그 자리가
    * 보이도록 줄을 옮겨 둔다. 칸을 직접 재지 않는 것은 정렬 라이브러리가 내용 폭을 한 박자 늦게 늘려, 잰 순간의
    * 칸이 아직 화면 밖에 있기 때문이다(실측: 그 자리로 내려앉은 뒤 칸이 옆으로 미끄러져 들어왔다).
    */
@@ -300,17 +300,13 @@ export function BossPickerTray(props: BossPickerTrayProps): React.JSX.Element {
     // 묶지 않으면 줄이 하나뿐이다. 그 줄의 키는 캐릭터가 아니라서 ocid 로 찾으면 못 찾고, 초상이 출발 자리에 멈춘다.
     const at = props.grouped ? groups.findIndex((group) => group.ocid === target.boss.ocid) : 0
     if (at < 0) return
-    const widthOf = (index: number): number => {
-      const group = groups[index]!
-      const items = group.bosses.length * ITEM_WIDTH + (group.bosses.length - 1) * SLOT_GAP
-      return Math.max(groupWidths.current.get(group.ocid) ?? 0, labelSpace + items)
-    }
+    const widthOf = (index: number): number => card.left + itemsWidthOf(groups[index]!.bosses.length) + card.right
     let groupX = ROW_PAD
-    for (let index = 0; index < at; index += 1) groupX += widthOf(index) + GROUP_SPACE
+    for (let index = 0; index < at; index += 1) groupX += widthOf(index) + CARD_GAP
     const slot = groups[at]!.bosses.findIndex((boss) => keyOf(boss) === keyOf(target.boss))
-    const itemX = groupX + labelSpace + slot * (ITEM_WIDTH + SLOT_GAP)
+    const itemX = groupX + card.left + slot * (ITEM_WIDTH + SLOT_GAP)
     let contentWidth = ROW_PAD * 2
-    for (let index = 0; index < groups.length; index += 1) contentWidth += widthOf(index) + (index > 0 ? GROUP_SPACE : 0)
+    for (let index = 0; index < groups.length; index += 1) contentWidth += widthOf(index) + (index > 0 ? CARD_GAP : 0)
     rowRef.current?.measureInWindow((rowX, rowY, rowWidth) => {
       const maxScroll = Math.max(0, contentWidth - rowWidth)
       const scrollX = Math.min(maxScroll, Math.max(0, itemX + ITEM_WIDTH + ROW_PAD - rowWidth))
@@ -318,8 +314,8 @@ export function BossPickerTray(props: BossPickerTrayProps): React.JSX.Element {
       scrollRef.current?.scrollTo({ x: scrollX, animated: false })
       setTarget({
         id: target.id,
-        x: rowX + itemX - scrollX + (ITEM_WIDTH - ITEM_PORTRAIT) / 2,
-        y: rowY + ROW_TOP,
+        x: rowX + itemX - scrollX + PORTRAIT_INSET,
+        y: rowY + ROW_TOP + card.top + PORTRAIT_INSET,
       })
     })
   }
@@ -358,7 +354,6 @@ export function BossPickerTray(props: BossPickerTrayProps): React.JSX.Element {
 
   const count = picked.length
   return (
-    // 바닥 줄의 좌우 · 위 여백을 걷어 선택 줄이 시트 폭 끝까지 깔린다.
     // 바닥 줄의 좌우 · 위 여백을 걷어 선택 줄이 시트 폭 끝까지 깔린다. 구분선 대신 위로 드리운 그림자가 본문과 가른다.
     <View
       testID="tray-surface"
@@ -383,7 +378,7 @@ export function BossPickerTray(props: BossPickerTrayProps): React.JSX.Element {
                 testID="tray-scroll"
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingHorizontal: ROW_PAD, paddingTop: ROW_TOP, paddingBottom: 20 }}
+                contentContainerStyle={{ paddingHorizontal: ROW_PAD, paddingTop: ROW_TOP, paddingBottom: ROW_BOTTOM }}
                 // 날아가는 동안은 내용 폭이 늘 때마다 도착 칸이 보이는 자리로 다시 세운다.
                 onContentSizeChange={() => {
                   if (flight !== null && flightScrollX.current !== null) {
@@ -391,26 +386,23 @@ export function BossPickerTray(props: BossPickerTrayProps): React.JSX.Element {
                   }
                 }}
               >
-                <View className="flex-row" style={{ gap: GROUP_GAP }}>
-                  {groups.map((group, groupIndex) => (
-                    <View key={group.ocid} className="flex-row" style={{ marginLeft: groupIndex > 0 ? GROUP_GAP : 0 }}>
-                      <View
-                        className="flex-row items-center"
-                        style={{ gap: LABEL_GAP }}
-                        onLayout={(event) => groupWidths.current.set(group.ocid, event.nativeEvent.layout.width)}
-                      >
-                        {props.grouped && (
-                          <CharacterGroupLabel
-                            name={props.names?.get(group.ocid) ?? ''}
-                            imageUrl={props.faces?.get(group.ocid) ?? null}
-                          />
-                        )}
-                        {/* 묶음마다 정렬 줄이 따로라, 끌어도 다른 캐릭터 묶음으로는 못 넘어간다. 폭을 미리 박는다. 라이브러리가 칸을
-                            재기 전에는 줄 폭이 0 이라 묶음이 접혀, 둘째 칸이 옆 묶음 자리에 그려졌다가 제자리로 옮겨 갔다. */}
-                        <View
-                          testID={`tray-group-${group.ocid}`}
-                          style={{ width: group.bosses.length * ITEM_WIDTH + (group.bosses.length - 1) * SLOT_GAP }}
-                        >
+                <View className="flex-row" style={{ gap: CARD_GAP }}>
+                  {groups.map((group) => (
+                    <View
+                      key={group.ocid}
+                      testID={`tray-card-${group.ocid}`}
+                      className={`flex-row items-center ${props.grouped ? 'rounded-[16px] bg-surface' : ''}`}
+                      style={props.grouped ? { gap: LABEL_GAP, ...CARD_PADDING } : undefined}
+                    >
+                      {props.grouped && (
+                        <CharacterGroupLabel
+                          name={props.names?.get(group.ocid) ?? ''}
+                          imageUrl={props.faces?.get(group.ocid) ?? null}
+                        />
+                      )}
+                      {/* 묶음마다 정렬 줄이 따로라, 끌어도 다른 캐릭터 묶음으로는 못 넘어간다. 폭을 미리 박는다. 라이브러리가 칸을
+                          재기 전에는 줄 폭이 0 이라 묶음이 접혀, 둘째 칸이 옆 묶음 자리에 그려졌다가 제자리로 옮겨 갔다. */}
+                      <View testID={`tray-group-${group.ocid}`} style={{ width: itemsWidthOf(group.bosses.length) }}>
                         <Sortable.Flex
                           gap={SLOT_GAP}
                           flexWrap="nowrap"
@@ -433,13 +425,11 @@ export function BossPickerTray(props: BossPickerTrayProps): React.JSX.Element {
                               boss={boss}
                               index={picked.findIndex((one) => keyOf(one) === keyOf(boss))}
                               hidden={keyOf(boss) === flyingKey}
-                              shadow={itemShadow}
                               opened={props.opened === true && boss === picked[0]}
                               onPress={props.onPressItem}
                             />
                           ))}
                         </Sortable.Flex>
-                        </View>
                       </View>
                     </View>
                   ))}
