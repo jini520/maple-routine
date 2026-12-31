@@ -90,7 +90,7 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
     │                 사용 로그에 적을 앱 화면 이름(usage-screens.ts) · 주소마다의 화면 종류(screen-kinds.ts)
     ├── theme/        첫 그림 전에 라이트 · 다크를 거는 스크립트
     ├── frame/        페이지 틀의 폭 구간(좁음 · 중간 · 넓음)과, 첫 그림 전에 그 구간을 `<html data-frame>` 에 거는 스크립트(frame-boot.ts) ·
-    │                 지금 구간을 읽는 훅(use-frame.ts)
+    │                 지금 구간을 읽는 훅(use-frame.ts) · 구간마다의 튜토리얼 배치(use-tutorial-layout.ts)
     ├── features/     웹만 쓰는 기능. notices/(서버에서 받은 공지를 나눠 주는 자리 · 소식 창의 상태 · 그릴 글을 고르는 함수) ·
     │                 auth/(넥슨 로그인으로 탭을 보냈다 돌아오는 왕복) · session/(로그인 창 · 캐릭터 관리 창의 열림과 로그인 창의 단계 ·
     │                 브라우저가 저장소를 막았는지) ·

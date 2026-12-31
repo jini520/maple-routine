@@ -64,7 +64,7 @@ core 소스(`packages/core/`)
 | `app/appointments/appointments-view.tsx` | 페이지의 그리는 부분. 값을 모두 받아 그려서 튜토리얼의 데모 화면도 쓴다([[ADR-564]] 결정 10) |
 | `components/templates/PartyScheduleBody.tsx` | 제목 줄 · 주 이동 줄 · 두 보기. 시간표 막대에서 카드로 내려가 잠깐 강조한다 |
 | `components/organisms/PageTitleRow.tsx` · `AddMenu.tsx` | 제목과 FAQ 물음표 · ＋ 와 그 아래 메뉴 |
-| `components/molecules/PartyTimeButton.tsx` · `components/organisms/PartyTimeModal.tsx` · `components/molecules/PartyTimeRow.tsx` | 제목 줄의 `시간 미정` 버튼 · `파티 시간 정하기` 480 창(좁은 폭은 페이지) · 그 창과 today 위젯이 함께 쓰는 파티 줄 |
+| `components/molecules/PartyTimeButton.tsx` · `components/organisms/PartyTimeModal.tsx` · `components/molecules/PartyTimeRow.tsx` | 넓은 폭 제목 줄의 `시간 미정` 버튼(1024 미만은 ＋ 위에 떠 있는 단추 `FloatingButton`) · `파티 시간 정하기` 480 창(좁은 폭은 페이지) · 그 창과 today 위젯이 함께 쓰는 파티 줄 |
 | `components/organisms/ScheduleTimeline.tsx` | 목록 보기의 시간표 판 |
 | `components/organisms/OccurrenceCard.tsx` | 목록 · 보드 회차 카드 |
 | `components/organisms/AppointmentBoard.tsx` | 보드 보기의 요일 칸 · 하루 줄 · 여는 자리. 좁은 폭은 화살표 없이 손으로 넘기는 띠다 |

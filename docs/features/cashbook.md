@@ -87,7 +87,7 @@ core 소스(`packages/core/`)
 | `components/molecules/LedgerRow.tsx` | 하루 목록의 줄 하나와 펼친 판(잡은 보스 · 강화한 장비 · 판 아이템 · 합친 기록) |
 | `components/organisms/EnhancementCorrectionModal.tsx` | 펼친 강화 장비 칸의 보정 창 |
 | `components/molecules/PeriodStepper.tsx` | 기간 이동 줄. 보스 수입과 함께 쓴다 |
-| `components/organisms/AddMenu.tsx` · `SpeedDial.tsx` | 제목 줄의 `＋ 기록 추가` 와 그 메뉴, 제목 줄이 화면 밖일 때만 서는 오른쪽 아래 ＋ |
+| `components/organisms/AddMenu.tsx` · `SpeedDial.tsx` | 넓은 폭 제목 줄의 `＋ 기록 추가` 와 그 메뉴, 오른쪽 아래 ＋. ＋ 는 1024 미만에서는 늘 서고 넓은 폭에서는 제목 줄이 화면 밖일 때만 선다 |
 | `components/organisms/CashbookModal.tsx` · `CashbookCategoryPicker.tsx` | 기록 추가 · 고치기 창(분류 고르기 → 폼)과 분류 고르기 |
 | `components/molecules/DatedModalHead.tsx` | 제목 옆에 날짜 버튼이 있는 창 머리. 좁은 폭에서 한 줄에 들지 않으면 날짜 버튼이 제목 아래 줄로 내려간다. 강화 비용 보정 · 거래 상세 · 인벤토리 판매 창도 쓴다 |
 | `navigation/phone-pages.ts` 의 `useBackClosesWindow` | 좁은 폭에서 휴대폰의 뒤로 가기가 기록 창만 닫게 하는 훅 |
@@ -377,7 +377,7 @@ today 빠른 이동의 `사냥` · `전리품 판매` 칸으로 오면 분류를
 | 부분 | 중간(600 ~ 1023) | 좁음(600 미만) |
 |---|---|---|
 | 제목 줄 | 제목 · FAQ 물음표, 오른쪽에 주간/월간 | 중간 폭과 같다 |
-| 기록 추가 | 오른쪽 아래에 늘 떠 있는 ＋([[ADR-335]] 결정 37). 누르면 막이 깔리고 `수입` · `지출` 알약이 선다. 가계부 기록을 다 받기 전에는 숨긴다 | 중간 폭과 같다 |
+| 기록 추가 | 오른쪽 아래에 늘 떠 있는 ＋([[ADR-335]] 결정 37). 누르면 막이 깔리고 `수입` · `지출` 알약이 선다. 이 기간의 기록을 받지 못한 동안에는 숨긴다 | 중간 폭과 같다 |
 | 기간 줄 | 제목 줄 아래 왼쪽 | 제목 줄 아래 가운데 |
 | 기간 합계 | 넓은 폭과 같다 | 넓은 폭과 같다 |
 | 달력 | 본문 전체 폭. 금액은 날짜 아래 가운데에 굵은 12 | 화면 폭. 금액은 날짜 아래 가운데에 9 |

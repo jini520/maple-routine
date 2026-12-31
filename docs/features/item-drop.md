@@ -59,7 +59,7 @@ core 소스(`packages/core/`)
 | `components/organisms/DropEffectOverlay.tsx` | 고가 드롭 연출. 브라우저 창 전체를 덮는다. 연출 그림 미리 받기(`preloadDropEffectFrames`) |
 | `components/organisms/DropPriceModal.tsx` | 아이템 가격 입력 창(480 × 558). 기간 이동 · 요약 · 이어서 입력 · 캐릭터별 목록, 같은 창 안의 가격 입력 단계. 좁은 폭에서는 목록이 페이지이고 단계만 창이다(`page`). 가격 입력 목록 · 읽기 · 저장과 MVP 등급은 배선이 넘긴다 |
 | `components/organisms/PriceEntryStep.tsx` · `components/molecules/FeeRow.tsx` | 가격 입력 단계(금액 칸 · 빠른 칩 · 분배 · 수수료 · 받는 금액 · `기록 안함` · 확인)와 수수료 줄 |
-| `components/molecules/DropPriceButton.tsx` · `components/atoms/CountBadge.tsx` | 보스 수입 머리 줄의 `아이템 가격 입력` 버튼과 미입력 건수 배지 |
+| `components/molecules/DropPriceButton.tsx` · `components/atoms/CountBadge.tsx` | 보스 수입 머리 줄의 `아이템 가격 입력` 버튼(1024 미만은 떠 있는 단추 `FloatingButton`)과 미입력 건수 배지 |
 | `app/profit/profit-host.tsx` | 보스 줄 · 머리 줄의 버튼과 두 창을 잇고, 두 창이 쓰는 스토어 값(드롭 연출 설정 · 가격 입력 목록 · MVP 등급)을 넘긴다. 가격 입력 목록은 창을 열 때만 읽는다. 창의 저장이 실패하면 토스트를 띄운다 |
 | `navigation/phone-pages.ts` 의 `usePhonePages` | 좁은 폭 페이지의 방문 기록과 스크롤 위치. 목록 페이지 위에 연 가격 단계 창도 방문 기록 하나로 센다. 파티 스케줄과 함께 쓴다 |
 

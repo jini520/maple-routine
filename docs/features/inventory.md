@@ -47,14 +47,14 @@ core 소스(`packages/core/`)
 | 파일 | 하는 일 |
 |---|---|
 | `app/site-top-bar.tsx` · `app/inventory/account-actions.tsx` | 상단 바 오른쪽 끝의 대표 캐릭터 얼굴 |
-| `components/atoms/InventoryButton.tsx` | 오른쪽 아래에 떠 있는 가방 단추. 창이 열려 있으면 켜진 모양이다 |
+| `components/atoms/InventoryButton.tsx` | 넓은 폭의 오른쪽 아래에 떠 있는 가방 단추. 창이 열려 있으면 켜진 모양이다. 자리는 `app/inventory/inventory-toggle.tsx` 가 잡는다 |
 | `features/inventory/window-store.ts` · `window-place.ts` | 창이 열렸는지 · 접혔는지 · 옮긴 자리, 가방 단추가 가계부의 ＋ 위로 올라갔는지와, 화면 안에 가둔 창의 자리. 화면 크기는 `lib/use-viewport-size.ts` 가 읽는다 |
-| `app/inventory/inventory-page-slot.tsx` | 페이지의 본문을 감싸, 좁은 폭에서 인벤토리를 여는 동안 본문을 가리고 인벤토리 페이지를 넣을 칸을 두는 것. 모든 페이지의 틀(`app/layout.tsx`)에 있다 |
-| `navigation/phone-pages.ts` 의 `usePhonePages` | 좁은 폭 페이지와 그 위에 연 창의 방문 기록, 열기 전의 스크롤 위치. 파티 스케줄과 함께 쓴다 |
-| `app/inventory/inventory-host.tsx` | 가방 단추와 창 · 페이지의 배선. 칸을 읽고 칸 메뉴와 판매 · 수정 · 넣기 · 삭제 창을 연다. 사냥 조각 · 코어 판매 창에는 그 칸의 메이플 ID · 월드 캐릭터만 넘긴다. 로그인한 셸(`SessionLayer`)에 선다 |
-| `components/organisms/InventoryWindow.tsx` | 중간 · 넓은 폭의 떠 있는 창. 끄는 머리 · 접기 · 닫기 |
-| `components/organisms/InventoryPage.tsx` | 좁은 폭의 인벤토리 페이지. 제목 줄과 `＋ 아이템 넣기` |
-| `components/organisms/InventoryBoard.tsx` | 창과 페이지가 함께 쓰는 종류 탭 · 다섯 칸 판과 `＋ 아이템 넣기` 버튼 |
+| `app/inventory/page.tsx` · `inventory-page-slot.tsx` | 1024 미만의 `/inventory` 페이지와 그 본문이 들어갈 칸. 본문은 셸의 배선이 그 칸에 그려서, 폭이 바뀌어 창과 페이지가 서로 바뀌어도 고른 탭과 위에 연 창이 남는다 |
+| `navigation/phone-pages.ts` 의 `useBackClosesWindow` | 좁은 폭에서 휴대폰의 뒤로 가기가 페이지 위에 연 창만 닫게 하는 훅 |
+| `app/inventory/inventory-host.tsx` | 가방 단추와 창 · 페이지의 배선. 폭 구간과 주소로 창 · 페이지 · 숨김 가운데 하나를 고르고, 넓은 폭에서 `/inventory` 면 보스 수입으로 옮기며 창을 연다. 칸을 읽고 칸 메뉴와 판매 · 수정 · 넣기 · 삭제 창을 연다. 사냥 조각 · 코어 판매 창에는 그 칸의 메이플 ID · 월드 캐릭터만 넘긴다. 로그인한 셸(`SessionLayer`)에 선다 |
+| `components/organisms/InventoryWindow.tsx` | 넓은 폭의 떠 있는 창. 끄는 머리 · 접기 · 닫기 |
+| `components/organisms/InventoryPage.tsx` | 1024 미만의 인벤토리 페이지. 제목 줄 · 판과 떠 있는 ＋(`components/atoms/FloatingButton.tsx`) |
+| `components/organisms/InventoryBoard.tsx` | 창과 페이지가 함께 쓰는 종류 탭 · 판과 창의 `＋ 아이템 넣기` 버튼. 창과 좁은 폭은 다섯 칸이고, 중간 폭은 판의 폭을 재어 칸 수를 정한다 |
 | `components/organisms/InventoryCellMenu.tsx` | 칸에 붙는 메뉴. 배선과 화면 캔버스가 같은 메뉴를 그리도록 따로 둔다 |
 | `components/molecules/InventoryCell.tsx` · `InventoryKindTabs.tsx` | 칸 · 빈 칸과 종류 탭 |
 | `components/organisms/InventoryModals.tsx` | 판매 · 수정 · 넣기 창, 삭제 확인, 사냥 조각 · 코어 판매 창. 넣기의 아이템 칸은 가계부의 `ItemNameRow`(`components/organisms/CashbookFields.tsx`)를 고르기만 하게 쓴다 |
@@ -64,7 +64,7 @@ core 소스(`packages/core/`)
 ## 칸
 
 - 칸에는 아이템 그림, 왼쪽 아래 개수(장비는 없음), 왼쪽 위 얼굴, 오른쪽 위 경로 글자(솔 에르다 조각의 `사냥` · `기타`, 사냥에서 얻은 코어의 `사냥`), 오른쪽 아래
-  특수스킬 반지의 레벨 배지(`lv4`)가 선다. 탭은 `전체` · `장비` · `소비` · `기타` · `캐시` 이고 한 줄에 다섯 칸이다(앱 태블릿은 더 많다).
+  특수스킬 반지의 레벨 배지(`lv4`)가 선다. 탭은 `전체` · `장비` · `소비` · `기타` · `캐시` 이고 한 줄에 다섯 칸이다(앱 태블릿과 웹 중간 폭은 더 많다).
 - 비활성화된 메이플 ID 의 아이템과 드롭은 칸이 서지 않는다([[ADR-028]] 결정 12).
 - 보스 드롭은 드롭 하나가 칸 하나이고 얼굴은 드롭을 가진 캐릭터다. 기간을 가리지 않고 가격을 안 매긴 드롭이 모두 선다.
   그 캐릭터를 캐릭터 관리에서 뺐으면 얼굴은 그 메이플 ID · 월드의 대표 캐릭터다.

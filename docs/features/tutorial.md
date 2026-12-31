@@ -43,6 +43,7 @@ core 소스(`packages/core/`)
 | `app/tutorial/tutorial-layer.tsx` | 단계의 배선. 데모 화면을 깔고 가리킬 요소를 재고 Esc 를 가로챈다 |
 | `components/organisms/TutorialScene.tsx` | 첫 화면의 말풍선(`TutorialIntroBubble`)과 튜토리얼 동작 하나의 그림(`TutorialScene`) · `튜토리얼 종료하기`(`TutorialExit`) |
 | `app/tutorial/demo/` | 데모 화면. `demo-screen.tsx` 가 상태를 받아 실제 페이지의 그리는 부분(`ProfitView` 처럼 `View` 로 끝나는 컴포넌트)에 데모 값을 준다. `demo-anchors.ts` 는 밝힐 곳을 데모 화면에서 찾는 표다 |
+| `frame/use-tutorial-layout.ts` | 지금 폭 구간의 배치(`narrow` · `mid` · `wide`)를 읽는 훅. 튜토리얼을 시작하는 페이지마다 이 값으로 단계를 고른다 |
 | `lib/demo-stage.ts` | 데모 안에 있는지와 데모의 지금 · 크기를 부품에 알리는 값. 창과 메뉴가 이 값이 있으면 스크롤을 잠그거나 초점을 옮기지 않고, 크기가 바뀌면 메뉴의 위치를 다시 잰다 |
 
 ## 뜨는 때
