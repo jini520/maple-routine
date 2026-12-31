@@ -678,8 +678,8 @@ export const page: CanvasPage = {
     ],
     [
       board('web-cashbook-phone', '가계부 · 좁은 폭', [
-        narrowScene('phone', '주간', (theme) => <CashbookPage theme={theme} view={WEEKLY} />, { height: 1765 }),
-        narrowScene('phone', '월간', (theme) => <CashbookPage theme={theme} view={MONTHLY} />, { height: 1989 }),
+        narrowScene('phone', '주간', (theme) => <CashbookPage theme={theme} view={WEEKLY} />, { height: 1814 }),
+        narrowScene('phone', '월간', (theme) => <CashbookPage theme={theme} view={MONTHLY} />, { height: 2038 }),
         narrowScene('phone', '떠 있는 ＋ 를 누르면', (theme) => (
           <Pressed names={['기록 추가']}>
             <CashbookPage theme={theme} view={WEEKLY} />
@@ -690,8 +690,8 @@ export const page: CanvasPage = {
         phoneModal('지출 추가 · 컨텐츠 · 항목', STEP.contentCatalog),
       ]),
       board('web-cashbook-mid', '가계부 · 중간 폭', [
-        narrowScene('mid', '주간', (theme) => <CashbookPage theme={theme} view={WEEKLY} />, { height: 1549 }),
-        narrowScene('mid', '월간', (theme) => <CashbookPage theme={theme} view={MONTHLY} />, { height: 1853 }),
+        narrowScene('mid', '주간', (theme) => <CashbookPage theme={theme} view={WEEKLY} />, { height: 1641 }),
+        narrowScene('mid', '월간', (theme) => <CashbookPage theme={theme} view={MONTHLY} />, { height: 1945 }),
       ]),
     ],
   ],

@@ -697,13 +697,13 @@ export const page: CanvasPage = {
     [board('web-profit-issue', '보스 수입 · 부품 · 캐릭터 문제 설명', [issueScene('unavailable', '조회 불가'), issueScene('failed', '동기화 실패')], ['light'])],
     [
       board('web-profit-phone', '보스 수입 · 좁은 폭', [
-        narrowScene('phone', '주간 · 강은호 카드를 펼친 뒤', (theme) => <ProfitPage theme={theme} view={WEEKLY} />, { height: 2325 }),
-        narrowScene('phone', '월간 · 강은호 카드를 펼친 뒤', (theme) => <ProfitPage theme={theme} view={MONTHLY} />, { height: 1909 }),
+        narrowScene('phone', '주간 · 강은호 카드를 펼친 뒤', (theme) => <ProfitPage theme={theme} view={WEEKLY} />, { height: 2372 }),
+        narrowScene('phone', '월간 · 강은호 카드를 펼친 뒤', (theme) => <ProfitPage theme={theme} view={MONTHLY} />, { height: 1866 }),
         pricePage('아이템 가격 입력 페이지 · 떠 있는 단추를 누르면', 1277),
         pricePage('아이템 가격 입력 · 페이지 위에 뜨는 가격 단계 창', FRAME_SCREENS.phone.height, PRICE_STEPS),
       ]),
       board('web-profit-mid', '보스 수입 · 중간 폭', [
-        narrowScene('mid', '주간 · 강은호 고름', (theme) => <ProfitPage theme={theme} view={WEEKLY} />, { height: 1856 }),
+        narrowScene('mid', '주간 · 강은호 고름', (theme) => <ProfitPage theme={theme} view={WEEKLY} />, { height: 1948 }),
         narrowScene('mid', '월간 · 강은호 고름', (theme) => <ProfitPage theme={theme} view={MONTHLY} />, { height: 1346 }),
       ]),
     ],

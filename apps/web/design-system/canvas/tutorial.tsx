@@ -47,7 +47,7 @@ interface Size {
 const WIDE_SCREEN: Size = { width: 1024, height: 768 }
 
 /** 한 줄에 놓는 동작의 수 */
-const COLUMNS = { wide: 3, mid: 4, phone: 9 } as const
+const COLUMNS = { wide: 3, mid: 2, phone: 9 } as const
 
 /** 튜토리얼의 첫 화면, 또는 동작 하나와 그 튜토리얼의 동작 전부 */
 interface Shot {
@@ -219,12 +219,16 @@ function phoneScenes(title: string, page: TutorialPage): Scene[] {
   })
 }
 
-/** 중간 폭의 동작 가운데 넓은 폭과 다른 것. 나머지는 넓은 폭과 같은 문구라 그리지 않는다 */
-function midScenes(title: string, page: TutorialPage): Scene[] {
-  const wide = tutorialMovesOf(page, 'wide')
-  const moves = tutorialMovesOf(page, 'mid')
-  const own = moves.filter((move) => !wide.some((each) => each.step === move.step && each.action === move.action && each.title === move.title && each.text === move.text))
-  return chunksOf(own, COLUMNS.mid).map((row) => strip(`${title} · 넓은 폭과 다른 동작`, row.map((move) => ({ move, moves })), 'mid'))
+/** 중간 폭의 동작 가운데 넓은 폭과 다른 것을 튜토리얼 차례로 이은 줄. 나머지는 넓은 폭과 같은 문구라 그리지 않는다 */
+function midScene(): Scene {
+  const shots = TUTORIAL_LIST.flatMap(({ page }) => {
+    const wide = tutorialMovesOf(page, 'wide')
+    const moves = tutorialMovesOf(page, 'mid')
+    return moves
+      .filter((move) => !wide.some((each) => each.step === move.step && each.action === move.action && each.title === move.title && each.text === move.text))
+      .map((move) => ({ move, moves }))
+  })
+  return strip([...new Set(shots.map(({ move }) => move.label))].join(' · '), shots, 'mid')
 }
 
 function board(id: string, title: string, items: readonly Scene[]): Board {
@@ -253,7 +257,7 @@ export const page: CanvasPage = {
         ...phoneScenes('사냥 수입', 'hunt-income'),
         ...phoneScenes('계정 관리', 'accounts'),
       ]),
-      board('mid', '중간 폭 820 · 넓은 폭과 다른 동작', TUTORIAL_LIST.flatMap(({ label, page }) => midScenes(label, page))),
+      board('mid', '중간 폭 820 · 넓은 폭과 다른 동작', [midScene()]),
     ],
   ],
 }
