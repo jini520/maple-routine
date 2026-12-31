@@ -1,4 +1,4 @@
-import { bossPortraitArt } from '@maple-routine/core/lib/assets/asset-lookup'
+import { bossPortraitTileArt } from '@maple-routine/core/lib/assets/asset-lookup'
 import { bossNameOf, bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import { gameRules } from '@maple-routine/core/lib/game-rules'
 import type { BossDifficulty } from '@maple-routine/core/types'
@@ -49,7 +49,7 @@ function bossTile(boss: { bossKey: string; difficulty: BossDifficulty }) {
   return (
     <ScheduleTile
       key={boss.bossKey}
-      art={bossPortraitArt(bossPortraitAssetIdOf(boss.bossKey))}
+      art={bossPortraitTileArt(bossPortraitAssetIdOf(boss.bossKey))}
       complete={false}
       meta={null}
       action={{ label: name, onPress: noop }}
@@ -106,7 +106,7 @@ export const cards = {
     ),
   },
   TileGroups: {
-    height: 300,
+    height: 240,
     render: () => <div className="w-[640px]">{bossGroups()}</div>,
   },
   TileGroup: {
@@ -114,7 +114,7 @@ export const cards = {
     render: () => <TileGroup label="주간" count={WEEKLY_COUNT} tiles={WEEKLY_BOSSES.map(bossTile)} />,
   },
   ScheduleCards: {
-    height: 420,
+    height: 330,
     width: 1232,
     render: () => (
       <div className="w-[1200px]">
@@ -130,7 +130,7 @@ export const cards = {
     ),
   },
   ScheduleCard: {
-    height: 420,
+    height: 330,
     width: 624,
     render: () => (
       <div className="w-[592px]">
