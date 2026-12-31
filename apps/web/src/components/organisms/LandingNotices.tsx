@@ -3,6 +3,7 @@ import { emptyNoticeText, NOTICE_KIND_LABELS, noticeDisplayTitle } from '@maple-
 import type { Notice, NoticeKind } from '@maple-routine/core/types/notice'
 
 import { latestNotices, NOTICE_FAILED_TEXT, type KindFeed, type NoticeFeed } from '../../features/notices/notice-feed'
+import { NEWS_LINE_CLASS, NewsColumn, NewsLine } from '../molecules/NewsColumn'
 import { NoticeLink } from '../molecules/NoticeLink'
 
 /** 한 블록에 세 칸으로 놓는 글 분류. 차례가 곧 칸의 차례다 */
@@ -46,16 +47,9 @@ function NoticeColumn({
 }) {
   const label = NOTICE_KIND_LABELS[kind]
   return (
-    <section aria-label={label} aria-busy={feed.status === 'loading'} className="flex min-w-0 flex-col gap-[3px]">
-      <div className="flex items-center gap-1.5 pb-1.5">
-        <h2 className="text-base font-bold text-text">{label}</h2>
-        <span className="flex-1" />
-        <button type="button" onClick={() => onOpenList(kind)} className="text-xs font-semibold text-accent-ink hover:underline">
-          전체
-        </button>
-      </div>
+    <NewsColumn label={label} busy={feed.status === 'loading'} onOpenAll={() => onOpenList(kind)}>
       <ColumnBody label={label} feed={feed} onOpenDetail={onOpenDetail} />
-    </section>
+    </NewsColumn>
   )
 }
 
@@ -75,14 +69,8 @@ function ColumnBody({
   if (feed.notices.length === 0) return <p className="py-[7px] text-xs text-text-muted">{emptyNoticeText(label)}</p>
 
   return latestNotices(feed.notices, LANDING_NOTICE_LINES).map((notice) => (
-    <NoticeLink
-      key={notice.id}
-      notice={notice}
-      onOpenDetail={onOpenDetail}
-      className="group flex w-full items-center gap-2.5 rounded-xl py-[7px] text-xs"
-    >
-      <span className="min-w-0 flex-1 truncate text-text group-hover:text-accent-ink">{noticeDisplayTitle(notice)}</span>
-      <span className="shrink-0 text-text-muted">{formatNoticeDate(notice.publishedAt)}</span>
+    <NoticeLink key={notice.id} notice={notice} onOpenDetail={onOpenDetail} className={NEWS_LINE_CLASS}>
+      <NewsLine text={noticeDisplayTitle(notice)} date={formatNoticeDate(notice.publishedAt)} />
     </NoticeLink>
   ))
 }

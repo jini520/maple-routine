@@ -68,7 +68,7 @@ const FIND: Readonly<Partial<Record<TutorialAnchor, Find>>> = {
   'ledger-pages': narrow(drawerGroup('/profit'), pageRow('수입·지출')),
   'utility-pages': narrow(drawerGroup('/utility'), pageRow('유틸리티')),
   'more-notices': (demo) => all(demo, `section[aria-label="${NOTICE_KIND_LABELS.app}"]`).map((column) => column.parentElement),
-  'more-guides': around(button(/^튜토리얼 다시 보기/), 'section'),
+  'more-guides': (demo) => all(demo, 'section[aria-label="튜토리얼 다시 보기"]').map((column) => column.parentElement),
   'more-settings': at('header a[aria-label="설정"]'),
   'menu-utility': narrow(openMenu, at('nav[aria-label="메뉴"] a[href="/utility"]')),
   'menu-calculator': narrow(at(`nav[aria-label="전체 메뉴"] ${calculatorLink}`), at(`nav[aria-label="유틸리티 메뉴"] ${calculatorLink}`)),

@@ -1,3 +1,4 @@
+import { RELEASE_NOTES } from '@maple-routine/core/constants/release-notes'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 
@@ -8,6 +9,7 @@ import { AD_CONFIG } from '../features/ads/ad-config'
 import { FRAME_BOOT_SCRIPT } from '../frame/frame-boot'
 import { IOS_VIEWPORT_SCRIPT } from '../frame/ios-viewport'
 import { NoticeFeedProvider } from '../features/notices/NoticeFeedProvider'
+import { latestReleaseNotes } from '../features/notices/release-note-heads'
 import { SEARCH_VERIFICATION, SHARED_OPEN_GRAPH, SITE_NAME, SITE_ORIGIN } from '../navigation/seo'
 import { THEME_BOOT_SCRIPT } from '../theme/theme-boot'
 import { InventoryPageSlot } from './inventory/inventory-page-slot'
@@ -36,6 +38,7 @@ export const metadata: Metadata = {
  * 셸 밖에 하나 서서 모든 페이지와 창 위를 따라다닌다.
  *
  * 공지는 여기서 한 번 받아 공지 줄 · 비로그인 홈 · 더보기 · 소식 창이 함께 쓴다. 레이아웃은 페이지를 옮겨도 다시 그려지지 않아 다시 받지 않는다.
+ * 나눠 주는 자리(`NoticeFeedProvider`)는 셸 밖이다. 셸이 페이지 옆에 그리는 튜토리얼도 더보기를 데모로 보여 준다.
  *
  * 맨 위 · 본문 끝 광고 자리는 그 자리의 광고 단위 ID 를 넣고 빌드했을 때만 둔다. 광고를 띄우지 않는 페이지도 맨 위 자리는 비워 둔다.
  *
@@ -55,8 +58,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <SiteAdScript />
-        <WebShell>
-          <NoticeFeedProvider>
+        <NoticeFeedProvider releaseNotes={latestReleaseNotes(RELEASE_NOTES)}>
+          <WebShell>
             <NoticeModalProvider>
               <PageFrame
                 topBar={<SiteTopBar />}
@@ -69,8 +72,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 <InventoryPageSlot>{children}</InventoryPageSlot>
               </PageFrame>
             </NoticeModalProvider>
-          </NoticeFeedProvider>
-        </WebShell>
+          </WebShell>
+        </NoticeFeedProvider>
         <AnimatedCursor />
       </body>
     </html>

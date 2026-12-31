@@ -643,8 +643,8 @@ describe('Web/더보기', () => {
     expect(lines).toEqual(listed.slice(0, 3))
   })
 
-  // 설정의 배지는 캐릭터 관리에서 고른 캐릭터 수다. 따로 적으면 배지와 목록의 수가 갈린다
-  it('설정의 캐릭터 관리 배지 수는 캐릭터 관리 장면의 선택된 캐릭터 줄 수와 같다', () => {
+  // 설정의 캐릭터 관리에는 그 창에서 고른 캐릭터 수가 있다. 따로 적으면 카드와 목록의 수가 갈린다
+  it('설정의 캐릭터 관리에 적은 수는 캐릭터 관리 장면의 선택된 캐릭터 줄 수와 같다', () => {
     const settings = textOf(moreCell('설정'))
     const manage = moreCell('캐릭터 관리')
     const selected = manage.slice(manage.indexOf('aria-label="선택된 캐릭터"')).match(/<li draggable="true"/g) ?? []

@@ -1,8 +1,8 @@
 /**
  * @jest-environment jsdom
  */
-// 좁은 폭의 웹 설정. 카드가 한 열이고 화면을 읽는 차례가 보이는 차례와 같은지 본다. 보이고 숨는 것은 CSS 의 구간 변형(`phone:`)이 정해서,
-// 그 구간에서 숨는 클래스가 걸린 판 안의 카드를 빼고 읽는다. 넓은 폭의 두 열은 `settings.test.tsx` 가 본다.
+// 웹 설정의 배치. 묶음과 카드의 차례는 모든 폭에서 같고, 한 줄에 놓는 카드 수만 폭 구간의 클래스가 바꾼다. 폭마다 다른 곳에 그려 두고 숨기면
+// 화면을 읽는 차례가 보이는 차례와 달라져서, 카드가 한 번씩만 있는지도 본다.
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
@@ -48,29 +48,26 @@ afterEach(() => {
   host.remove()
 })
 
-/** 그 구간에서 보이는 카드 제목을 문서 차례로. 숨는 클래스가 걸린 판 안의 것은 뺀다 */
-function readingOrder(frame: 'phone' | 'wide'): string[] {
-  const hidden = (element: Element) => {
-    const classes = (element.getAttribute('class') ?? '').split(/\s+/)
-    return frame === 'phone' ? classes.includes('phone:hidden') : classes.includes('hidden')
-  }
-  return [...host.querySelectorAll('h2')]
-    .filter((title) => {
-      for (let at: Element | null = title; at !== null && at !== host; at = at.parentElement) if (hidden(at)) return false
-      return true
-    })
-    .map((title) => title.textContent ?? '')
-}
+const groups = () => [...host.querySelectorAll('section')]
+const cardsOf = (group: Element) => [...group.querySelectorAll('button')]
 
-describe('설정의 좁은 폭', () => {
-  // 두 열을 위아래로 쌓기만 하면 왼쪽 열의 `스케줄` 이 `테마` 앞에 선다. 앱 설정 화면은 계정 다음이 테마다.
-  it('카드를 한 열로 쌓고, 읽는 차례가 앱 설정 화면처럼 계정 · 캐릭터 · 보스 · 테마 · MVP 등급 · 스케줄 · 앱 데이터다', () => {
-    const columns = host.firstElementChild?.children[1]
-    expect((columns?.getAttribute('class') ?? '').split(/\s+/)).toEqual(expect.arrayContaining(['phone:grid-cols-1']))
-    expect(readingOrder('phone')).toEqual(['계정 · 캐릭터 · 보스', '테마', 'MVP 등급', '스케줄', '앱 데이터'])
+describe('설정의 배치', () => {
+  // 앱과 웹을 함께 쓰는 사람이 같은 차례로 찾는다.
+  it('묶음 셋과 카드 여덟이 앱 설정 화면의 차례로 한 번씩 선다', () => {
+    const shown = groups().map((group) => [group.querySelector('h2')!.textContent, ...cardsOf(group).map(({ textContent }) => textContent)])
+
+    expect(shown).toEqual([
+      ['계정 · 캐릭터 · 보스', '계정 관리', '캐릭터 관리6개', '보스 관리'],
+      ['테마 · MVP 등급 · 스케줄', '테마라이트', 'MVP 등급', '스케줄 관리 방법자동'],
+      ['앱 데이터', '기록 시작일2025년 2월 27일 (목)', '앱 정보 및 계정0.1.0'],
+    ])
   })
 
-  it('중간 · 넓은 폭은 왼쪽 열(계정 · 스케줄)을 먼저 읽는 두 열이다', () => {
-    expect(readingOrder('wide')).toEqual(['계정 · 캐릭터 · 보스', '스케줄', '테마', 'MVP 등급', '앱 데이터'])
+  it('넓은 · 중간 폭은 카드가 한 줄에 셋이고 좁은 폭은 한 열이다', () => {
+    for (const group of groups()) {
+      const row = cardsOf(group)[0]!.parentElement!.className.split(/\s+/)
+      expect(row).toEqual(expect.arrayContaining(['grid-cols-3', 'phone:grid-cols-1']))
+      expect(row.filter((name) => /^mid:grid-cols/.test(name))).toEqual([])
+    }
   })
 })

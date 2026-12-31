@@ -1,7 +1,7 @@
 // 웹 설정. 행이 부르는 일(로그아웃 · 데이터 삭제 · 스케줄 관리 방법 바꾸기 · 캐릭터 저장)은 앱과 같은 core 가 하고 그쪽 시험이 본다.
-// 여기서는 웹이 정한 것을 본다. 로그인 전 더보기의 톱니, 읽기 전의 캐릭터 수 배지, 창의 `적용` · `저장` 이 바뀐 것이 없을 때 꺼지는지,
+// 여기서는 웹이 정한 것을 본다. 로그인 전 더보기의 톱니, 읽기 전의 캐릭터 수, 창의 `적용` · `저장` 이 바뀐 것이 없을 때 꺼지는지,
 // 테마 칸의 그림 색, 데이터 삭제 창의 처음 상태, 캐릭터 관리 창의 두 열, MVP 등급 묻는 창의 처음 화면, MVP 등급 창의 읽기 상태와
-// 이력 타임라인, 기록 시작일의 행과 두 창이다.
+// 이력 타임라인, 기록 시작일의 카드와 두 창이다.
 import type { DataStartChoiceRange } from '@maple-routine/core/features/cashbook/range'
 import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
 import type { MvpAsk } from '@maple-routine/core/features/mvp-grade/ask'
@@ -61,10 +61,11 @@ describe('더보기의 톱니', () => {
       <MoreBody
         faq={null}
         feed={LOADING_FEED}
+        releaseNotes={[]}
+        contactDeviceLine="웹"
         onOpenDetail={noop}
         onOpenList={noop}
         onOpenReleaseNotes={noop}
-        onOpenContact={noop}
         onSignInForSettings={noop}
       />,
     )
@@ -76,7 +77,7 @@ describe('더보기의 톱니', () => {
 
 describe('설정', () => {
   // 읽기 전의 0개는 캐릭터가 없다는 말로 읽힌다.
-  it('추적 캐릭터 수를 읽기 전에는 캐릭터 관리에 배지가 없다', () => {
+  it('추적 캐릭터 수를 읽기 전에는 캐릭터 관리에 값이 없다', () => {
     expect(settings(null)).not.toMatch(/\d+개/)
     expect(settings(6)).toContain('6개')
   })
@@ -107,7 +108,7 @@ describe('테마 창', () => {
 })
 
 describe('기록 시작일', () => {
-  it('앱 데이터 섹션 맨 위의 행이 지금 시작일을 연도와 함께 보인다', () => {
+  it('앱 데이터 묶음의 첫 카드가 지금 시작일을 연도와 함께 보인다', () => {
     const markup = settings(6)
     const row = markup.indexOf('기록 시작일')
 

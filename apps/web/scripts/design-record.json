@@ -24,7 +24,7 @@
     "atoms/ModalBackButton": "76d535533597351f",
     "atoms/RadioMark": "0e3e940141e9bc53",
     "atoms/RowArt": "c81412fe771dc990",
-    "atoms/SectionTitle": "a5b17957f29c28b0",
+    "atoms/SectionTitle": "0829ea2728dffce3",
     "atoms/SegmentedRing": "9432cb8f6fd92b0a",
     "atoms/Skeleton": "b2827c416b6e3502",
     "atoms/SparkLine": "b937d6dec9258b07",
@@ -74,6 +74,7 @@
     "molecules/ModalHeader": "128483ae77903f1b",
     "molecules/MvpGrade": "647da5f0c35ab7b8",
     "molecules/NameLockup": "9dfb868043cd732f",
+    "molecules/NewsColumn": "b4fb207384a6334f",
     "molecules/NexonLoginButton": "10394308a7b06448",
     "molecules/NoticeBannerCard": "2e9319e3469d77e4",
     "molecules/NoticeBlocks": "10b808b255809518",
@@ -95,7 +96,8 @@
     "molecules/ScheduleTile": "a87712186d153a3e",
     "molecules/SearchField": "aaa74785b010262d",
     "molecules/Segment": "626dfc7864d6d5ee",
-    "molecules/SettingsRow": "5afb8e72e213faae",
+    "molecules/SettingsCard": "f3f5d0aa35660fb1",
+    "molecules/SettingsRow": "1acb833e3edc1268",
     "molecules/SideScroller": "f3464726314994ab",
     "molecules/StatsSection": "90b61086c2e122be",
     "molecules/StepRow": "0dbdbc3f863c7434",
@@ -137,7 +139,6 @@
     "organisms/CharacterManageModal": "705c7352a0adbd73",
     "organisms/CharacterRail": "04c70352c1b82c4c",
     "organisms/CharacterSetupColumns": "6619aad5b5d3d27e",
-    "organisms/ContactModal": "ab28eda1c85856d3",
     "organisms/ContentManageModal": "c35492b6f6d6c81e",
     "organisms/ContentScheduleCard": "66fe91a8d4868d02",
     "organisms/CrystalSalesWidget": "f2d4c84e405a80ab",
@@ -167,7 +168,7 @@
     "organisms/LandingBanners": "71127e02dc7dfc9a",
     "organisms/LandingFeatures": "a1b8d1a580469ca9",
     "organisms/LandingHero": "53c9a9625c641af6",
-    "organisms/LandingNotices": "0d5253d7f367cd33",
+    "organisms/LandingNotices": "1d7848bae3a44b87",
     "organisms/LandingTools": "6bc39f0a9f2d838d",
     "organisms/LedgerDayColumns": "2035a10174f2a019",
     "organisms/LoadingWindow": "bde088abdc37f1d7",
@@ -176,6 +177,7 @@
     "organisms/MaspiWidget": "77a65159bc4899ae",
     "organisms/MesoMarketExchangeForm": "b448ea92344ba3f9",
     "organisms/ModalFrame": "b19ff18e4ff6c2e2",
+    "organisms/MoreGuides": "fee2894e2abdb8cc",
     "organisms/MvpAskModal": "5b0ec6a5b6fbd86f",
     "organisms/MvpGradeCards": "acd464d93dfebb5d",
     "organisms/MvpGradeSettingsModals": "4b355d2f1a3a25d4",
@@ -193,7 +195,7 @@
     "organisms/PriceEntryStep": "ce36f6d516393cf0",
     "organisms/ProfitCards": "6f98753bca270f2b",
     "organisms/ProfitSummaryBar": "0a0610101df396a8",
-    "organisms/ReleaseNotesModal": "e97190c6fb6b642d",
+    "organisms/ReleaseNotesModal": "537f634cb2f809d1",
     "organisms/RemainingScheduleWidget": "ce0ae5224391f651",
     "organisms/RepresentativeWidget": "dc477ef1a8f8b74e",
     "organisms/ResetCountdownWidget": "447bf18c2508049c",
@@ -225,7 +227,6 @@
     "organisms/TradeDetailModal": "650e5f126fc5538b",
     "organisms/TradeFilterCard": "64f8d1b6966ce33c",
     "organisms/TradeRows": "e991834d3463c7d4",
-    "organisms/TutorialListModal": "ada31b225d8affb1",
     "organisms/TutorialScene": "374e3021687c1f39",
     "organisms/UnpricedWidget": "24db4ebb54fa37b5",
     "organisms/WaitingRoomLock": "21f3b3929bb947fc",
@@ -236,7 +237,7 @@
     "organisms/WebTopBar": "71d5a7f49fa3c9e3",
     "organisms/WeeklyIncomeWidget": "5c1dca2782d1544c",
     "organisms/WorldCrystalPopover": "fafefb74b0be1c9a",
-    "templates/AppSettingsBody": "ab2b4d1b4b2d4f1d",
+    "templates/AppSettingsBody": "e9b88ceb68e35aef",
     "templates/BossManageBody": "abe5b5dbb8bed81d",
     "templates/BossProfitBody": "f41e757511d28060",
     "templates/BossProfitCalculatorBody": "d588fe7ee4a9f889",
@@ -246,7 +247,7 @@
     "templates/ItemSplitBody": "874d165e426fe5c4",
     "templates/LandingBody": "8462709159ac10a5",
     "templates/MaspiBody": "e412c319c8957fbb",
-    "templates/MoreBody": "9a57b7ba972806fd",
+    "templates/MoreBody": "95b6ba61cb2039ae",
     "templates/PageFrame": "4e77515a8376d932",
     "templates/PartyScheduleBody": "dcaab89c34639b35",
     "templates/StatsBody": "c774a2dd2e518844",
@@ -256,13 +257,13 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "1c91bcf232710876"
+      "hash": "0a543e6e8b019b81"
     },
     "Web/비로그인": {
-      "hash": "2749721ea8bf6a4d"
+      "hash": "93fb67f2a2e18531"
     },
     "Web/진입": {
-      "hash": "847d26c8d03255a5"
+      "hash": "58cd78ecda73f8d9"
     },
     "Web/today": {
       "hash": "fd196ee24c446ba0"
@@ -292,7 +293,7 @@
       "hash": "2c3eba749d9d1323"
     },
     "Web/더보기": {
-      "hash": "13fc4bae1b63b810"
+      "hash": "f0244eb7a2358797"
     },
     "Web/유틸리티": {
       "hash": "88379972b708ec46"
@@ -301,10 +302,10 @@
       "hash": "606c46f4cf3865f0"
     },
     "Web/튜토리얼": {
-      "hash": "dcddab31dd64c383"
+      "hash": "90fa2828ffd85a8b"
     },
     "Web/Modal": {
-      "hash": "72bef4c4297801c7"
+      "hash": "0e4f0dd9ef494aed"
     }
   }
 }
