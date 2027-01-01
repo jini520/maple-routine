@@ -134,9 +134,10 @@ describe('줄은 컨텐츠 아이콘과 이름이고, 완료는 아이콘 위의
 
   // 체크는 그림이라 화면 낭독기가 못 읽는다. 남은 스케줄의 끝낸 퀘스트처럼 `완료` 를 읽어 준다.
   it('완료한 줄의 아이콘만 `완료` 로 읽힌다', async () => {
-    const { getAllByLabelText } = await 위젯(에픽둘())
+    const { getAllByRole } = await 위젯(에픽둘())
 
-    expect(getAllByLabelText('완료')).toHaveLength(1)
+    // 역할로 찾으면 `accessible` 이 켜진 것만 나온다. iOS 는 그것이 꺼진 그림의 이름을 읽지 않는다.
+    expect(getAllByRole('img', { name: '완료' })).toHaveLength(1)
   })
 })
 

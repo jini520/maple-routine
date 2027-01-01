@@ -46,7 +46,7 @@ function CountValue(props: { count: { now: number; max: number }; testID: string
 function ItemIcon(props: { item: SharedContentItemView }): React.JSX.Element {
   const { item } = props
   const icon = contentIconOf(item.contentKey)
-  const label = item.isComplete ? ({ role: 'img', accessibilityLabel: '완료' } as const) : ({ 'aria-hidden': true } as const)
+  const label = item.isComplete ? ({ role: 'img', 'aria-label': '완료' } as const) : ({ 'aria-hidden': true } as const)
 
   return (
     <View

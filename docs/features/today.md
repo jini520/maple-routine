@@ -55,6 +55,7 @@ core 소스(`packages/core/`)
 | `app/today/widgets/*Widget.tsx` | 위젯 열 개. 다음 파티 스케줄의 회차 카드 부품은 `app/party-appointments/` 것을 쓴다 |
 | `app/today/widgets/schedule-checklist-metrics.ts` | 펼친 본문의 이름표 · 초상 · 고리의 크기. 디자인 시스템의 브라우저 판도 읽는다 |
 | `app/today/widgets/ScheduleChecklist.tsx` | 남은 스케줄 행을 펼친 본문. 묶음마다 `남은 수/전체` · 퀘스트 이름표 · 난이도 고리 보스 초상 · 체크를 놓은 끝낸 그림. 그림이 없는 퀘스트와 지하 수로는 글자 |
+| `app/today/widgets/ContentIconImage.tsx` | 컨텐츠 줄 앞의 작은 그림을 크롭 표대로 자른 것. 남은 스케줄의 이름표와 공유 컨텐츠의 줄이 쓴다 |
 | `app/today/quick-links.ts` | 빠른 이동 칸마다 가는 화면 · 아이콘과, 칸을 칠하는 색. 서버 분류 표에 없는 가계부 분류의 칸을 가린다 |
 | `app/today/QuickLinksSheet.tsx` | 빠른 이동 편집 시트 |
 | `app/today/TodayLoadingModal.tsx` | 처음 불러오는 동안 띄우는 모달 |
