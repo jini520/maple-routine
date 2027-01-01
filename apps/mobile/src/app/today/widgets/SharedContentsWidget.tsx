@@ -4,7 +4,7 @@
  * 지키는 것 셋.
  *
  * ① 계열은 두 열로 서고 두 열의 줄 수가 가장 고른 지점에서 가른다. 오른쪽이 비면 한 열이다.
- * ② 체크박스를 누를 수 없다. 값이 게임에서 오므로 앱이 못 뒤집는다.
+ * ② 줄을 누를 수 없다. 값이 게임에서 오므로 앱이 못 뒤집는다.
  * ③ 고른 메이플 ID 의 추적 캐릭터만 모은다. 에픽 던전 · 메이플 유니온의 한도는 메이플 ID 마다 따로다. 고를 메이플 ID 가 둘
  *    이상이면 제목 줄 오른쪽 위젯 드롭다운 버튼으로 고른다.
  *
@@ -15,17 +15,19 @@
 
 import { View } from 'react-native'
 
-import { CheckBox, Text } from '../../../components/atoms'
+import { DoneShade, Text } from '../../../components/atoms'
 import { WidgetSelect } from '../../../components/organisms/WidgetSelect/WidgetSelect'
+import { contentIconOf } from '@maple-routine/core/features/content-scheduler/content-art'
 import { splitSharedColumns } from '@maple-routine/core/features/today/shared-columns'
 import { useTodaySharedMapleIdStore } from '@maple-routine/core/features/today/shared-maple-id'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { isTabletLayout, useScreenLayout } from '../../../lib/screen-layout'
 import type { SharedContentGroupView, SharedContentItemView, SharedMapleIdContentsView } from '@maple-routine/core/features/today/view-model'
+import { ContentIconImage } from './ContentIconImage'
 import type { WidgetProps } from './types'
 
-/** 한 줄의 **고정 높이**. 위젯 2 의 수치 줄과 같은 이유다(빈 오른쪽 칸이 행을 접으면 안 된다). */
-const ITEM_HEIGHT_PX = 16
+/** 한 줄의 최소 높이이자 아이콘 한 변 */
+const ITEM_HEIGHT_PX = 20
 
 /** `n/max`. 줄의 진행과 계열 제목의 주간 한도가 같은 모양을 쓴다. */
 function CountValue(props: { count: { now: number; max: number }; testID: string }): React.JSX.Element {
@@ -39,10 +41,27 @@ function CountValue(props: { count: { now: number; max: number }; testID: string
   )
 }
 
+/** 줄 앞의 컨텐츠 아이콘. 완료한 줄은 덮고 체크를 놓고, 한도로 막힌 줄은 끝낸 것이 아니라서 흐리기만 한다 */
+function ItemIcon(props: { item: SharedContentItemView }): React.JSX.Element {
+  const { item } = props
+  const icon = contentIconOf(item.contentKey)
+  const label = item.isComplete ? ({ accessible: true, role: 'img', accessibilityLabel: '완료' } as const) : ({ 'aria-hidden': true } as const)
+
+  return (
+    <View
+      {...label}
+      testID="shared-icon"
+      style={{ width: ITEM_HEIGHT_PX, height: ITEM_HEIGHT_PX }}
+      className={`shrink-0 overflow-hidden rounded-[5px] ${item.isWeeklyLimitClosed ? 'opacity-45' : ''}`}
+    >
+      {icon.image !== null && <ContentIconImage testID="shared-icon-image" image={icon.image} crop={icon.crop} />}
+      {item.isComplete && <DoneShade testID="shared-done-check" checkClassName="h-[11px] w-[11px]" />}
+    </View>
+  )
+}
+
 function SharedItemRow(props: { item: SharedContentItemView }): React.JSX.Element {
   const { item } = props
-  // 체크는 줄의 완료만 본다. 취소선은 한도로 막힌 줄에도 긋는다. 더 진행할 수 없는 줄이다.
-  const isStruck = item.isComplete || item.isWeeklyLimitClosed
 
   return (
     <View
@@ -50,15 +69,12 @@ function SharedItemRow(props: { item: SharedContentItemView }): React.JSX.Elemen
       className="flex-row items-center gap-1.5"
       style={{ minHeight: ITEM_HEIGHT_PX }}
     >
-      {/* 읽기 전용이라 `Pressable` 이 아니고 스크린리더에서도 숨긴다. 완료는 취소선이 말한다. 줄 높이 16 에 맞춰 `sm` 이다. */}
-      <View testID="shared-checkbox" aria-hidden className="shrink-0">
-        <CheckBox checked={item.isComplete} size="sm" />
-      </View>
+      <ItemIcon item={item} />
       <Text
         testID="shared-item-name"
         numberOfLines={1}
         className={`min-w-0 flex-1 text-xs leading-tight ${
-          isStruck ? 'text-text-disabled line-through' : 'font-semibold text-text'
+          item.isComplete || item.isWeeklyLimitClosed ? 'text-text-disabled' : 'font-semibold text-text'
         }`}
       >
         {item.shortName}

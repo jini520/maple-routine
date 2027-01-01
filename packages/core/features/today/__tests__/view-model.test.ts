@@ -1237,7 +1237,7 @@ describe('공유 컨텐츠. 계열로 묶는다', () => {
   })
 })
 
-describe('공유 컨텐츠. 오른쪽 열은 `maxCount > 0` 하나로 갈린다', () => {
+describe('공유 컨텐츠. 카운트와 완료', () => {
   it('몬스터파크는 7/14. 월드 총합을 그대로 그린다', () => {
     const model = buildTodayViewModel(
       input({
@@ -1261,7 +1261,7 @@ describe('공유 컨텐츠. 오른쪽 열은 `maxCount > 0` 하나로 갈린다'
   })
 
   // 넥슨은 에픽 던전을 다 깨면 `5/0` 으로 주고, 병합이 최대 횟수를 표의 5 로 덮는다.
-  it('에픽 던전은 다 깨면 완료이고 카운트를 안 그린다. 안 깬 던전은 0/5 다', () => {
+  it('에픽 던전은 다 깨면 완료이고, 안 깬 던전은 완료가 아니다', () => {
     const model = buildTodayViewModel(
       input({
         orderedOcids: ['a'],
@@ -1277,11 +1277,11 @@ describe('공유 컨텐츠. 오른쪽 열은 `maxCount > 0` 하나로 갈린다'
     )
     const epic = model.sharedContents.find((group) => group.category === 'epic_dungeon')
 
-    expect(epic?.items[0]).toMatchObject({ shortName: '하이마운틴', count: null, isComplete: true })
-    expect(epic?.items[1]).toMatchObject({ shortName: '앵글러컴퍼니', count: { now: 0, max: 5 }, isComplete: false })
+    expect(epic?.items[0]).toMatchObject({ shortName: '하이마운틴', isComplete: true })
+    expect(epic?.items[1]).toMatchObject({ shortName: '앵글러컴퍼니', isComplete: false })
   })
 
-  it('완료하면 카운트를 안 준다. 화면이 CLEAR 를 그린다', () => {
+  it('완료하면 카운트를 안 준다. 화면이 체크를 그린다', () => {
     // 완료한 항목의 **몇 번 했나** 는 언제나 max 라 카운트를 줄 이유가 없다. 익스트림 몬스터파커의
     // `now_count` 는 이번 주 일일 몬스터파크 횟수로 진짜지만, 그 사실이 이 규칙을 바꾸지 않는다.
     const model = buildTodayViewModel(
@@ -1464,8 +1464,8 @@ describe('공유 컨텐츠. 시작 기간 전인 줄은 안 그린다', () => {
   })
 })
 
-// 에픽 던전은 4종이지만 주 3회가 한도다. 계열 제목에 n/3 이 서고, 한도가 차면 네 줄 모두 취소선을 긋는다.
-// 체크는 실제로 진행한 줄만 채운다.
+// 에픽 던전은 4종이지만 주 3회가 한도다. 계열 제목에 n/3 이 서고, 한도가 차면 남은 줄이 막힌다.
+// 완료는 실제로 끝낸 줄만이다.
 describe('공유 컨텐츠. 에픽 던전 주간 한도', () => {
   /** 다 깬 던전은 5, 안 깬 던전은 0 이다. 최대 횟수는 병합이 덮은 표의 5 다. */
   const epicView = (nowCounts: [number, number, number, number], maxCount = 5) =>
@@ -1502,11 +1502,21 @@ describe('공유 컨텐츠. 에픽 던전 주간 한도', () => {
     ])
   })
 
-  // 더 진행할 수 없는 줄의 진행 칸이다. 최대 횟수가 있어도 안 그린다.
-  it('막힌 줄은 카운트를 안 그린다', () => {
-    const epic = epicOf(epicView([5, 5, 0, 5]))
+  // 이번 주 진행은 제목의 n/3 이 보인다. 줄마다 n/5 를 함께 쓰면 한 칸에 기준이 다른 수가 둘 선다.
+  it('주간 한도가 있는 계열은 진행하던 줄도 카운트가 없고, 한도가 없는 계열은 카운트가 있다', () => {
+    const view = epicView([5, 2, 0, 0])
+    const model = buildTodayViewModel(
+      input({
+        now: PATCH_WEEK_NOW,
+        orderedOcids: ['a'],
+        contentCharacters: [{ ...view, dailyContents: [daily({ ...content(MONSTER_PARK), kind: 'contents', nowCount: 7, maxCount: 14, questState: null })] }],
+      }),
+    )
+    const countsOf = (category: string) =>
+      model.sharedContents.find((group) => group.category === category)?.items.map((item) => item.count)
 
-    expect(epic?.items.find((item) => item.shortName === '악몽선경')?.count).toBeNull()
+    expect(countsOf('epic_dungeon')).toEqual([null, null, null, null])
+    expect(countsOf('monster_park')?.[0]).toEqual({ now: 7, max: 14 })
   })
 
   it('2종이면 아무 줄도 안 막힌다', () => {

@@ -154,20 +154,21 @@ export interface ScheduleRowView {
  * 부풀림을 없애는 것이 위젯 9의 존재 이유다.
  */
 export interface SharedContentItemView {
-  /** 컨텐츠 key. 화면은 안 쓰지만 어느 항목인가 의 신원이라 남긴다. */
+  /** 컨텐츠 key. 화면이 줄 앞의 아이콘을 찾는다. */
   contentKey: string
   /** 그리는 이름. 계열명이 위에 있으므로 그것을 뺀 나머지다(카탈로그의 `shortName`). */
   shortName: string
   /**
-   * 진행 카운트. `null` 이면 화면이 `CLEAR`(완료) 또는 빈칸(미완료)을 그린다.
+   * 진행 카운트. `null` 이면 화면이 오른쪽을 비운다.
    *
-   * 값이 서는 것은 미완료이면서 분모가 있는 항목뿐이다. 완료한 항목의 몇 번 했나 는 언제나
-   * `max` 라 숫자가 더 말하는 것이 없고, 분모가 없는 항목에 `0/1` 을 붙이려면 API 에 없는
-   * 값을 앱이 지어내야 한다.
+   * 값이 서는 것은 주간 한도가 없는 계열의 미완료이면서 분모가 있는 항목뿐이다. 완료한 항목의
+   * 몇 번 했나 는 언제나 `max` 라 숫자가 더 말하는 것이 없고, 분모가 없는 항목에 `0/1` 을 붙이려면
+   * API 에 없는 값을 앱이 지어내야 한다. 주간 한도가 있는 계열(에픽 던전)은 머리의 `weeklyLimit` 이
+   * 이번 주 진행을 보인다.
    */
   count: { now: number; max: number } | null
   isComplete: boolean
-  /** 계열의 주간 한도가 차서 더 진행할 수 없는 미완료 줄. 화면이 체크 없이 취소선만 긋고 카운트를 안 준다. */
+  /** 계열의 주간 한도가 차서 더 진행할 수 없는 미완료 줄. 화면이 체크 없이 흐리게 그린다. */
   isWeeklyLimitClosed: boolean
 }
 
@@ -567,20 +568,6 @@ function buildRepresentative(input: TodayViewModelInput): RepresentativeView | n
 }
 
 /**
- * 공유 컨텐츠를 계열별로 묶는 조립.
- *
- * 값은 가장 앞선 캐릭터 것이다. 진행이 공유되므로 캐릭터마다 같은 값이어야 하는데, 마지막
- * 동기화 시각이 달라 뒤처진 캐릭터가 낮은 값을 들고 있을 수 있다. 주기 안에서 진행은 줄지
- * 않으므로 최댓값이 곧 최신값이고, 완료는 하나라도 완료면 완료다.
- *
- * 값은 캐릭터의 원본 목록(`dailyContents`/`weeklyContents`)이다. API 는 등록 여부와 무관하게 진행을 준다. 그래서 아무도
- * 등록 안 한 에픽 던전도 값이 있으면 `CLEAR` 로 그려진다. 그리는 줄은 횟수를 확인하는 공유 컨텐츠뿐이다
- * (`getSharedContentGroups`).
- *
- * 줄은 카탈로그에서 만들므로 게임에 아직 없는 컨텐츠도 카탈로그에 있으면 선다. 그래서 줄의 시작
- * 기간을 **지금 주간 기간**으로 거른다.
- */
-/**
  * 공유 컨텐츠를 고를 수 있는 메이플 ID. 스케줄러는 캐릭터로만 부를 수 있어서, 추적 캐릭터가 없는 메이플 ID 는 보여 줄 값이 없다.
  */
 function buildSharedMapleIds(input: TodayViewModelInput): MapleIdOptionView[] {
@@ -591,6 +578,19 @@ function buildSharedMapleIds(input: TodayViewModelInput): MapleIdOptionView[] {
 }
 
 /**
+ * 공유 컨텐츠를 계열별로 묶는 조립.
+ *
+ * 값은 가장 앞선 캐릭터 것이다. 진행이 공유되므로 캐릭터마다 같은 값이어야 하는데, 마지막
+ * 동기화 시각이 달라 뒤처진 캐릭터가 낮은 값을 들고 있을 수 있다. 주기 안에서 진행은 줄지
+ * 않으므로 최댓값이 곧 최신값이고, 완료는 하나라도 완료면 완료다.
+ *
+ * 값은 캐릭터의 원본 목록(`dailyContents`/`weeklyContents`)이다. API 는 등록 여부와 무관하게 진행을 준다. 그래서 아무도
+ * 등록 안 한 에픽 던전도 값이 있으면 완료로 그려진다. 그리는 줄은 횟수를 확인하는 공유 컨텐츠뿐이다
+ * (`getSharedContentGroups`).
+ *
+ * 줄은 카탈로그에서 만들므로 게임에 아직 없는 컨텐츠도 카탈로그에 있으면 선다. 그래서 줄의 시작
+ * 기간을 **지금 주간 기간**으로 거른다.
+ *
  * @param mapleId 고른 메이플 ID. 이 메이플 ID 의 캐릭터만 모은다. `null` 이면 모든 캐릭터다(고를 메이플 ID 가 하나뿐일 때)
  */
 function buildSharedContents(
@@ -633,7 +633,7 @@ function buildSharedContents(
           return {
             contentKey: entry.contentKey,
             shortName: entry.shortName,
-            // 완료하면 카운트를 안 준다. 완료한 항목의 몇 번 했나 는 언제나 `max` 라 `CLEAR` 가
+            // 완료하면 카운트를 안 준다. 완료한 항목의 몇 번 했나 는 언제나 `max` 라 체크가
             // 이미 그 말을 하고, 안 주면 카운트로 완료를 재지 않는 항목이 끝냈는데 `0/2` 로
             // 보이는 위험도 함께 사라진다. 그 항목만 예외로 적으면 그것이 이름으로 유추하는
             // 규칙이 된다.
@@ -643,12 +643,12 @@ function buildSharedContents(
           }
         })
 
-      // 한도는 컨텐츠 스케줄러의 카드 · 링과 같은 판정이다. 막힌 줄은 더 진행할 수 없어 카운트를 안 준다.
+      // 한도는 컨텐츠 스케줄러의 카드 · 링과 같은 판정이다. 한도가 있는 계열은 머리의 `n/3` 이 진행을 보이므로 줄에는 카운트를 안 준다.
       const limit = groupWeeklyLimitOf(group.category, items)
-      const limitedItems = items.map((item): SharedContentItemView => {
-        const isWeeklyLimitClosed = isClosedByWeeklyLimit(item, items)
-        return isWeeklyLimitClosed ? { ...item, count: null, isWeeklyLimitClosed } : item
-      })
+      const limitedItems =
+        limit === null
+          ? items
+          : items.map((item): SharedContentItemView => ({ ...item, count: null, isWeeklyLimitClosed: isClosedByWeeklyLimit(item, items) }))
 
       return {
         category: group.category,

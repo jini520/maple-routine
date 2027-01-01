@@ -186,7 +186,7 @@
 | 두 칸 카드 설명 | `text-10` | 수입 · 지출 종류 카드, 소비 아이템 카드의 설명 |
 | 팝오버 행 이름 | `text-11 font-semibold` | 아이템 수입 팝오버 |
 | 금액 칩 | `text-11 font-semibold` | 판매가 아래의 `+1억` 칩 · `InputCard` 칩. 웹 아이템 가격 입력의 칩은 높이 28 에 `text-xs font-semibold` 다 |
-| 공유 컨텐츠 줄의 값 | `text-11 font-bold` | `n/max`. 줄 높이 16 을 넘지 않아야 한다 |
+| 공유 컨텐츠 줄의 값 | `text-11 font-bold` | `n/max`. 줄 높이 20 을 넘지 않아야 한다 |
 
 ## 글자 크기 설정과 고정 칸
 
