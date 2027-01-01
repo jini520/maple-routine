@@ -251,7 +251,7 @@ const MAIN_SHARED: SharedContentGroupView[] = [
     items: ['epic_dungeon_high_mountain', 'epic_dungeon_angler_company', 'epic_dungeon_nightmare_paradise', 'epic_dungeon_aurum_regis'].map((contentKey) => ({
       contentKey,
       shortName: contentShortNameOf(contentKey, contentKey),
-      count: { now: 0, max: 5 },
+      count: null,
       isComplete: false,
       isWeeklyLimitClosed: false,
     })),

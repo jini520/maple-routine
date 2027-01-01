@@ -248,6 +248,40 @@ describe('공유 컨텐츠', () => {
     expect(html).toContain('/3')
   })
 
+  it('몬스터파크와 에픽 던전 칸은 폭이 같다', () => {
+    const groups: SharedMapleIdContentsView['groups'] = [
+      { category: 'monster_park', label: '몬스터파크', items: [item('a', false)], weeklyLimit: null },
+      { category: 'epic_dungeon', label: '에픽 던전', items: [item('b', false)], weeklyLimit: { now: 0, max: 3 } },
+    ]
+    const html = renderToStaticMarkup(<SharedContentWidget mapleIds={mapleId(groups)} page={0} pageCount={1} onPage={noop} />)
+    const cells = [...html.matchAll(/<div class="([^"]*bg-field[^"]*)"/g)].map((match) => match[1])
+    expect(cells).toHaveLength(2)
+    expect(cells[0]).toBe(cells[1])
+    expect(cells[0]).toContain('flex-1')
+  })
+
+  // 막힌 줄은 끝낸 것이 아니라 더 할 수 없는 것이라 체크를 놓지 않는다.
+  it('완료한 줄은 아이콘에 체크를 놓고, 한도로 막힌 줄은 체크 없이 흐린 아이콘이며, 취소선이 없다', () => {
+    const shown = (one: ReturnType<typeof item>) =>
+      renderToStaticMarkup(
+        <SharedContentWidget
+          mapleIds={mapleId([{ category: 'epic_dungeon', label: '에픽 던전', items: [one], weeklyLimit: { now: 3, max: 3 } }])}
+          page={0}
+          pageCount={1}
+          onPage={noop}
+        />,
+      )
+    const marks = [item('a', true), item('a', false, true), item('a', false)].map((one) => {
+      const html = shown(one)
+      return { check: html.includes('lucide-check'), faded: html.includes('opacity-45'), read: html.includes('aria-label="완료"'), struck: html.includes('line-through') }
+    })
+    expect(marks).toEqual([
+      { check: true, faded: false, read: true, struck: false },
+      { check: false, faded: true, read: false, struck: false },
+      { check: false, faded: false, read: false, struck: false },
+    ])
+  })
+
   it('한 쪽뿐이면 쪽 단추와 점이 없다', () => {
     const html = renderToStaticMarkup(<SharedContentWidget mapleIds={mapleId([])} page={0} pageCount={1} onPage={noop} />)
     expect(html).not.toContain('다음 메이플 ID')
