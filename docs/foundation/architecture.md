@@ -102,7 +102,7 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
     │                 묶음 고르기. 읽는 파일은 기기 저장소가 아니라 빌드 앞에서 scripts/fetch-posts.mjs 가 적은 것이고, 빌드할 때만 읽는다)
     ├── lib/          범용 함수와 훅. 꺾은선 경로(spark-path.ts) · 게임 데이터 그림의 주소(image-ref.ts) · 그림 자르기(image-crop.ts) ·
     │                 남은 시간 숫자(countdown.ts) · 쪽 나누기(paging.ts) · 일정 간격으로 도는 시계(use-now.ts) · 팝오버를 붙일 자리(use-popover-anchor.ts) ·
-    │                 이름 칸 줄 나누기(name-lines.ts) · 화면 크기(use-viewport-size.ts)
+    │                 이름 칸 줄 나누기(name-lines.ts) · 스케줄러 판 목록 줄 나누기(schedule-lines.ts) · 화면 크기(use-viewport-size.ts)
     ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다. 넥슨 로그인의 짝을 탭에 두는 곳(nexon-sign-in.ts) ·
     │                 이 사이트가 마지막으로 보인 시각을 탭끼리 함께 보는 곳(usage-seen-at.ts) · 브라우저가 저장소를 막았는지 보는 함수(storage-access.ts)
     ├── native/       네이티브 포트의 웹 어댑터(adapters/). 브라우저에 없는 기능은 아무 일도 하지 않는 포트(web-absent.ts)다

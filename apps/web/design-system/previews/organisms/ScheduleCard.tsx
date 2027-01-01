@@ -68,6 +68,12 @@ function bossGroups() {
   )
 }
 
+/** 판 목록의 두 판. 하나는 `bossGroups` 의 묶음, 하나는 안내다 */
+const SCHEDULE_CARDS: readonly { key: string; character: DemoCharacter; groups: readonly number[] }[] = [
+  { key: ADELE.name, character: ADELE, groups: [1, WEEKLY_BOSSES.length] },
+  { key: KANG_EUNHO.name, character: KANG_EUNHO, groups: [] },
+]
+
 export const cards = {
   GroupHeader: {
     height: 90,
@@ -118,13 +124,16 @@ export const cards = {
     width: 1232,
     render: () => (
       <div className="w-[1200px]">
-        <ScheduleCards>
-          <ScheduleCard head={head(ADELE)} manageLabel="보스 관리" onManage={noop}>
-            {bossGroups()}
-          </ScheduleCard>
-          <ScheduleCard head={head(KANG_EUNHO)} manageLabel="보스 관리" onManage={noop}>
-            <CardNotice icon={ListChecks} title="추적할 보스가 없습니다" description="보스 관리에서 이번에 잡을 보스를 골라주세요" />
-          </ScheduleCard>
+        <ScheduleCards cards={SCHEDULE_CARDS} groupsOf={(card) => card.groups} stacked>
+          {(card) => (
+            <ScheduleCard head={head(card.character)} manageLabel="보스 관리" onManage={noop}>
+              {card.groups.length > 0 ? (
+                bossGroups()
+              ) : (
+                <CardNotice icon={ListChecks} title="추적할 보스가 없습니다" description="보스 관리에서 이번에 잡을 보스를 골라주세요" />
+              )}
+            </ScheduleCard>
+          )}
         </ScheduleCards>
       </div>
     ),

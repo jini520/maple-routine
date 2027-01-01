@@ -410,7 +410,7 @@ function board(id: string, title: string, items: readonly Scene[]): Board {
 export const page: CanvasPage = {
   name: 'Web/컨텐츠 스케줄러',
   rows: [
-    [board('web-content-page', '컨텐츠 스케줄러 · 페이지', [tabScene('일일', 'daily', 1190), tabScene('주간', 'weekly', 1408), tabScene('공유', 'shared', 1118)])],
+    [board('web-content-page', '컨텐츠 스케줄러 · 페이지', [tabScene('일일', 'daily', 1153), tabScene('주간', 'weekly', 1207), tabScene('공유', 'shared', 1118)])],
     [
       board('web-content-manage', '컨텐츠 스케줄러 · 컨텐츠 관리', [
         manageScene('컨텐츠 관리 · 일일', 'daily'),

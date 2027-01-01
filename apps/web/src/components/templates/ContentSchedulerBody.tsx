@@ -194,17 +194,16 @@ export function ContentSchedulerBody({
       {state.kind === 'loading' ? <Loading /> : null}
       {state.kind === 'no-characters' ? <NoCharacters /> : null}
       {state.kind === 'cards' ? (
-        <ScheduleCards>
-          {state.cards.map((card) => (
+        <ScheduleCards cards={state.cards} groupsOf={(card) => (card.body.kind === 'list' ? card.body.list.groups.map((group) => group.items.length) : [])}>
+          {(card) => (
             <ScheduleCard
-              key={card.key}
               head={card.head.kind === 'character' ? <CharacterCardHead {...card.head} /> : <MapleIdCardHead {...card.head} />}
               manageLabel="컨텐츠 관리"
               onManage={onManage === undefined ? undefined : () => onManage(card.key)}
             >
               <CardBody body={card.body} />
             </ScheduleCard>
-          ))}
+          )}
         </ScheduleCards>
       ) : null}
     </div>

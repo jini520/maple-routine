@@ -1,5 +1,5 @@
 // 웹 컨텐츠 스케줄러. 앱과 같은 목록 계산(core `content-lists` · `content-status` · `content-completion`)을 캐릭터마다의 판에
-// 펼칠 때 웹에서 새로 정한 것을 본다. 판 목록의 열 수, 판의 머리 자리와 묶음 타일의 열 수 · 폭, 타일의 완료 `CLEAR` · 흐림과 오른쪽 위
+// 펼칠 때 웹에서 새로 정한 것을 본다. 판 목록의 차례와 자리, 판의 머리 자리와 묶음 타일의 열 수 · 폭, 타일의 완료 `CLEAR` · 흐림과 오른쪽 위
 // 큰 숫자, 지역 / 내용 이름, 판의 안내, 수동 추적에서만 서는 `컨텐츠 관리`, 관리 창의 추적 수 · 길드 잠금 · 저장, 관리 창이 스토어 · 쿼리
 // 없이 배선이 넘긴 값으로 그리는 것이다.
 import type { ContentGroup, ScheduledContent } from '@maple-routine/core/features/content-scheduler/content-groups'
@@ -84,25 +84,16 @@ describe('묶음', () => {
   })
 })
 
-// 본문은 창 폭에서 양옆 24 를 뺀 값(1200 까지)이고, 넓은 폭의 판은 둘이 사이 16 을 두고 나눠 갖는다. 묶음 자리는 판 안쪽 여백 16 둘과,
-// 머리가 왼쪽이면 머리 136 과 사이 16 을 뺀 폭이다.
+// 중간 폭의 본문은 창 폭에서 양옆 24 를 뺀 값이고 판이 다 쓴다. 묶음 자리는 판 안쪽 여백 16 둘과, 머리가 왼쪽이면 머리 136 과 사이 16 을 뺀 폭이다.
 describe('판의 짜임', () => {
   it.each([
-    ['넓은 폭 1440 의 두 판', 'wide', 592, 'top', 4, 134],
-    ['소수점으로 잰 넓은 폭 1440 의 두 판', 'wide', 591.98, 'top', 4, 134],
-    ['넓은 폭 1246 의 두 판', 'wide', 591, 'top', 3, 181],
-    ['넓은 폭 1024 의 두 판', 'wide', 480, 'top', 3, 144],
-    ['넓은 폭 1440 의 판 하나', 'wide', 1200, 'top', 8, 139],
-    ['중간 820', 'mid', 772, 'side', 4, 136],
-    ['중간 800', 'mid', 752, 'side', 4, 136],
-    ['중간 799', 'mid', 751, 'top', 5, 136],
-    ['중간 600', 'mid', 552, 'top', 3, 136],
-  ] as const)('%s(%s, 판 폭 %d): 머리가 %s 이고 한 줄에 타일 %i 개가 폭 %i 로 든다', (_, frame, width, head, tilesPerRow, tileWidth) => {
-    expect(boardLayoutOf(width, frame)).toEqual({ head, tilesPerRow, tileWidth })
-  })
-
-  it('판 폭을 재기 전에는 넓은 폭 본문 1200 의 두 열 판의 짜임이다', () => {
-    expect(boardLayoutOf(null, 'wide')).toEqual(boardLayoutOf(592, 'wide'))
+    [820, 772, 'side', 4],
+    [800, 752, 'side', 4],
+    ['800, 소수점으로 잰', 751.98, 'side', 4],
+    [799, 751, 'top', 5],
+    [600, 552, 'top', 3],
+  ] as const)('중간 폭 %s(판 폭 %d): 머리가 %s 이고 한 줄에 폭 136 타일 %i 개가 든다', (_, width, head, tilesPerRow) => {
+    expect(boardLayoutOf(width)).toEqual({ head, tilesPerRow, tileWidth: 136 })
   })
 
   it.each([
@@ -202,9 +193,42 @@ describe('본문', () => {
     expect(markup).toContain('공유')
   })
 
-  it('넓은 폭은 판이 둘 이상이면 한 줄에 둘씩, 하나면 본문 폭이다. 중간 폭은 하나씩 쌓는다', () => {
-    expect(body({ kind: 'cards', cards: [ADELE, { ...ADELE, key: 'b' }] })).toContain('class="grid gap-4 grid-cols-2 mid:grid-cols-1')
-    expect(body({ kind: 'cards', cards: [ADELE] })).not.toContain('gap-4 grid-cols-2')
+  // 재기 전의 본문 폭 1200 으로 그린 것이다. 셋이 서는 줄의 타일은 129, 하나뿐인 줄의 타일은 139 다
+  it('넓은 폭은 판을 받은 차례대로 놓고, 타일 수에 맞춘 폭과 그 줄의 타일 폭을 판에 넘긴다', () => {
+    const card = (name: string, count: number): ContentCardView => ({
+      key: name,
+      head: { kind: 'character', name, level: 285, imageUrl: null, worldKey: null, unavailable: false },
+      body: { kind: 'list', list: listOf('그란디스', GRANDIS.slice(0, count)) },
+    })
+    const markup = body({ kind: 'cards', cards: [card('첫째', 2), card('둘째', 4), card('셋째', 1), card('넷째', 8)] })
+
+    expect([...markup.matchAll(/>(첫째|둘째|셋째|넷째)<\/span>/g)].map((match) => match[1])).toEqual(['첫째', '둘째', '셋째', '넷째'])
+    expect([...markup.matchAll(/grid-template-columns:repeat\((\d+), ([\d.]+)px\)/g)].map((match) => [Number(match[1]), Number(match[2])])).toEqual([
+      [2, 129],
+      [4, 129],
+      [1, 129],
+      [8, 139],
+    ])
+    expect([...markup.matchAll(/grid-row:(\d+) \/ span (\d+)/g)].map((match) => [Number(match[1]), Number(match[2])])).toEqual([
+      [1, 1],
+      [1, 1],
+      [1, 1],
+      [2, 1],
+    ])
+  })
+
+  it('큰 판 옆에는 타일이 적은 다음 판들을 위아래로 쌓고, 큰 판은 그 줄 수만큼 내려온다', () => {
+    const card = (key: string, count: number): ContentCardView => ({
+      ...ADELE,
+      key,
+      body: { kind: 'list', list: listOf('그란디스', Array.from({ length: count }, (_, index) => `${key} ${index}`)) },
+    })
+    const markup = body({ kind: 'cards', cards: [card('큰 판', 18), card('작은 판', 2), card('더 작은 판', 1)] })
+    expect([...markup.matchAll(/grid-row:(\d+) \/ span (\d+)/g)].map((match) => [Number(match[1]), Number(match[2])])).toEqual([
+      [1, 2],
+      [1, 1],
+      [2, 1],
+    ])
   })
 
   it('추적 캐릭터가 없으면 탭 없이 캐릭터를 고르러 가는 안내다', () => {
