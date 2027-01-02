@@ -53,11 +53,11 @@ it('이미 이어진 옛 ocid 면 복사하지 않는다', async () => {
 })
 
 // 모달을 안 거친 리프(새 캐릭터 직접 추가 + 옛 캐릭터 ✕)를 잇는다. 캐릭터 이름은 게임 전체에서 하나라
-// 이름·직업 말고는 조건을 안 건다. 방향은 `character/list` 응답에 있는가가 정한다.
+// 월드가 달라진 같은 이름·직업을 잇는다. 방향은 `character/list` 응답에 있는가가 정한다.
 describe('linkWorldLeapsByNameAndJob', () => {
   const 새캐릭터: MapleCharacter = { ocid: 'new', name: '지내우시', world: '엘리시움', worldKey: 'elysium', jobClass: '레테', level: 286 }
 
-  function profile(ocid: string, overrides: { name?: string; jobClass?: string | null; createdDate?: string | null } = {}) {
+  function profile(ocid: string, overrides: { name?: string; jobClass?: string | null; createdDate?: string | null; worldKey?: string | null } = {}) {
     return {
       ocid,
       name: '지내우시',
@@ -84,6 +84,18 @@ describe('linkWorldLeapsByNameAndJob', () => {
 
   it('직업이 다르면 잇지 않는다', async () => {
     profilesByNamesMock.mockResolvedValue([profile('old', { jobClass: '아크메이지' })])
+
+    await linkWorldLeapsByNameAndJob([새캐릭터], NOW)
+
+    expect(linkMock).not.toHaveBeenCalled()
+  })
+
+  // 같은 월드에서 같은 이름 · 직업으로 나타난 캐릭터는 지우고 다시 만든 캐릭터다. 이으면 지운 캐릭터의 기록이 새 캐릭터로 옮겨 간다.
+  it.each([
+    ['두 캐릭터의 월드가 같으면', 'elysium'],
+    ['옛 캐릭터의 월드를 모르면', null],
+  ])('%s 잇지 않는다', async (_이유, worldKey) => {
+    profilesByNamesMock.mockResolvedValue([profile('old', { worldKey })])
 
     await linkWorldLeapsByNameAndJob([새캐릭터], NOW)
 

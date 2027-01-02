@@ -60,6 +60,7 @@ import { NoticeListModal } from '../../src/components/organisms/NoticeListModal'
 import { TaskProgressWindow, TaskResumeWindow } from '../../src/components/organisms/TaskWindows'
 import { ThemeModal, WEB_THEME_LABELS } from '../../src/components/organisms/ThemeModal'
 import { TrackingModeModal } from '../../src/components/organisms/TrackingModeModal'
+import { WorldLeapNoticeModal } from '../../src/components/organisms/WorldLeapNoticeModal'
 import { AppSettingsBody } from '../../src/components/templates/AppSettingsBody'
 import { MoreBody } from '../../src/components/templates/MoreBody'
 import { PostPageBody } from '../../src/components/templates/PostPageBody'
@@ -71,12 +72,17 @@ import { webAppInfoPort } from '../../src/native/adapters/web-native'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import {
   ADELE,
+  CHEONGMYO,
   DEMO_CHARACTERS,
   DEMO_FEE_CONTEXT,
   DEMO_MAPLE_ID,
   DEMO_MAPLE_ID_NAMES,
   DEMO_SECOND_MAPLE_ID,
+  KANG_EUNHO,
+  SENA,
+  TAYO,
   demoMvpAccount,
+  type DemoCharacter,
 } from '../demo'
 import { DEMO_NOTICE_FEED, DEMO_NOTICES, DEMO_UPDATE_BLOCKS, demoNotice } from '../notices'
 import { MANAGE } from './entry'
@@ -419,6 +425,23 @@ const ACCOUNT_SETTINGS = (): ReactNode => (
 const CHARACTERS = (): ReactNode => <CharactersWindow />
 const MVP_GRADE = (): ReactNode => <MvpGradeWindow />
 const MVP_HISTORY = (): ReactNode => <MvpHistoryWindow />
+/** 챌린저스에서 지금 월드로 옮긴 캐릭터들의 안내 창 */
+const worldLeap = (characters: readonly DemoCharacter[]): ReactNode => (
+  <WorldLeapNoticeModal
+    notices={characters.map((who) => ({
+      kind: 'confirmed',
+      from: { ...who, ocid: `challengers-${who.ocid}`, world: '챌린저스', worldKey: 'challengers' },
+      to: who,
+    }))}
+    busy={false}
+    onConfirm={noop}
+    onClose={noop}
+  />
+)
+const WORLD_LEAP_ONE = (): ReactNode => worldLeap([KANG_EUNHO])
+/** 사전 리프 한 번에 옮길 수 있는 가장 많은 수 */
+const WORLD_LEAP_FIVE = (): ReactNode => worldLeap([KANG_EUNHO, ADELE, SENA, TAYO, CHEONGMYO])
+
 const MVP_ASK_NEW = (): ReactNode => (
   <MvpAskModal
     ask={{ kind: 'newId', accountIds: [DEMO_MAPLE_ID], bulk: false }}
@@ -502,6 +525,8 @@ const MODALS: readonly Scene[] = [
   windowScene('MvpAskModal · 웹 · 새 메이플 ID', 480, 464, MVP_ASK_NEW),
   windowScene('MvpAskModal · 웹 · 주간 확인', 480, 633, MVP_ASK_WEEKLY),
   windowScene('DataStartAskModal · 웹', 480, 308, DATA_START_ASK),
+  windowScene('WorldLeapNoticeModal · 웹 · 1캐릭터', 400, 361, WORLD_LEAP_ONE),
+  windowScene('WorldLeapNoticeModal · 웹 · 5캐릭터', 400, 640, WORLD_LEAP_FIVE),
 ]
 
 export const page: CanvasPage = {
@@ -576,6 +601,7 @@ export const page: CanvasPage = {
       ]),
     ],
     [board('web-settings-mvp-ask', 'MVP 등급 묻는 창', [windowScene('새 메이플 ID', 480, 464, MVP_ASK_NEW), windowScene('주간 확인', 480, 633, MVP_ASK_WEEKLY)])],
+    [board('web-settings-world-leap', '월드 이전 안내 창', [windowScene('1캐릭터', 400, 361, WORLD_LEAP_ONE), windowScene('5캐릭터', 400, 640, WORLD_LEAP_FIVE)])],
     [board('web-settings-data-start-ask', '기록 시작일 묻는 창 · 업데이트 뒤 서버를 받으면 한 번', [windowScene('기록 시작일', 480, 308, DATA_START_ASK)])],
     [
       board('web-settings-mvp-change', 'MVP 등급 변경 · 작업 창', [

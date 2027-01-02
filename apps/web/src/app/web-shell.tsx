@@ -36,6 +36,7 @@ import { CharacterManageWindowHost } from './settings/app/character-manage-windo
 import { TaskHost } from './resumable-task/task-host'
 import { AccountManageRequestRoute } from './settings/app/account-request-route'
 import { TutorialHost } from './tutorial/tutorial-host'
+import { WorldLeapNoticeHost } from './world-leap-notice-host'
 import { ServerMaintenanceLock } from '../components/organisms/ServerMaintenanceLock'
 import { ToastStack } from '../components/organisms/ToastStack'
 import { WaitingRoomLock } from '../components/organisms/WaitingRoomLock'
@@ -290,6 +291,8 @@ function SessionLayer(props: ShellLayersProps) {
       {/* 어느 페이지에서나 보던 페이지 위에 연다. 저장한 뒤 묻는 MVP 등급 창과 키 알림이 그 위에 서야 해 그 앞에 둔다. */}
       {isReady ? <CharacterManageWindowHost /> : null}
       {isReady ? <TutorialHost /> : null}
+      {/* 캐릭터 관리 창의 조회도 이 창을 띄워 그 뒤에 둔다. 키가 무효면 답해도 할 일이 없어 키 알림보다 아래다. */}
+      {isReady ? <WorldLeapNoticeHost /> : null}
       <MvpGradeHost />
       {/* 업데이트한 브라우저에 한 번 기록 시작일을 묻는 창. MVP 등급 창이 닫힌 뒤에 선다. */}
       <DataStartDateHost />

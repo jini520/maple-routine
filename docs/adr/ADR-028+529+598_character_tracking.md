@@ -2,7 +2,7 @@
 
 > 🟢 유효
 > 옛 번호: ADR-012 결정 4 · ADR-013 의 추적 키 이관 · ADR-015 결정 3 · ADR-042 · ADR-053 · ADR-086 결정 3 · 4 · 5 · 7 · 9 · ADR-127 · ADR-219 결정 1 · 2 · 3 · 4 · 6 · ADR-253 결정 1 · 2 · 3 · 4 · 6 · 8 · 9 · 10 · 11 · 정정 1 · 2 · 3 · 5 · 6
-> 관련 소스: `storage/character-selection.ts` · `storage/schedule-probe-ledger.ts` · `storage/character-profiles.ts` · `features/schedule-sync/character-roster.ts` · `features/schedule-sync/character-eligibility.ts` · `features/schedule-sync/stranded-characters.ts` · `features/character-profile/resolve.ts` · `features/character-manage/world-leap.ts` · `features/character-manage/world-leap-store.ts` · `app/WorldLeapNoticeModal.tsx` · 웹 `app/world-leap-notice-host.tsx` · `features/maple-id/inactive.ts` · `features/character-manage/deactivation.ts` · `features/server-sync/refresh.ts`
+> 관련 소스: `storage/character-selection.ts` · `storage/schedule-probe-ledger.ts` · `storage/character-profiles.ts` · `features/schedule-sync/character-roster.ts` · `features/schedule-sync/character-eligibility.ts` · `features/schedule-sync/stranded-characters.ts` · `features/character-profile/resolve.ts` · `features/character-manage/world-leap.ts` · `features/character-manage/world-leap-store.ts` · `features/character-manage/copy.ts` · `app/WorldLeapNoticeModal.tsx` · 웹 `app/world-leap-notice-host.tsx` · `features/maple-id/inactive.ts` · `features/character-manage/deactivation.ts` · `features/server-sync/refresh.ts`
 
 ## 배경
 
@@ -251,7 +251,7 @@ Preferences 키 `trackedCharacters`(ocid 배열) 하나로 합쳤다. 화면에�
 
 - 줄의 모양은 얼굴을 넣은 이 안을 골랐다(사용자 지정 2027-01-02). 얼굴 없이 이름과 월드를 한 줄에 두는 안, 같은 월드로 옮긴 이름을 한
   칸에 묶는 안은 고르지 않았다. 얼굴은 옛 ocid 의 `character_profiles` 에 남은 그림이다. 새 ocid 의 그림은 아직 받지 않았다.
-- 모달이 서 있는 동안 온 판정은 같은 모달에 덧붙인다. 저장하는 동안 온 판정은 저장이 끝난 뒤 그 모달에 남는다.
+- 한 회차에서 함께 짚은 캐릭터는 추적 목록의 순서로 선다. 모달이 서 있는 동안 온 판정은 같은 모달에 덧붙인다. 저장하는 동안 온 판정은 저장이 끝난 뒤 그 모달에 남는다.
 - 캐릭터가 많아 모달이 화면보다 길어지면 내용만 스크롤하고 주 버튼은 아래에 고정한다(Claude 가 정함 2027-01-02).
 - 주 버튼은 모달의 캐릭터를 한 요청으로 저장한다([[ADR-579]] 결정 3). 추적 목록 · 두 ocid 의 연결 · 수동 모드면 새 캐릭터의 추적 목록을
   캐릭터 수만큼 함께 싣는다. 서버가 받지 않으면 하나도 바뀌지 않고, 모달은 그대로 남아 다시 누를 수 있다.
@@ -267,6 +267,8 @@ Preferences 키 `trackedCharacters`(ocid 배열) 하나로 합쳤다. 화면에�
 - 모달을 닫으면(오른쪽 위 닫기 X · 바깥 탭 · 뒤로 가기, [[ADR-062]] 결정 8) 거기에 선 캐릭터를 이번 실행 동안만 다시 묻지 않는다
   (`dismissedOcids` 는 메모리에만 있다). 앱을 다시 켜거나 웹 페이지를 다시 열면 또 묻는다. 사용자가 반드시 정리해야 하는 문제라서다(사용자
   지정). 추적 목록에서 그 ocid 를 빼면 판정 대상에서 빠지므로 그 뒤로는 묻지 않는다.
+- 로그아웃하면 묻고 있던 캐릭터와 닫은 기록을 비운다(Claude 가 정함 2027-01-02). 남기면 다음에 로그인한 사람에게 앞 사람의 캐릭터를
+  묻고, 그 사람의 기록에 앞 사람의 연결을 쓴다.
 
 ### 결정 11. 추적 캐릭터가 하나도 없는 메이플 ID 는 비활성화된다 (사용자 지정 2026-12-22)
 
@@ -342,7 +344,10 @@ Preferences 키 `trackedCharacters`(ocid 배열) 하나로 합쳤다. 화면에�
 | `features/character-profile/__tests__/resolve.spec.ts` · `storage/__tests__/character-profiles.spec.ts` | 결정 7: 표를 먼저 읽고 없는 것만 캐시에서 찾아 표에 써 넣는지, 둘 다 없으면 결과에서 빠지는지, 표 조회가 실패하면 캐시로 넘어가는지, `IN` 한 번으로 읽는지, 얼굴 없는 값은 결과에만 담고 표에 쓰지 않는지 본다 |
 | `features/schedule-sync/__tests__/stranded-characters.spec.ts` | 결정 9: 답하지 않은 추적 ocid 를 남기고, 원장의 조회 불가를 첫 그리기에 반영하면서 내용을 비우고, 답한 캐릭터의 표식을 지우는지 본다 |
 | `features/character-manage/__tests__/world-leap.spec.ts` | 결정 10: 일반 월드끼리의 리프도 묻는지, 옛 월드를 모르거나 같은 월드이거나 짝이 하나가 아니면 묻지 않는지, 두 결과(`confirmed` · `alreadyTracked`)를 조건대로 내는지 본다 |
-| `features/character-manage/__tests__/world-leap-store.spec.ts` · `app/__tests__/WorldLeapNoticeModal.test.tsx` · 웹 `app/__tests__/world-leap-notice-host.test.tsx` | 결정 10: 여러 판정을 한 모달에 모으고 서 있는 동안 온 것을 덧붙이는지, 닫으면 선 캐릭터를 모두 이번 실행 동안만 기억하는지, 주 버튼이 모두를 한 저장으로 바꾸고 바뀐 목록을 화면에 반영하는지, 실패하면 모달과 캐릭터가 그대로 남는지, 저장하는 동안 온 판정이 남는지, 캐릭터마다 두 ocid 의 연결을 남기는지, 캐릭터 수와 결과에 맞는 제목 · 버튼이 서는지 본다 |
+| `features/character-manage/__tests__/world-leap-store.spec.ts` · `app/__tests__/WorldLeapNoticeModal.test.tsx` · 웹 `app/__tests__/world-leap-notice-host.test.tsx` | 결정 10: 여러 판정을 한 모달에 모으고 서 있는 동안 온 것을 덧붙이는지, 닫으면 선 캐릭터를 모두 이번 실행 동안만 기억하는지, 주 버튼이 모두를 한 저장으로 바꾸고 바뀐 목록을 화면에 반영하는지, 실패하면 모달과 캐릭터가 그대로 남는지, 저장하는 동안 온 판정이 남는지, 캐릭터마다 두 ocid 의 연결을 남기는지 본다 |
+| `features/character-manage/__tests__/world-leap-copy.spec.ts` | 결정 10: 캐릭터 수와 결과에 맞는 제목 · 설명 · 주 버튼의 글자를 내는지 본다 |
+| `features/auth/__tests__/store.spec.ts` 의 `묻고 있던 MVP 등급 · 기록 시작일 · 월드 이전을 거둔다` | 결정 10: 로그인 화면으로 돌아가면 묻고 있던 캐릭터가 비는지 본다 |
+| `features/schedule-sync/__tests__/save-routes.test.ts` 의 `월드 리프 확인` | 결정 10: 여러 캐릭터를 한 요청으로 보내는지, 수동 목록은 새로 추적하는 캐릭터의 것만 읽는지, 서버가 받지 않으면 하나도 바뀌지 않는지 본다 |
 | `features/maple-id/__tests__/inactive.spec.ts` | 결정 11 · 12: 추적 캐릭터가 없는 메이플 ID 와 쓸 수 있는 키가 없는 메이플 ID 를 숨기는지, 메이플 ID 를 모르는 추적 캐릭터가 있으면 비활성화하지 않는지, 주인을 모르는 기록을 숨기지 않는지 본다 |
 | `features/cashbook/__tests__/records.spec.ts` · `features/boss-profit/__tests__/period-snapshot.spec.ts` · `drop-history-query.spec.ts` · `features/inventory/__tests__/load.spec.ts` · `features/trade-history/__tests__/load.spec.ts` · `features/stats/__tests__/load.spec.ts` · `features/party-appointments/__tests__/hidden-bosses.spec.ts` | 결정 12: 비활성화된 메이플 ID 의 기록이 줄과 합계에서 빠지고, 추적 캐릭터가 남은 메이플 ID 에서는 뺀 캐릭터의 기록이 남는지 본다. `period-snapshot` 은 숨은 추적 캐릭터의 드롭을 지우지 않는 것도 본다 |
 | `features/boss-profit/__tests__/use-unpriced-drop-count.spec.tsx` · `features/local-notifications/__tests__/run.spec.ts` | 결정 12: 추적 목록이나 인증 수단이 바뀌면 미입력 건수를 다시 세고 파티 스케줄 알림을 다시 맞추는지 본다 |

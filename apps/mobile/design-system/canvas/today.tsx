@@ -477,12 +477,15 @@ const MAIN_BLACK = mvpAccount(KANG_EUNHO, 4, 'black')
 const SECOND_NORMAL = mvpAccount(JINGYEOK_CANNON, 2, 'normal')
 const WEEKLY_ASK: MvpAsk = { kind: 'weekly', accountIds: [DEMO_MAPLE_ID, DEMO_SECOND_MAPLE_ID] }
 
-/** 월드 이전 안내. 강은호가 스카니아에서 루나로 옮긴 장면이다 */
-const WORLD_LEAP: WorldLeapNotice = {
+/** 챌린저스에서 지금 월드로 옮긴 장면 */
+const worldLeapOf = (who: DemoCharacter): WorldLeapNotice => ({
   kind: 'confirmed',
-  from: { ocid: KANG_EUNHO.ocid, name: KANG_EUNHO.name, world: KANG_EUNHO.world, worldKey: KANG_EUNHO.worldKey, jobClass: KANG_EUNHO.jobClass, level: KANG_EUNHO.level },
-  to: { ...KANG_EUNHO, world: '루나', worldKey: 'luna' },
-}
+  from: { ...who, ocid: `challengers-${who.ocid}`, world: '챌린저스', worldKey: 'challengers' },
+  to: who,
+})
+const WORLD_LEAP_ONE: readonly WorldLeapNotice[] = [worldLeapOf(KANG_EUNHO)]
+/** 사전 리프 한 번에 옮길 수 있는 가장 많은 수 */
+const WORLD_LEAP_FIVE: readonly WorldLeapNotice[] = [KANG_EUNHO, ADELE, SENA, TAYO, CHEONGMYO].map(worldLeapOf)
 
 function figureMotion(initialTab: 'action' | 'emotion'): ReactNode {
   return <FigureMotionSheet ocid={ADELE.ocid} name={ADELE.name} imageUrl={ADELE.imageUrl} motion={DEFAULT_FIGURE_MOTION} onClose={noop} initialTab={initialTab} />
@@ -534,7 +537,8 @@ const PARTS_ITEMS: readonly PartItem[] = [
 const LAYER_ITEMS: readonly PartItem[] = [
   ...UPDATE_STATES.map(([name, state, height]) => layer(`UpdatePromptModal · ${name}`, height + 80, () => updatePrompt(state))),
   layer('UpdatePromptModal · 스토어 업데이트 필요', 299, () => updatePrompt({ status: 'store-required' })),
-  layer('WorldLeapNoticeModal', 302, () => <WorldLeapNoticeModal notice={WORLD_LEAP} onOpenCharacterManage={noop} />),
+  layer('WorldLeapNoticeModal · 1캐릭터', 302, () => <WorldLeapNoticeModal notices={WORLD_LEAP_ONE} />),
+  layer('WorldLeapNoticeModal · 5캐릭터', 581, () => <WorldLeapNoticeModal notices={WORLD_LEAP_FIVE} />),
   layer('MvpGradeModal · 이번 주 확인', 623, () => mvpGrade(WEEKLY_ASK, [MAIN_BLACK, SECOND_NORMAL])),
   layer('MvpGradeModal · 새 메이플 ID', 461, () =>
     mvpGrade({ kind: 'newId', accountIds: [DEMO_SECOND_MAPLE_ID], bulk: false }, [mvpAccount(JINGYEOK_CANNON, 2, null)]),
@@ -630,7 +634,8 @@ export const page: CanvasPage = {
           modalScene('MVP 등급 · 이번 주 확인', mvpGrade(WEEKLY_ASK, [MAIN_BLACK, SECOND_NORMAL])),
           modalScene('MVP 등급 · 새 메이플 ID', mvpGrade({ kind: 'newId', accountIds: [DEMO_SECOND_MAPLE_ID], bulk: false }, [mvpAccount(JINGYEOK_CANNON, 2, null)])),
           ...UPDATE_STATES.map(([name, state]) => modalScene(`업데이트 · ${name}`, updatePrompt(state))),
-          modalScene('월드 이전 안내', <WorldLeapNoticeModal notice={WORLD_LEAP} onOpenCharacterManage={noop} />),
+          modalScene('월드 이전 안내 · 1캐릭터', <WorldLeapNoticeModal notices={WORLD_LEAP_ONE} />),
+          modalScene('월드 이전 안내 · 5캐릭터', <WorldLeapNoticeModal notices={WORLD_LEAP_FIVE} />),
           modalScene('빠른 이동 편집', <QuickLinksSheet config={QUICK_LINKS} onClose={noop} />),
           modalScene('대표 캐릭터 동작 · 행동', figureMotion('action')),
           modalScene('대표 캐릭터 동작 · 표정', figureMotion('emotion')),
