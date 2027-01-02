@@ -62,7 +62,7 @@ export function AppSettingsScreen(): React.JSX.Element {
   const { size: textSize } = useTextSizeStore()
   const trackedOcids = useTrackedOcids()
   const navigation = useSettingsNavigation()
-  const isTablet = isTabletLayout(useScreenLayout())
+  const isTablet = useScreenLayout(isTabletLayout)
 
   const [trackingModeOpen, setTrackingModeOpen] = useState(false)
   const [dataStartOpen, setDataStartOpen] = useState(false)

@@ -189,10 +189,10 @@ export function TradeHistoryScreen(): React.JSX.Element {
   const decorOfCharacter = characterDecorOf(characters)
   const ownerOptions = [{ value: ALL_OWNERS, label: '전체' }, ...(data?.owners ?? [])]
 
-  const layout = useScreenLayout()
-  const tablet = isTabletLayout(layout)
+  const kind = useScreenLayout((layout) => layout.kind)
+  const tablet = isTabletLayout({ kind })
   const topSafeAreaPx = useTopSafeAreaPx()
-  const sideWidthPx = sideFilterWidthPx(layout)
+  const sideWidthPx = useScreenLayout(sideFilterWidthPx)
   const scrollerRef = useAnimatedRef<ScrollView>()
   // 필터가 목록 위인 태블릿에서도 읽는다. 내린 채 돌리면 다음 스크롤 전까지 필터가 화면 위로 벗어나 있다.
   const scrollY = useScrollOffset(tablet ? scrollerRef : null)
@@ -214,7 +214,7 @@ export function TradeHistoryScreen(): React.JSX.Element {
     <View testID="trade-history-filters" className="gap-1 rounded-[14px] bg-surface p-1.5">
       <View className="min-h-11 flex-row items-center gap-3 rounded-[10px] bg-card-inset px-3 py-2">
         <Text className="shrink-0 text-xs text-text-muted">기간</Text>
-        <View className={`flex-1 flex-row items-center justify-end gap-1.5${layout.kind === 'mid' && sideWidthPx !== null ? ' flex-wrap' : ''}`}>
+        <View className={`flex-1 flex-row items-center justify-end gap-1.5${kind === 'mid' && sideWidthPx !== null ? ' flex-wrap' : ''}`}>
           <PeriodDate
             dateKey={filter.from}
             todayDateKey={todayDateKey}

@@ -169,6 +169,7 @@ describe('화면을 돌리면', () => {
 
     expect(widthsWhenShown('Settings').get('Settings')).toBe(가로.width)
     expect(widthsWhenShown('Settings').get('Utility')).toBe(세로.width)
+    await 기다린다(2000)
     expect(widthsWhenShown('Utility').get('Utility')).toBe(가로.width)
   })
 })

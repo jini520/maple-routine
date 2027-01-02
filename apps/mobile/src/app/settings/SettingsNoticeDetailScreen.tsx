@@ -164,7 +164,7 @@ export function SettingsNoticeDetailScreen(props: {
   // 글자 크기 설정이 줄 높이에도 배수를 곱해서, 첫 줄의 자리도 그 배수로 잡는다.
   const titleLineHeight = TITLE_LINE_HEIGHT * useTextScale()
   // 태블릿은 본문 폭 밖이 비어 있어, 그림만 그 밖으로 나가면 머리글과 줄이 안 맞는다.
-  const bleed = !isTabletLayout(useScreenLayout())
+  const bleed = !useScreenLayout(isTabletLayout)
 
   return (
     <ScreenScroll

@@ -20,7 +20,7 @@ export function SettingsActionBar(props: {
 }): React.JSX.Element {
   const bottomSafeAreaPx = useBottomSafeAreaPx()
   // 태블릿은 버튼도 본문과 같은 폭에 선다.
-  const { bodyInsetPx } = useScreenLayout()
+  const bodyInsetPx = useScreenLayout((layout) => layout.bodyInsetPx)
 
   return (
     <View

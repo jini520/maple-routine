@@ -235,9 +235,9 @@ export function BossProfitCalculatorView(props: BossProfitCalculatorViewProps): 
   const { board, saving = null } = props
   const { now, characters, selected, select, autoFeePercentOf, selectedBosses, selectedTotal, countedBosses } = board
   const [barHeight, setBarHeight] = useState(0)
-  const layout = useScreenLayout()
-  const tablet = isTabletLayout(layout)
-  const wide = layout.kind === 'wide'
+  const kind = useScreenLayout((layout) => layout.kind)
+  const tablet = isTabletLayout({ kind })
+  const wide = kind === 'wide'
   const menuRef = useRef<View>(null)
   const selectedName = selected === null ? '' : selected.characterName
   const characterTotal = (className: string) => (

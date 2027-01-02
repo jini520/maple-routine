@@ -258,7 +258,7 @@ export function ContentScreen(): React.JSX.Element {
   const openTab = useOpenTab()
   const topSafeAreaPx = useTopSafeAreaPx()
   // 태블릿은 레일로 하나를 고르지 않고 캐릭터(공유 탭은 메이플 ID)마다 판을 쌓는다.
-  const isTablet = isTabletLayout(useScreenLayout())
+  const isTablet = useScreenLayout(isTabletLayout)
   // 동기화 전체 실패는 인라인 문단이 아니라 토스트로 알린다. 지속 상태("n분 전")는
   // 새로고침 옆 표기가 이미 담당하고, 토스트에는 원인을 푸는 액션을 붙일 수 있다.
   useScheduleSyncErrorToast(error, { onRetry: () => void refresh() })

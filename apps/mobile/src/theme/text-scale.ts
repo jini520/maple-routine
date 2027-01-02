@@ -4,7 +4,7 @@
 import { createContext, createElement, useContext, useSyncExternalStore, type ReactNode } from 'react'
 import { getTextScale, subscribeTextScale } from '@maple-routine/core/features/text-size/scale'
 import { capTextScale, TEXT_REFERENCE_WIDTH, TEXT_SIZE_SCALE } from '@maple-routine/core/lib/text-size'
-import { useContentWidthUpTo } from '../lib/screen-layout'
+import { useScreenLayout } from '../lib/screen-layout'
 
 /** 안쪽 글자만 다른 배수로 그리는 자리. 없으면 `null` 이라 지금 배수를 쓴다. */
 const ScopedTextScale = createContext<number | null>(null)
@@ -30,7 +30,7 @@ const UNCAPPED_WIDTH = TEXT_REFERENCE_WIDTH * Math.max(...Object.values(TEXT_SIZ
  * @param maxScale 칸이 px 로 고정된 글자의 상한. 화면이 넓어도 칸은 그대로라 넘친다
  */
 export function useTextScale(maxScale = Infinity): number {
-  const contentWidthPx = useContentWidthUpTo(UNCAPPED_WIDTH)
+  const contentWidthPx = useScreenLayout((layout) => Math.min(layout.contentWidthPx, UNCAPPED_WIDTH))
   const scoped = useContext(ScopedTextScale)
   const current = useSyncExternalStore(subscribeTextScale, getTextScale)
   return Math.min(capTextScale(scoped ?? current, contentWidthPx), maxScale)

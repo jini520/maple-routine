@@ -18,7 +18,7 @@ export function InsetCell(props: {
   children: React.ReactNode
 }): React.JSX.Element {
   const holoMotion = useHoloMotion(props.sheen === true)
-  const grow = isTabletLayout(useScreenLayout()) ? ' grow' : ''
+  const grow = useScreenLayout(isTabletLayout) ? ' grow' : ''
   return (
     <View className={`rounded-[10px] bg-surface${grow}`}>
       <View testID={props.testID} className={`rounded-[10px] bg-card-inset ${props.className}${grow}`}>

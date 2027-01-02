@@ -176,7 +176,7 @@ function EvenCrystalLimits(props: { groups: readonly CrystalMapleIdView[] }): Re
 }
 
 export function CrystalLimitWidget({ data }: WidgetProps): React.JSX.Element {
-  const { kind } = useScreenLayout()
+  const kind = useScreenLayout((layout) => layout.kind)
   const groups = data.crystalLimits
 
   if (!groups.some((group) => group.lines.length > 0)) {

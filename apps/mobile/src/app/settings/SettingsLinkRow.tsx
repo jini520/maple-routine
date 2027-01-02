@@ -22,7 +22,7 @@ export type SettingsLinkRowProps = { label: string } & ({ href: string } | { onP
 export function SettingsLinkRow(props: SettingsLinkRowProps): React.JSX.Element {
   const opensModal = 'onPress' in props
   // 태블릿은 세 칸이 한 줄이라, 줄이 바뀌지 않으면 폭 600 에서 큰 글자의 이름이 칸 밖으로 나간다.
-  const isTablet = isTabletLayout(useScreenLayout())
+  const isTablet = useScreenLayout(isTabletLayout)
   return (
     <Pressable
       role={opensModal ? 'button' : 'link'}

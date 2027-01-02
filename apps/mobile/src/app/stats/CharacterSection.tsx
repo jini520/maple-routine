@@ -92,7 +92,7 @@ export const CharacterSection = memo(function CharacterSection(props: {
   const progress = useRevealProgress(props.revealed ?? true, `${props.replayKey ?? ''}|${tab}`)
   const net = tab === '순수익'
   const textScale = useTextScale()
-  const tablet = isTabletLayout(useScreenLayout())
+  const tablet = useScreenLayout(isTabletLayout)
 
   const { bars, total, zero, podium } = characterBarsOf(props.rows, tab)
   const nameLineCounts = podium.map((row) => podiumNameLines(row.name).length)

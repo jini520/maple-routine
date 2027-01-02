@@ -41,7 +41,7 @@ import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { getCurrentBossProfitPeriod } from '@maple-routine/core/lib/boss/boss-profit-period'
 import type { RecordedDrop } from '@maple-routine/core/types/drops'
 
-import { flattenStyle, renderOverlay, 테스트_안전영역 } from '../../../components/__tests__/render-atom'
+import { columnsOf, flattenStyle, renderOverlay, 테스트_안전영역 } from '../../../components/__tests__/render-atom'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { setHapticsPort } from '@maple-routine/core/native/ports'
@@ -722,10 +722,8 @@ describe('태블릿', () => {
     const { getAllByTestId } = await renderOverlay(<DropPriceScreen />)
     size.mockRestore()
 
-    const rows = getAllByTestId('drop-price-entries-row')
-    expect(rows.map((row) => within(row).getAllByText(/레벨$/).map((name) => name.props.children.at(-1)))).toEqual([
-      [' 1레벨', ' 2레벨'],
-      [' 3레벨'],
-    ])
+    const cells = getAllByTestId('drop-price-entries-cell')
+    expect(cells.map(columnsOf)).toEqual([2, 2, 2])
+    expect(cells.map((cell) => within(cell).getByText(/레벨$/).props.children.at(-1))).toEqual([' 1레벨', ' 2레벨', ' 3레벨'])
   })
 })

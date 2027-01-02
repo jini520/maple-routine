@@ -77,7 +77,7 @@ export interface BossProfitCalculatorRecordsViewProps {
 export function BossProfitCalculatorRecordsView(props: BossProfitCalculatorRecordsViewProps): React.JSX.Element {
   const faq = useFaqSheet('utility-boss-profit-calculator-records')
   const { records, openedId, removingId } = props
-  const layout = useScreenLayout()
+  const kind = useScreenLayout((layout) => layout.kind)
 
   return (
     <ScreenScroll
@@ -100,7 +100,7 @@ export function BossProfitCalculatorRecordsView(props: BossProfitCalculatorRecor
         ) : (
           <>
             <Text className="px-1 pb-1.5 text-xs text-text-muted">금액은 지금 결정석 가격으로 다시 센 값입니다</Text>
-            <ColumnGrid testID="calculator-record-grid" columns={layout.kind === 'wide' ? 2 : 1} gapPx={10}>
+            <ColumnGrid testID="calculator-record-grid" columns={kind === 'wide' ? 2 : 1} gapPx={10}>
               {records.map((record) => {
                 const opened = record.id === openedId
                 return (

@@ -6,7 +6,7 @@
 import { act, fireEvent, within } from '@testing-library/react-native'
 import { Dimensions } from 'react-native'
 
-import { flattenStyle, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
+import { columnsOf, flattenStyle, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { BOSS_PROFIT_CALCULATOR_TOOL_NAME, ITEM_SPLIT_TOOL_NAME, MASPI_TOOL_NAME } from '../tool-names'
 import { UtilityScreen } from '../UtilityScreen'
@@ -110,7 +110,7 @@ describe('UtilityScreen 태블릿', () => {
   it('폰은 분류를 나누는 상자를 두지 않는다', async () => {
     const view = await renderOverlay(<UtilityScreen />)
 
-    expect(view.queryAllByTestId(/^utility-tools-.*-row$/)).toHaveLength(0)
+    expect(view.queryAllByTestId(/^utility-tools-.*-cell$/)).toHaveLength(0)
   })
 
   it('세로는 분류마다 한 줄에 카드 두 장이다. 한 장뿐인 데이터 분류도 반 폭에 선다', async () => {
@@ -121,9 +121,9 @@ describe('UtilityScreen 태블릿', () => {
       ['데이터', [MASPI_TOOL_NAME]],
       ['계산기', [ITEM_SPLIT_TOOL_NAME, BOSS_PROFIT_CALCULATOR_TOOL_NAME]],
     ] as const) {
-      const row = view.getByTestId(`utility-tools-${group}-row`)
-      expect(row.children).toHaveLength(2)
-      for (const tool of tools) expect(within(row).getByLabelText(tool)).toBeTruthy()
+      const cells = view.getAllByTestId(`utility-tools-${group}-cell`)
+      expect(cells.map(columnsOf)).toEqual(tools.map(() => 2))
+      tools.forEach((tool, index) => expect(within(cells[index]!).getByLabelText(tool)).toBeTruthy())
     }
   })
 
@@ -132,7 +132,7 @@ describe('UtilityScreen 태블릿', () => {
     창(600, 960)
     const view = await renderOverlay(<UtilityScreen />)
 
-    expect(view.queryAllByTestId(/^utility-tools-.*-row$/)).toHaveLength(0)
+    expect(view.queryAllByTestId(/^utility-tools-.*-cell$/)).toHaveLength(0)
   })
 
   // 데이터 한 장과 계산기 두 장이 한 줄에 서고, 세 장의 폭이 같다.
@@ -144,7 +144,7 @@ describe('UtilityScreen 태블릿', () => {
     const 계산기 = flattenStyle(view.getByTestId('utility-group-계산기').props.style).width as number
     expect((계산기 - 10) / 2).toBeCloseTo(데이터)
     expect(데이터 + 10 + 계산기).toBeCloseTo(1040)
-    expect(view.getByTestId('utility-tools-계산기-row').children).toHaveLength(2)
+    expect(view.getAllByTestId('utility-tools-계산기-cell').map(columnsOf)).toEqual([2, 2])
   })
 
   // 폭 1024 는 본문이 976 이라 카드 셋이 들면 설명이 그림에 닿는다.
@@ -153,6 +153,6 @@ describe('UtilityScreen 태블릿', () => {
     const view = await renderOverlay(<UtilityScreen />)
 
     expect(flattenStyle(view.getByTestId('utility-group-데이터').props.style).width).toBeUndefined()
-    expect(view.getByTestId('utility-tools-데이터-row').children).toHaveLength(2)
+    expect(columnsOf(view.getByTestId('utility-tools-데이터-cell'))).toBe(2)
   })
 })

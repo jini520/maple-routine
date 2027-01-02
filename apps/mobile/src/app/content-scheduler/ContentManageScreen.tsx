@@ -122,7 +122,7 @@ export function ContentManageScreen(): React.JSX.Element {
   const mapleIdNames = useMapleIdNamesStore((state) => state.names)
   // 고정 바가 덮는 높이. 그만큼 목록 아래를 비워야 마지막 행이 바 뒤에 숨지 않는다.
   const [actionBarHeightPx, setActionBarHeightPx] = useState(0)
-  const cardColumns = manageCardColumns(useScreenLayout())
+  const cardColumns = useScreenLayout(manageCardColumns)
   // 컨텐츠 표는 켜는 동안 서버 응답으로 덮일 수 있다. 칸을 구독해 덮이면 목록을 다시 그린다.
   useGameTable('contents')
 

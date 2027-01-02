@@ -129,7 +129,7 @@ export function SharedContentsWidget({ data }: WidgetProps): React.JSX.Element {
   const selectMapleId = useTodaySharedMapleIdStore((state) => state.select)
   // 고를 메이플 ID 가 하나면 버튼을 그리지 않는다. 고를 것이 없다.
   const canSelect = data.sharedMapleIds.length >= 2 && data.selectedSharedMapleId !== null
-  const tablet = isTabletLayout(useScreenLayout())
+  const tablet = useScreenLayout(isTabletLayout)
 
   if (tablet) {
     return (

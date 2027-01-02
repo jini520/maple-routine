@@ -27,7 +27,7 @@ import packageJson from '../../../../package.json'
 import { formatAppVersion } from '@maple-routine/core/lib/app-version'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { setHapticsPort } from '@maple-routine/core/native/ports'
-import { findAllOfType, flattenStyle, renderOverlay, 기본테마, type AtomElement } from '../../../components/__tests__/render-atom'
+import { columnsOf, findAllOfType, flattenStyle, renderOverlay, 기본테마, type AtomElement } from '../../../components/__tests__/render-atom'
 import { resolveCardInset } from '../../../theme/theme-vars'
 import { topLinesIn } from './row-lines'
 import { SettingsScreen } from '../SettingsScreen'
@@ -719,8 +719,9 @@ describe('SettingsScreen: 태블릿', () => {
     expect(texts.indexOf('캐시샵 업데이트')).toBeLessThan(texts.indexOf('가이드 및 문의'))
     expect(flattenStyle(view.getByTestId('settings-notice-lines').props.style).flexDirection ?? 'column').toBe(direction)
     expect(flattenStyle(view.getByTestId('settings-notice-banners').props.style).flexDirection).toBe('row')
-    const guideRows = view.getAllByTestId('settings-guide-row')
-    expect(guideRows.map((row) => ROW_LABELS.filter((label) => within(row).queryByText(label) !== null))).toEqual([ROW_LABELS.slice(0, 2), ROW_LABELS.slice(2)])
+    const guideCells = view.getAllByTestId('settings-guide-cell')
+    expect(guideCells.map(columnsOf)).toEqual(ROW_LABELS.map(() => 2))
+    ROW_LABELS.forEach((label, index) => expect(within(guideCells[index]!).getByText(label)).toBeTruthy())
   })
 
   // 두 그림의 가로세로 비율이 달라 반씩 나누면 높이가 어긋난다.

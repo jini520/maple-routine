@@ -377,7 +377,7 @@ export function BossProfitView({ scrollRef, ...props }: BossProfitViewProps): Re
   const { context, groups: characterGroups, isOnCurrentPeriod } = props
   const { tab, periodKey, loadedTab, loadedPeriodKey, now, dropsByRowKey, characterIssues, onRetryPeriod } = context
   const isPeriodLoading = props.state === 'loading'
-  const listWidth = characterListWidth(useScreenLayout())
+  const listWidth = useScreenLayout(characterListWidth)
   const beside = listWidth !== undefined
   // 태블릿 왼쪽 목록에서 누른 캐릭터. 아직 안 눌렀으면 `null` 이다. 카드의 key 에 기간이 들어 있어 카드가 들면 기간을 옮길 때 잊는다.
   const [pickedOcid, setPickedOcid] = usePageState<string | null>(null)

@@ -1134,7 +1134,7 @@ export interface CashbookViewProps {
 export function CashbookView(props: CashbookViewProps): React.JSX.Element {
   const faq = useFaqSheet('cashbook')
   const { period, amounts, dayRecords } = props
-  const tablet = isTabletLayout(useScreenLayout())
+  const tablet = useScreenLayout(isTabletLayout)
   const { isWeekly, selectedDateKey, todayDateKey, weeks } = period
   /**
    * 고른 날의 합계와 빈 상태 판정. 둘 다 그날 읽기에서 나온다.

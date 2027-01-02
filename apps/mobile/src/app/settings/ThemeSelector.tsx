@@ -24,7 +24,7 @@ export interface ThemeSelectorProps {
 }
 
 export function ThemeSelector(props: ThemeSelectorProps): React.JSX.Element {
-  const widthClass = useScreenLayout().kind === 'wide' ? 'w-1/3' : 'w-1/2'
+  const widthClass = useScreenLayout((layout) => layout.kind) === 'wide' ? 'w-1/3' : 'w-1/2'
   const visible = THEME_NAMES.filter((name) => props.mode === null || getThemeDefinition(name).mode === props.mode)
 
   return (

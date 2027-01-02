@@ -59,7 +59,7 @@ function dayTextClass(isSelected: boolean, inPeriod: boolean): string {
 
 export function CalendarGrid(props: CalendarGridProps): React.JSX.Element {
   const weekdayLabels = props.weekdayLabels ?? WEEKDAY_LABELS
-  const cell = CALENDAR_CELL[useScreenLayout().kind]
+  const cell = CALENDAR_CELL[useScreenLayout((layout) => layout.kind)]
 
   return (
     <View>

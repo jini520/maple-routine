@@ -17,7 +17,7 @@ import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode
 
 import { leavePage } from '../../../components/__tests__/leave-page'
 import { TestPage } from '../../../components/__tests__/TestPage'
-import { flattenStyle, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
+import { columnsOf, flattenStyle, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { ContentScreen } from '../ContentScreen'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
@@ -949,12 +949,12 @@ describe('ContentScreen: 태블릿', () => {
     await 창(820, 1180)
     withTwo()
     await renderScreen()
-    const firstRow = (): AtomElement => within(boards()[0]).getAllByTestId('scheduler-board-cards-row')[0]
-    expect(firstRow().children).toHaveLength(4)
+    const columns = (): number => columnsOf(within(boards()[0]).getAllByTestId('scheduler-board-cards-cell')[0])
+    expect(columns()).toBe(4)
 
     await 창(1180, 820)
 
-    expect(firstRow().children).toHaveLength(6)
+    expect(columns()).toBe(6)
   })
 
   // 태블릿은 폭이 달라도 배치가 같다. 머리가 왼쪽에 서면 넓은 폭에서만 타일이 좁아진다.

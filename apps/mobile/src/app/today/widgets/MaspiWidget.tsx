@@ -27,7 +27,7 @@ export function MaspiWidget({ data }: WidgetProps): React.JSX.Element {
   const change = maspi?.change ?? null
   const drawn = values.length >= 2
   const lineColor = toneColor(trendOf(values), definition)
-  const tablet = isTabletLayout(useScreenLayout())
+  const tablet = useScreenLayout(isTabletLayout)
 
   if (tablet) {
     return (

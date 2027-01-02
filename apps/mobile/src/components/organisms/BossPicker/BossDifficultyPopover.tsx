@@ -46,7 +46,7 @@ export interface BossDifficultyPopoverProps {
 }
 
 export function BossDifficultyPopover(props: BossDifficultyPopoverProps): React.JSX.Element {
-  const { contentWidthPx } = useScreenLayout()
+  const contentWidthPx = useScreenLayout((layout) => layout.contentWidthPx)
   const [size, setSize] = useState<{ width: number; height: number } | null>(null)
   const { anchor } = props
   const placement = usePopoverPlacement(anchor, CAPSULE_GAP)

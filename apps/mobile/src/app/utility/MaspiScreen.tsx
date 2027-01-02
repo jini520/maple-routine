@@ -42,7 +42,7 @@ export function MaspiScreen(): React.JSX.Element {
   const maspi = useMaspi()
   const board = useMarketBoard()
   const { kind, entries } = board
-  const listWidth = maspiListWidth(useScreenLayout())
+  const listWidth = useScreenLayout(maspiListWidth)
   const beside = listWidth !== undefined
   const [pickedKey, setPickedKey] = useState<string | null>(null)
   // 고르기 전이거나 장비 · 소비를 바꿔 고른 아이템이 목록에 없으면 첫 줄이다. 상세 열이 빈 채로 열리지 않는다.

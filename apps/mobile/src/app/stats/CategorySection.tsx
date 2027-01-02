@@ -81,7 +81,7 @@ export const CategorySection = memo(function CategorySection(props: {
   replayKey?: string
 }): React.JSX.Element {
   const { definition } = useThemeAppearance()
-  const maxHeight = donutMaxHeight(useScreenLayout())
+  const maxHeight = useScreenLayout(donutMaxHeight)
   const progress = useRevealProgress(props.revealed ?? true, props.replayKey)
   const [width, setWidth] = useState<number>(CATEGORY_DONUT_BASE.width)
   /** 팝오버를 연 조각과 그때의 항목 목록. 기간이 바뀌어 목록이 달라지면 저절로 닫힌다 */

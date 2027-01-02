@@ -26,7 +26,7 @@ import {
 } from '@maple-routine/core/features/content-scheduler/use-content-schedule'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 
-import { flattenStyle, renderOverlay, 기본테마, type AtomElement } from '../../../components/__tests__/render-atom'
+import { columnsOf, flattenStyle, renderOverlay, 기본테마, type AtomElement } from '../../../components/__tests__/render-atom'
 import { ScreenStack } from '../../../navigation/__tests__/screen-stack'
 import { ContentManageScreen } from '../ContentManageScreen'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
@@ -825,14 +825,14 @@ describe('ContentManageScreen: 태블릿', () => {
     await 창(820, 1180)
     mockSchedule({ characters: [character()] })
     await renderScreen()
-    const firstRow = (): AtomElement => screen.getAllByTestId('content-manage-columns-row')[0]
+    const columns = (): number => columnsOf(screen.getAllByTestId('content-manage-columns-cell')[0]!)
     expect(screen.getByTestId('character-rail')).toBeTruthy()
-    expect(firstRow().children).toHaveLength(2)
+    expect(columns()).toBe(2)
     await press(row('소멸의 여로 조사'))
 
     await 창(1180, 820)
 
-    expect(firstRow().children).toHaveLength(3)
+    expect(columns()).toBe(3)
     expect(isChecked('소멸의 여로 조사')).toBe(true)
   })
 })

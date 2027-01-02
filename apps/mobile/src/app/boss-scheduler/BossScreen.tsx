@@ -348,7 +348,7 @@ export function BossScreen(): React.JSX.Element {
   const navigation = useScreenNavigation()
   const topSafeAreaPx = useTopSafeAreaPx()
   // 태블릿은 레일로 하나를 고르지 않고 캐릭터마다 판을 쌓는다.
-  const isTablet = isTabletLayout(useScreenLayout())
+  const isTablet = useScreenLayout(isTabletLayout)
   // 카드 탭으로 여는 파티 인원 모달. 편집 중인 난이도를 함께 든다.
   /**
    * 파티 모달. `opened` 는 **열 때의 난이도**다.

@@ -142,7 +142,7 @@ export function AnchoredPopover(props: {
   className?: string
   children: ReactNode
 }): React.JSX.Element {
-  const { contentWidthPx } = useScreenLayout()
+  const contentWidthPx = useScreenLayout((layout) => layout.contentWidthPx)
   const { definition } = useThemeAppearance()
   const { anchor } = props
   const edgeGap = props.edgeGap ?? POPOVER_EDGE_GAP

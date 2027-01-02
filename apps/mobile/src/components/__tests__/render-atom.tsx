@@ -130,6 +130,11 @@ export function flattenStyle(style: unknown): Record<string, unknown> {
   return {}
 }
 
+/** `ColumnGrid` 의 칸이 한 줄에 몇 개씩 서는지. 칸의 비율 폭으로 센다. */
+export function columnsOf(cell: AtomElement): number {
+  return Math.round(100 / parseFloat(String(flattenStyle(cell.props.style).width)))
+}
+
 /** `toJSON` 이 내는 노드. */
 export interface TreeNode {
   type: string

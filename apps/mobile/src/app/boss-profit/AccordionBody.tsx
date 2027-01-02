@@ -110,7 +110,7 @@ export function WeeklySubtotalRow(props: {
 }): React.JSX.Element {
   const { subtotal } = props
   const { now, onRetryPeriod } = useBossProfitContext()
-  const tablet = isTabletLayout(useScreenLayout())
+  const tablet = useScreenLayout(isTabletLayout)
   const label = formatBossProfitPeriodLabel('weekly', subtotal.periodKey, now)
   // 조회 불가 캐릭터에서 금액을 말할 수 있는 주는 **기록이 있는 주뿐**이다. 그 값은 이미 받아
   // 둔 사실이라 조회가 막혀도 안 변한다. 나머지는 조회로만 알 수 있어 영영 모른다.

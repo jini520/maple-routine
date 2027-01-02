@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { reloadAppAsync } from 'expo'
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -10,11 +11,18 @@ import './global.css'
 
 import { AppShell } from './src/app/AppShell'
 import { ErrorBoundary } from './src/components/organisms/ErrorBoundary/ErrorBoundary'
+import { syncWindowSize } from './src/lib/screen-layout'
 import { ThemeProvider } from './src/theme/ThemeProvider'
 import { InputCardHost } from './src/components/organisms/InputCard/InputCardHost'
 import { ToastStack } from './src/components/organisms/Toast/ToastStack'
 import { QueryCacheProvider } from './src/app/QueryCacheProvider'
 import { TutorialHost } from './src/app/tutorial/TutorialHost'
+
+/**
+ * NativeWind 가 안전영역 변수를 끼워 넣지 않는 `SafeAreaProvider`. NativeWind 는 JSX 에서 부품의 이름을 보고 끼워 넣고, `memo` 로 감싸면
+ * 그 이름이 보이지 않는다. 끼워 넣으면 안전영역이 바뀔 때마다 색을 쓰는 부품이 모두 다시 그려진다.
+ */
+const PlainSafeAreaProvider = memo(SafeAreaProvider)
 
 /**
  * 앱 루트. 프로바이더와 에러 경계만 두르고, 부팅 순서는 `src/app/AppShell.tsx` 가 갖는다.
@@ -45,8 +53,8 @@ import { TutorialHost } from './src/app/tutorial/TutorialHost'
  */
 export default function App(): React.JSX.Element {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }} onLayout={syncWindowSize}>
+      <PlainSafeAreaProvider>
         {/* 입력 카드가 키보드 높이를 여기서 받는다. 없으면 높이가 0 에 머물러 카드가 키보드 뒤에 깔린다. */}
         <KeyboardProvider>
           <ThemeProvider>
@@ -70,7 +78,7 @@ export default function App(): React.JSX.Element {
             <ToastStack place="top" />
           </ThemeProvider>
         </KeyboardProvider>
-      </SafeAreaProvider>
+      </PlainSafeAreaProvider>
     </GestureHandlerRootView>
   )
 }

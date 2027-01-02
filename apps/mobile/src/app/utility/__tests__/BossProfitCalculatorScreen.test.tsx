@@ -3,7 +3,7 @@ import { act, fireEvent, within } from '@testing-library/react-native'
 import { Dimensions } from 'react-native'
 
 import { Card } from '../../../components/atoms'
-import { flattenStyle, renderAtom, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
+import { columnsOf, flattenStyle, renderAtom, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useBossProfitCalculatorStore } from '@maple-routine/core/features/boss-profit-calculator/store'
 import { ManualSaveError } from '@maple-routine/core/features/manual-save/run'
 import { partySizeKey, useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
@@ -429,9 +429,10 @@ describe('BossProfitCalculatorScreen 태블릿', () => {
     const view = await renderOverlay(<BossProfitCalculatorScreen />)
     await importSelected(view)
 
-    const row = view.getByTestId('calculator-boss-grid-row')
-    expect(within(row).getByTestId('calculator-boss-lucid')).toBeTruthy()
-    expect(within(row).getByTestId('calculator-boss-kaling')).toBeTruthy()
+    const cells = view.getAllByTestId('calculator-boss-grid-cell')
+    expect(cells.map(columnsOf)).toEqual([2, 2])
+    expect(view.getByTestId('calculator-boss-lucid')).toBeTruthy()
+    expect(view.getByTestId('calculator-boss-kaling')).toBeTruthy()
   })
 
   it('세로는 초상화 레일로, 가로는 왼쪽 목록에서 캐릭터를 고른다. 화면을 돌려도 고른 캐릭터와 펼친 난이도가 남는다', async () => {

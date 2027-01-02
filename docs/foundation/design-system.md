@@ -244,7 +244,7 @@
 | `lib/nativewind-interop.ts` | 써드파티 컴포넌트의 `className` 등록(`Svg` · `LinearGradient` · `AnimatedView` · `withIconInterop`) |
 | `components/atoms/Text/font-scaling.ts` · `app-font.ts` | 글자 크기 · 줄 높이에 앱 배수 곱하기 · 글꼴 이름과 기본 글자 스타일 |
 | `lib/text-size.ts` · `features/text-size/scale.ts` · `theme/text-scale.ts` | 글자 크기 네 단계와 배수 · 지금 배수를 담는 한 칸 저장소 · 그 칸에 상한을 걸어 읽는 훅(`useTextScale`) |
-| `lib/resolve-screen-layout.ts` · `lib/screen-layout.ts` | 화면 크기 구간과 콘텐츠 폭의 계산(`resolveScreenLayout`) · 창을 읽어 그 값을 내는 훅(`useScreenLayout`)과 탭 화면마다 그 값을 내리는 감싸개(`ScreenLayoutProvider`) |
+| `lib/resolve-screen-layout.ts` · `lib/screen-layout.ts` | 화면 크기 구간과 콘텐츠 폭의 계산(`resolveScreenLayout`) · 창을 읽어 그 값을 내는 훅(`useScreenLayout`)과 탭 화면마다 그 값을 내리는 감싸개(`ScreenLayoutProvider`) · iOS 의 창 크기를 앱 맨 바깥 화면이 놓인 크기로 맞추는 함수(`syncWindowSize`) |
 | `lib/resolve-safe-area.ts` · `lib/safe-area.ts` | 화면이 쓰는 위아래 안전영역 값의 계산(안드로이드 하한 48 · 34, 오른쪽 레일 화면의 위쪽 + 24) · 인셋을 읽어 그 값을 내는 훅 |
 | `lib/image-aspect.ts` · `lib/image-crop-layout.ts` | 이미지 두 축 지정 · 크롭 배치 |
 | `lib/modal-max-height.ts` · `lib/modal-metrics.ts` · `lib/number-pad-metrics.ts` · `lib/default-keyboard-height.ts` · `lib/place-dropdown.ts` · `lib/popover-anchor.ts` | 모달 상한 · 화면 위 층의 창 높이 · 숫자 판 치수와 판정 · 첫 실행 키보드 높이 · 드롭다운과 팝오버 위치 · 꼬리 위치 |
@@ -287,15 +287,17 @@
 | `mid` | 콘텐츠 폭 600 ~ 1023 | 태블릿 세로, 갤럭시 Z 폴드8 안쪽 화면 | 창 폭 | 아래에 가로로 뜬다 |
 | `phone` | 나머지 | 바형 폰, 갤럭시 Z 폴드8 외부 화면, 600 보다 좁은 아이패드 분할 화면 | 창 폭 | 아래에 가로로 뜬다 |
 
-위에서부터 먼저 맞는 구간이다. 화면을 돌리면 구간이 바뀔 수 있다. 그때 보이는 화면을 먼저 새 폭으로 그리고 가려진 탭은 그 뒤에
-그린다(`ScreenLayoutProvider`, [[ADR-191]] 결정 8).
+위에서부터 먼저 맞는 구간이다. 화면을 돌리면 구간이 바뀔 수 있다. 그때 보이는 화면을 먼저 새 폭으로 그리고, 가려진 탭은
+0.6초 뒤부터 하나씩 그린다(`ScreenLayoutProvider`, [[ADR-191]] 결정 8). iOS 의 창 크기는 React Native 의 알림만 믿지 않고 앱 맨 바깥 화면이
+놓인 크기로 맞춘다. 앱이 배경에서 먼저 켜지면 그 알림이 직전 방향의 크기를 주기 때문이다([[ADR-191]] 결정 9).
 
 `mid` · `wide`(함께 물을 때는 `isTabletLayout`)는 웹의 중간 · 넓은 폭 배치를 앱 부품으로 놓는다. 화면마다의 배치는 [[ADR-191]] 결정 1 의
 표에 있다. 본문은 양옆 24 를 띄우고 폭 1040 에서 멈춘다. 화면은 지금처럼 `px-4` 만 주고, 모자란 몫(`bodyInsetPx`)은 `ScreenScroll` ·
 `EntryScroll` · `SettingsActionBar` 가 준다. 모서리가 없는 안내 띠와 공지 배너는 바탕을 화면 끝까지 깐다(`fullWidthStripStyle`). 줄과 카드를 여러 열로 놓을 때는 `ColumnGrid` 를 쓴다. 시트는 아래 시트 그대로이고, 위에서 내려오는
 시트와 함께 폭 640 에서 멈춘다(바형 폰은 448). 하단바와 넥슨 로그인 버튼은 폭 420 에서 멈춰 가운데에 선다([[ADR-025]] 결정 5).
 
-창 폭이 필요하면 `useWindowDimensions` 대신 `useScreenLayout()` 의 콘텐츠 폭을 쓴다. 창 폭으로 계산하면 `side-rail` 에서
+창 폭이 필요하면 `useWindowDimensions` 대신 `useScreenLayout((layout) => layout.contentWidthPx)` 로 콘텐츠 폭을 쓴다. 쓰는 값만 골라
+받아야 화면을 돌릴 때 그 값이 바뀐 부품만 다시 그려진다([[ADR-191]] 결정 8). 창 폭으로 계산하면 `side-rail` 에서
 콘텐츠가 오른쪽 안전영역으로 넘친다. 창 전체를 덮는 테마 배경 그림 · 부트 스플래시 · 드롭 연출과 하단바만 창 폭을 쓴다.
 시트 · 모달 · 입력 카드도 본문은 콘텐츠 폭 안에 서고, 스크림만 창 전체를 덮는다.
 

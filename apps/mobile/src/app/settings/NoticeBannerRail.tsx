@@ -156,7 +156,7 @@ export function NoticeBannerRail(props: {
   widthPx?: number
   onOpen: (notice: Notice) => void
 }): React.JSX.Element {
-  const { contentWidthPx } = useScreenLayout()
+  const contentWidthPx = useScreenLayout((layout) => layout.contentWidthPx)
   const [width, setWidth] = useState(props.widthPx ?? contentWidthPx)
   const count = props.notices.length
   const pages = loopPages(props.notices)
