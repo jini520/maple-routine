@@ -22,7 +22,7 @@ core 소스(`packages/core/`)
 | `features/today/crystal-cells.ts` | 결정석 판매의 칸을 줄로 나누기. 폰과 웹 좁은 폭은 `crystalCellRows`, 태블릿 세로와 웹 중간 폭은 `crystalMidRows` 다. 앱과 웹 위젯이 함께 쓴다 |
 | `features/today/weekly-income.ts` | 이번 주 수입의 세그먼트(`순수익` · `수입` · `지출`)마다의 값 · 캐릭터 상위 셋 · 순수익 글자. 앱과 웹 위젯이 함께 쓴다 |
 | `features/maple-id/owners.ts` · `features/maple-id/use-maple-id-owners.ts` | 캐릭터마다의 메이플 ID 와 메이플 ID 의 차례(넥슨 계정 차례) |
-| `features/today/shared-maple-id.ts` | 앱 공유 컨텐츠 위젯에서 고른 메이플 ID. 메모리에만 들고 today 화면이 언마운트되면 비운다 |
+| `features/today/shared-maple-id.ts` | 앱 공유 컨텐츠 위젯에서 고른 메이플 ID. 메모리에만 들고 today 를 떠나면 비운다 |
 | `features/stats/aggregate.ts` | 이번 주 수입의 집계(통계와 같은 함수) |
 | `features/stats/slices.ts` | 도넛 조각 고르기(`categorySlices`). 넷을 넘으면 작은 조각을 `그 외 n` 으로 묶는다. 통계 도넛과 같은 함수다 |
 | `features/cashbook/ledger-query.ts` | 이번 주 가계부 줄 쿼리 `ledgerDays(from, to)`. 가계부 · 통계와 같은 열쇠다 |

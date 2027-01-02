@@ -27,7 +27,8 @@
 | `navigation/bar-focus.ts` | 바가 다시 보일 때 렌즈 항목 줄을 다시 뜨게 하려고 `LayerStack` 과 바가 나눠 쓰는 자리 |
 | `navigation/tab-layer-props.tsx` | 레이어 안 탭 내비게이터 셋이 함께 쓰는 props(`backBehavior="none"`, 바 숨김, 배경). 탭 화면마다 `PageVisitBoundary` 를 둔다 |
 | `navigation/current-page.ts` | 층 스택이 지금 보여 주는 탭 페이지. 하위 페이지가 쌓여도 바뀌지 않는다. `LayerStack` 의 바가 쓰고, 탭 화면 감싸개와 관리 화면이 읽는다 |
-| `navigation/PageVisitBoundary.tsx` | 탭 페이지를 떠나면 그 화면을 새로 마운트하는 감싸개 |
+| `navigation/PageVisitBoundary.tsx` | 탭 페이지를 떠나면 방문 번호를 올려 그 화면의 세부 상태를 처음 값으로 돌리는 감싸개 |
+| `packages/core/features/page-visit/page-state.ts` | 방문 번호(`PageVisitContext`) · 떠나면 처음 값으로 돌아가는 상태(`usePageState`) · 떠날 때 부르는 훅(`usePageLeave`) |
 | `navigation/layer-swipe.ts` | 가장자리 스와이프로 닫히기 시작한 층. `LayerStack` 이 적고, 바가 그 아래 층의 페이지를 그린다(`barPagesOf`) |
 | `navigation/push-screen-options.ts` | `PUSH_SCREEN_OPTIONS`(하위 페이지) · `LAYER_SCREEN_OPTIONS`(바 행의 층). 두 스택이 같은 전환과 제스처를 쓰게 하는 상수. 안드로이드의 층만 움직임 없이 바뀐다 |
 | `navigation/routes.ts` | `ROUTE_TABLE`, `INITIAL_TAB_ROUTE`, `LAYER_STACK_ID`. 줄마다 그 화면의 종류(`screenKind`. 기록을 적는 화면 `record` · 보기만 하는 화면 `view` · 기록과 상관없는 화면 `other` · 앱을 열기 전의 화면 `entry`)가 있고, `screenKindOfRoute` 가 화면 이름으로 찾는다. `AppNavigation` 이 서 있는 화면의 종류를 `features/screen-kind/kind.ts` 에 넣는다([[ADR-575]] 결정 1). 라우트 이름 타입은 `navigation/route-names.ts` 에서 다시 내보낸다 |
@@ -155,14 +156,15 @@ RootStack
   옮기기, 다른 그룹으로 가기, ← 로 층을 빼기가 모두 그렇다.
 - 하위 페이지(컨텐츠 관리 · 드롭 히스토리 · 테마 등)는 루트 스택에 쌓여서 아래 페이지를 떠난 것이 아니다. 하위 페이지에서
   돌아오면 보던 그대로다.
-- 떠난 탭 화면은 `PageVisitBoundary` 가 새 키로 다시 마운트한다. 화면 안 상태는 이것만으로 처음으로 돌아간다. 화면 밖
-  스토어에 든 상태(컨텐츠 탭 · 보스 필터 · 보스 수익 기간 · 고른 캐릭터 · today 공유 메이플 ID)는 그 화면이 언마운트될 때
-  비운다.
-- 옆 탭으로 옮겨 가려진 페이지는 바 움직임이 끝난 뒤(680ms) 새로 그리고, 위에 층이 밀려 들어와 가려지는 페이지는 전환이
-  끝난 뒤에 새로 그린다. 바로 그리면 바 알약이 움직이는 동안(안드로이드는 새 페이지를 처음 그리는 동안) 페이지 한 장을 다시 마운트해 바가 끊긴다. 그 전에 돌아오면
-  새로 그리지 않는다. 빠지는 층의 페이지는 곧 버려지므로 새로 그리지 않는다.
-- 새로 그린 화면은 이미 알린 실패 토스트를 다시 띄우지 않는다. 안 보이는 채로 마운트되므로 다시 띄우면 다른 페이지 위에
-  뜬다. 실패 토스트 훅은 알린 실패를 모듈에 기억한다.
+- 떠난 탭 화면은 마운트해 둔 채 세부 상태만 처음 값으로 돌린다. `PageVisitBoundary` 가 방문 번호를 올리면 `usePageState` 로 든 상태는
+  처음 값으로, `ScreenScroll` 은 맨 위로 돌아간다. 화면 밖 스토어에 든 상태(컨텐츠 탭 · 보스 필터 · 보스 수익 기간 · 고른 캐릭터 ·
+  today 공유 메이플 ID)는 그 화면이 `usePageLeave` 로 돌린다. 화면을 다시 마운트하면 되풀이할수록 앱이 느려진다.
+- 탭 화면과 그 안의 부품에 상태를 더할 때는 `useState` 대신 `usePageState` 를 쓴다. 떠나도 남아야 하는 상태면
+  `navigation/__tests__/page-state-policy.test.ts` 의 목록에 까닭과 함께 적는다.
+- 옆 탭으로 옮겨 가려진 페이지는 바 움직임이 끝난 뒤(680ms), 위에 층이 밀려 들어와 가려지는 페이지는 전환이 끝난 뒤에 처음 값으로
+  돌린다. 바로 돌리면 바 알약이 움직이는 동안(안드로이드는 새 페이지를 처음 그리는 동안) 다시 그리는 일이 겹쳐 바가 끊긴다. 그 전에
+  돌아오면 돌리지 않는다. 빠지는 층의 페이지는 곧 언마운트되므로 돌리지 않는다.
+- 층을 나갔다 들어와 화면이 새로 마운트돼도 이미 알린 실패 토스트는 다시 띄우지 않는다. 실패 토스트 훅은 알린 실패를 모듈에 기억한다.
 - 앱을 완전히 끄고 다시 켜면 내비게이션 상태와 `lastSub` 를 저장하지 않으므로 today 에서 시작하고 방문 기록이 없다.
   위의 세부 상태도 저장하지 않는다.
 

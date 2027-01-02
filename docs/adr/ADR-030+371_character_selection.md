@@ -96,8 +96,7 @@
   곳이 없다.
 - 컨텐츠와 보스는 서로 캐릭터를 넘기지 않는다. 옆 하위로 옮기는 것은 페이지를 떠나는 것이라 들어간 페이지는 첫
   캐릭터로 연다.
-- 스케줄러 화면은 언마운트될 때 자기 칸을 비운다. 페이지를 떠나면 화면을 새로 마운트하므로([[ADR-059]] 결정 16) 그때
-  비워진다.
+- 스케줄러 화면은 페이지를 떠날 때 자기 칸을 비운다(`usePageLeave`, [[ADR-059]] 결정 16).
 - 저장하지 않는다. 앱을 다시 켜면 첫 캐릭터다. 옛 설치본이 남긴 `lastSelectedCharacter` 는 앱을 켤 때 셸이
   `removeLegacySelection` 으로 지운다. 대표를 읽는 `hydrate()` 에 붙이지 않은 것은, 대표를 먼저 쓴 실행(온보딩)에서는
   `hydrate()` 가 저장소를 읽지 않아 옛 값이 남기 때문이다.
@@ -154,8 +153,8 @@ today 다. 결정 8 의 첫 번째 캐릭터도 이렇게 정렬한 목록에서
 | `lib/__tests__/tracked-order.test.ts` | 결정 9: 저장 순서가 스토어 순서보다 우선하는지, 저장 목록에 없는 항목이 뒤에 남는지, 저장 목록에만 있는 ocid 가 칸을 만들지 않는지, 겹친 ocid 가 개수를 줄이지 않는지, 원본 배열과 항목 객체를 그대로 두는지 본다 |
 | `components/organisms/CharacterRail/__tests__/CharacterRail.test.tsx` | 결정 1 · 2: 칸을 누르면 그 ocid 로 `onSelect` 를 부르는지, 고른 칸만 또렷한지, 다른 캐릭터를 누를 때만 햅틱이 나는지 본다 |
 | `features/content-scheduler/__tests__/content-completion.test.ts` | 결정 4: `checkType` 마다 완료 판정과 점수 컨텐츠가 분모에 드는지 본다 |
-| `app/content-scheduler/__tests__/ContentScreen.test.tsx` | 결정 1 · 4 · 9: 레일에서 누르면 고른 캐릭터가 바뀌는지, 링이 표시 목록과 같은 것을 세는지, 레일이 저장 순서대로 보이고 저장 목록에 없는 캐릭터가 사라지지 않는지 본다. 결정 6: 보스에서 고른 캐릭터와 상관없이 첫 캐릭터로 열리는지, 언마운트하면 자기 칸을 비우는지 본다 |
-| `app/boss-scheduler/__tests__/BossScreen.test.tsx` | 결정 4: 처치 한도로 마감된 보스를 다 한 것으로 세는지 본다. 결정 6: 언마운트하면 자기 칸을 비우는지 본다. 결정 9: 레일 순서를 본다 |
+| `app/content-scheduler/__tests__/ContentScreen.test.tsx` | 결정 1 · 4 · 9: 레일에서 누르면 고른 캐릭터가 바뀌는지, 링이 표시 목록과 같은 것을 세는지, 레일이 저장 순서대로 보이고 저장 목록에 없는 캐릭터가 사라지지 않는지 본다. 결정 6: 보스에서 고른 캐릭터와 상관없이 첫 캐릭터로 열리는지, 페이지를 떠나면 자기 칸을 비우는지 본다 |
+| `app/boss-scheduler/__tests__/BossScreen.test.tsx` | 결정 4: 처치 한도로 마감된 보스를 다 한 것으로 세는지 본다. 결정 6: 페이지를 떠나면 자기 칸을 비우는지 본다. 결정 9: 레일 순서를 본다 |
 | `app/boss-scheduler/__tests__/BossManageScreen.test.tsx` | 결정 6: 보스 스케줄러가 지금 페이지면 그 선택으로 열리고 여기서 바꾼 캐릭터가 그 칸에 남는지, 다른 페이지에서 열면 보스의 선택과 상관없이 첫 캐릭터로 열리는지 본다. 결정 8 · 9: 고른 적이 없으면 저장 순서의 첫 캐릭터가 열리는지, 레일 순서를 본다 |
 | `app/utility/__tests__/BossProfitCalculatorScreen.test.tsx` | 결정 6: 스케줄러에서 고른 캐릭터와 상관없이 첫 캐릭터로 열리는지 본다 |
 | `app/content-scheduler/__tests__/ContentManageScreen.test.tsx` | 결정 8 · 9: 저장 순서가 레벨 순서와 다를 때 레일이 저장 순서로 서는지, 고른 적이 없으면 저장 순서의 첫 캐릭터가 열리는지 본다 |
