@@ -153,11 +153,11 @@ const CRYSTAL_LIMITS: CrystalMapleIdView[] = [
     accountId: DEMO_SECOND_MAPLE_ID,
     name: '부계정',
     lines: [
-      { key: 'luna', name: '루나', cleared: 3, limit: 90 },
-      { key: 'elysium', name: '엘리시움', cleared: 2, limit: 90 },
+      { key: 'general', name: '일반 월드', cleared: 3, limit: 90 },
+      { key: 'challengers', name: '챌린저스', cleared: 2, limit: 90 },
     ],
   },
-  { accountId: DEMO_MAPLE_ID, name: '주계정', lines: [{ key: 'scania', name: '스카니아', cleared: 9, limit: 90 }] },
+  { accountId: DEMO_MAPLE_ID, name: '주계정', lines: [{ key: 'general', name: '일반 월드', cleared: 9, limit: 90 }] },
 ]
 
 function occurrence(
@@ -318,6 +318,9 @@ export const TODAY: TodayViewModel = {
   crystalLimits: CRYSTAL_LIMITS,
   nextParty: NEXT_PARTY,
 }
+
+/** 메이플 ID 가 하나라 결정석 칸이 위젯 폭을 다 쓰는 뷰 모델 */
+const TODAY_ONE_MAPLE_ID: TodayViewModel = { ...TODAY, crystalLimits: CRYSTAL_LIMITS.slice(0, 1) }
 
 /** 동기화에 실패한 캐릭터와 조회할 수 없게 된 캐릭터가 있는 뷰 모델 */
 export const TODAY_WITH_ISSUES: TodayViewModel = {
@@ -510,15 +513,16 @@ const PARTS_ITEMS: readonly PartItem[] = [
   widget('RepresentativeCharacterWidget · 넥슨 점검 중 · 새 기기라 얼굴도 모름', 358, 100, () => <RepresentativeCharacterWidget data={TODAY_NEW_DEVICE_IN_MAINTENANCE} />),
   widget('QuickLinksWidget', 358, 117, () => <QuickLinksWidget data={TODAY} />),
   widget('MaspiWidget', 358, 44, () => <MaspiWidget data={TODAY} />),
-  widget('ResetCountdownWidget', 358, 84, () => <ResetCountdownWidget data={TODAY} />),
+  widget('ResetCountdownWidget', 358, 98, () => <ResetCountdownWidget data={TODAY} />),
   widget('CrystalLimitWidget · 기본', 358, 230, () => <CrystalLimitWidget data={TODAY} />),
-  widget('CrystalLimitWidget · 빈', 173, 60, () => <CrystalLimitWidget data={EMPTY_TODAY} />),
+  widget('CrystalLimitWidget · 메이플 ID 하나', 358, 112, () => <CrystalLimitWidget data={TODAY_ONE_MAPLE_ID} />),
+  widget('CrystalLimitWidget · 빈', 358, 60, () => <CrystalLimitWidget data={EMPTY_TODAY} />),
   widget('NextPartyScheduleWidget · 기본', 358, 184, () => <NextPartyScheduleWidget data={TODAY} />),
   widget('NextPartyScheduleWidget · 빈', 358, 101, () => <NextPartyScheduleWidget data={TODAY_WITHOUT_PARTY} />),
   widget('NextPartyScheduleWidget · 오늘', 358, 361, () => <NextPartyScheduleWidget data={TODAY_TWO_PARTIES} />),
   widget('NextPartyScheduleWidget · 시간 미정', 358, 360, () => <NextPartyScheduleWidget data={TODAY_UNDECIDED} />),
   widget('NextPartyScheduleWidget · 빈 · 시간 미정', 358, 277, () => <NextPartyScheduleWidget data={{ ...TODAY_UNDECIDED, nextParty: [] }} />),
-  widget('SharedContentsWidget · 기본', 358, 178, () => <SharedContentsWidget data={TODAY} />),
+  widget('SharedContentsWidget · 기본', 358, 194, () => <SharedContentsWidget data={TODAY} />),
   widget('SharedContentsWidget · 빈', 358, 40, () => <SharedContentsWidget data={{ ...EMPTY_TODAY, sharedContents: [] }} />),
   widget('RemainingScheduleWidget · 기본', 358, 350, () => <RemainingScheduleWidget data={TODAY} />),
   widget('RemainingScheduleWidget · 주간 · 남음 펼침', 358, 483, () => <RemainingScheduleWidget data={TODAY} initialCycle="주간" initialExpandedOcid={SENA.ocid} />),

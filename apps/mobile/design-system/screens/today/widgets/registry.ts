@@ -26,8 +26,8 @@ export const WIDGETS: readonly WidgetDefinition[] = [
   // 위젯 안에서 세그먼트와 캐릭터 줄을 누르므로 타일 전체는 누를 수 없다.
   { id: 'weekly-income', width: 4, Component: WeeklyIncomeWidget },
   { id: 'top-valuable-item', width: 2, target: 'DropPrice', Component: TopValuableItemWidget },
-  { id: 'crystal-limit', width: 2, target: 'Profit', Component: CrystalLimitWidget },
-  { id: 'reset-countdown', width: 2, Component: ResetCountdownWidget },
+  { id: 'crystal-limit', width: 4, target: 'Profit', Component: CrystalLimitWidget },
+  { id: 'reset-countdown', width: 4, Component: ResetCountdownWidget },
   { id: 'unpriced-drops', width: 2, target: 'DropPrice', Component: UnpricedDropsWidget },
   {
     id: 'next-party-schedule',

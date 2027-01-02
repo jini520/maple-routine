@@ -423,12 +423,12 @@ export interface TodayViewModel {
   topItem: PricedDropView | null
   /** 이번 주 가격 미입력 드롭 건수. 최고가 위젯 안에 넣지 않는다. */
   unpricedCount: number
-  /** 메이플 ID 마다의 결정석 한도. 메이플 ID 차례다. 둘 이상이면 격자가 이 위젯을 넓힌다 */
+  /** 메이플 ID 마다의 결정석 한도. 메이플 ID 차례다 */
   crystalLimits: CrystalMapleIdView[]
   resets: ResetCountdownView
   /**
    * 진행 중인 파티 스케줄 회차와 지금 뒤에 시작하는 회차. 시작 순. 위젯 10 은 분마다 시계를 읽어 아직 끝나지 않은 맨 앞을 그린다.
-   * 비어 있으면 그 위젯이 타일째 숨는다.
+   * 이것과 `undecidedParties` 가 모두 비어 있으면 그 위젯이 맨 아래 줄로 내려간다.
    */
   nextParty: NextPartyView[]
   /** 이번 주 시간을 정하지 않은 파티. 파티 시간 정하기 화면의 차례다. 있으면 회차가 없어도 위젯 10 이 제자리에 남는다 */
