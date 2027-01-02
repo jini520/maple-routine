@@ -70,7 +70,7 @@
 | 31 | (앱만) 하단바 순서 | `/v1/settings/bar-order` | `accountSettings` · `bottomBarSubPageOrders` |
 | 27 | 캐릭터 관리(추적 · 대표) | `/v1/character/tracked` | `trackedCharacters` · `manualTrackedItems` |
 | 28 | 처음 캐릭터 설정 | `/v1/character/setup` | 27 과 같다 |
-| 29 | (앱만) 월드 리프 확인 | `/v1/character/world-leap` | `trackedCharacters` · `characterWorldLeaps` · `bossSplitSettings` · `manualTrackedItems` |
+| 29 | 월드 리프 확인 | `/v1/character/world-leap` | `trackedCharacters` · `characterWorldLeaps` · `bossSplitSettings` · `manualTrackedItems` |
 | 30 | 메이플 ID 이름 | `/v1/character/maple-id-name` | `mapleIdNames` |
 | 39 | 부계정을 지울 때의 추적 해제 | `/v1/character/untrack-account` | `trackedCharacters` |
 | 41 | 키를 바꿀 때의 추적 되살리기 | `/v1/character/restore-tracked` | 27 과 같다 |
