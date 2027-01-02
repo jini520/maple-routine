@@ -1,14 +1,15 @@
 /**
  * @jest-environment jsdom
  */
-// 웹 today 의 좁음 · 중간 폭에서 누르는 것. 중간 폭의 남은 스케줄은 누를 것이 없는 칸이라는 것과 좁은 폭의 캐릭터 줄을 펼치고 접는 것, 좁은 폭 공유 컨텐츠의 메이플 ID 드롭다운을 본다.
+// 웹 today 의 좁음 · 중간 폭에서 누르는 것. 중간 폭의 남은 스케줄은 누를 것이 없는 칸이라는 것과 좁은 폭의 캐릭터 줄을 펼치고 접는 것, 좁은 폭 공유 컨텐츠의 메이플 ID 드롭다운, 중간 폭에서 메이플 ID 쪽을 넘긴 뒤의 이름을 본다.
 // 그리는 모양은 `today-narrow.test.tsx` 가 본다.
 import { remainingOfChecklist, type ScheduleChecklist } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
-import type { ScheduleRowView, SharedContentGroupView } from '@maple-routine/core/features/today/view-model'
+import type { ScheduleRowView, SharedContentGroupView, TodayViewModel } from '@maple-routine/core/features/today/view-model'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
 import { FrameScope } from '../../../frame/use-frame'
+import { TodayBody } from '../../templates/TodayBody'
 import { RemainingScheduleWidget } from '../RemainingScheduleWidget'
 import { PickedSharedContentWidget } from '../SharedContentWidget'
 
@@ -64,6 +65,36 @@ describe('좁음 · 중간 폭에서 누르기', () => {
     for (const { characterName } of rows) {
       expect(host.textContent).toContain(`${characterName}퀘`)
       expect(host.querySelector(`[aria-label="하드 ${characterName}보스"]`)).not.toBeNull()
+    }
+  })
+
+  // 쪽마다의 수로 정하면 마지막 쪽에 하나 남은 메이플 ID 가 누구의 것인지 알 수 없다.
+  it('중간 폭에서 쪽을 넘겨 메이플 ID 가 하나만 남아도 공유 컨텐츠와 결정석 판매에 이름이 선다', () => {
+    const names = ['가', '나', '다', '라']
+    const view = {
+      representative: null,
+      sharedContentsByMapleId: names.map((name) => ({ accountId: name, name, groups: [] })),
+      crystalLimits: names.map((name) => ({ accountId: name, name, lines: [{ key: 'n', name: '일반 월드', cleared: 0, limit: 90 }] })),
+      schedule: [],
+      weeklyIncome: { loading: false, totals: { incomeMeso: 0, expenseMeso: 0, netMeso: 0 }, income: [], expense: [], characters: [] },
+      topItem: null,
+      unpricedCount: 0,
+      resets: { daily: { atMs: 0 }, weekly: { atMs: 0 } },
+      nextParty: [],
+      undecidedParties: [],
+    } as unknown as TodayViewModel
+    const noop = () => undefined
+    act(() =>
+      root.render(
+        <FrameScope value="mid">
+          <TodayBody view={view} fetchedAt={null} party={[]} partyNowMs={0} onOpenMotion={noop} onSelectSharedMapleId={noop} />
+        </FrameScope>,
+      ),
+    )
+    act(() => host.querySelector<HTMLButtonElement>('[aria-label="다음 메이플 ID"]')?.click())
+    for (const label of ['계정 및 메이플 ID 공유 컨텐츠', '결정석 판매']) {
+      const shown = [...host.querySelectorAll(`section[aria-label="${label}"] *`)].filter((node) => names.includes(node.textContent ?? '') && node.children.length === 0)
+      expect(shown.map((node) => node.textContent)).toEqual(['라'])
     }
   })
 

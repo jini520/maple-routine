@@ -1,63 +1,67 @@
 'use client'
 
+import { crystalCellRows, crystalMidRows } from '@maple-routine/core/features/today/crystal-cells'
 import type { CrystalLimitView, CrystalMapleIdView } from '@maple-routine/core/features/today/view-model'
 import Link from 'next/link'
 
+import type { FrameKind } from '../../frame/frame-boot'
 import { useFrame } from '../../frame/use-frame'
 import { CrystalRing } from '../molecules/CrystalRing'
-import { MapleIdBlock } from '../molecules/MapleIdBlock'
 import { PageButtons } from '../molecules/PageButtons'
 import { PageDots } from '../molecules/PageDots'
 import { WidgetPanel } from '../molecules/WidgetPanel'
 
-function Remaining({ line }: { readonly line: CrystalLimitView }) {
+/** 링과 그 오른쪽의 줄 이름 · `N개 남음`. 줄 이름은 같은 메이플 ID 에 한도 줄이 둘 이상일 때만 적는다 */
+function RingLine({ line, named }: { readonly line: CrystalLimitView; readonly named: boolean }) {
   return (
-    <span className="text-xs whitespace-nowrap">
-      <span className="font-bold text-text">{Math.max(0, line.limit - line.cleared)}</span>
-      <span className="text-text-muted">개 남음</span>
-    </span>
-  )
-}
-
-/** 한도 줄이 하나인 칸. 링(60) 하나와 줄 이름 · 남은 수를 가운데에 둔다 */
-function SingleLine({ line }: { readonly line: CrystalLimitView }) {
-  return (
-    <span className="flex items-center justify-center gap-[13px]">
-      <CrystalRing size={60} cleared={line.cleared} limit={line.limit} />
-      <span className="flex flex-col gap-0.5">
-        <span className="text-sm font-bold whitespace-nowrap text-text">{line.name}</span>
-        <Remaining line={line} />
+    <span className="flex min-w-0 flex-1 items-center gap-2.5">
+      <CrystalRing cleared={line.cleared} limit={line.limit} />
+      <span className="flex min-w-0 flex-col gap-0.5">
+        {named ? <span className="truncate text-xs font-semibold text-text">{line.name}</span> : null}
+        <span className="text-11 whitespace-nowrap text-text-muted">
+          <span className="font-bold text-text tabular-nums">{Math.max(0, line.limit - line.cleared)}</span>개 남음
+        </span>
       </span>
     </span>
   )
 }
 
-/** 한도 줄이 둘 이상인 칸. 칸을 줄 수만큼 나눠 작은 링(46)을 나란히 둔다 */
-function SplitLines({ lines }: { readonly lines: readonly CrystalLimitView[] }) {
+/** 메이플 ID 하나의 칸. 누르면 보스 수입으로 간다 */
+function MapleIdCell({ mapleId, named }: { readonly mapleId: CrystalMapleIdView; readonly named: boolean }) {
   return (
-    <span className="flex w-full flex-wrap gap-1.5">
-      {lines.map((line) => (
-        <span key={line.key} className="flex min-w-0 flex-1 items-center justify-center gap-2">
-          <CrystalRing size={46} cleared={line.cleared} limit={line.limit} />
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate text-xs font-bold text-text">{line.name}</span>
-            <Remaining line={line} />
-          </span>
-        </span>
-      ))}
-    </span>
+    <Link
+      href="/profit"
+      aria-label={`${mapleId.name === '' ? '' : `${mapleId.name} `}결정석 판매 보스 수입에서 보기`}
+      className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-[14px] bg-field px-3 pt-2.5 pb-3 hover:bg-hover"
+    >
+      {named ? <span className="truncate text-xs font-bold text-text">{mapleId.name}</span> : null}
+      <span className="flex grow items-center gap-3">
+        {mapleId.lines.map((line) => (
+          <RingLine key={line.key} line={line} named={mapleId.lines.length >= 2} />
+        ))}
+      </span>
+    </Link>
   )
 }
 
 /**
- * 결정석 판매. 메이플 ID 마다 칸 하나에 이번 주 한도 줄의 링을 둔다. 칸을 누르면 보스 수입으로 간다. 쪽은 공유 컨텐츠와 함께 넘기므로
- * 부르는 쪽이 쥔다. 월드를 아는 추적 캐릭터가 없으면 `집계할 기록이 없습니다` 다. 중간 폭은 판이 한 줄을 다 써서 메이플 ID 칸을 세 열에
- * 나란히 놓는다. 위아래로 쌓으면 판 오른쪽이 빈다.
+ * 폭 구간마다의 줄. 넓은 폭은 옆의 공유 컨텐츠와 줄을 맞추려고 메이플 ID 마다 한 줄이고, 중간 폭은 앱 태블릿 세로, 좁은 폭은 앱 폰의 줄이다.
+ * `columns` 보다 칸이 적은 줄은 빈 칸으로 채운다
+ */
+function rowsOf(frame: FrameKind, mapleIds: readonly CrystalMapleIdView[]): { readonly columns: number; readonly rows: CrystalMapleIdView[][] } {
+  if (frame === 'mid') return crystalMidRows(mapleIds)
+  return { columns: 1, rows: frame === 'phone' ? crystalCellRows(mapleIds) : mapleIds.map((mapleId) => [mapleId]) }
+}
+
+/**
+ * 결정석 판매. 메이플 ID 마다 칸 하나에 이번 주 한도 줄의 링을 앱 위젯과 같은 모양으로 둔다. 쪽은 공유 컨텐츠와 함께 넘기므로 부르는 쪽이
+ * 쥔다. 월드를 아는 추적 캐릭터가 없으면 `집계할 기록이 없습니다` 다.
  *
- * @example <CrystalSalesWidget mapleIds={pageItems(view.crystalLimits, page, 3)} page={page} pageCount={pageCount} onPage={setPage} />
+ * @example <CrystalSalesWidget mapleIds={pageItems(view.crystalLimits, page, 3)} named={total >= 2} page={page} pageCount={pageCount} onPage={setPage} />
  */
 export function CrystalSalesWidget({
   mapleIds,
+  named,
   page,
   pageCount,
   onPage,
@@ -65,30 +69,32 @@ export function CrystalSalesWidget({
 }: {
   /** 이 쪽에 놓을 메이플 ID */
   readonly mapleIds: readonly CrystalMapleIdView[]
+  /** 칸에 메이플 ID 이름을 적는가. 이 쪽의 수가 아니라 전체 수로 정한다 */
+  readonly named: boolean
   readonly page: number
   readonly pageCount: number
   readonly onPage: (page: number) => void
   readonly className?: string
 }) {
-  const row = useFrame() === 'mid'
+  const { columns, rows } = rowsOf(useFrame(), mapleIds)
   return (
     <WidgetPanel title="결정석 판매" gap={13} className={className} trailing={<PageButtons page={page} pageCount={pageCount} onPage={onPage} />}>
-      {mapleIds.length === 0 ? <p className="text-xs text-text-muted">집계할 기록이 없습니다</p> : null}
-      <div className={row ? 'grid grid-cols-3 gap-4' : 'contents'}>
-        {mapleIds.map((mapleId) => (
-          <MapleIdBlock key={mapleId.accountId ?? 'all'} name={mapleId.name}>
-            <Link
-              href="/profit"
-              aria-label={`${mapleId.name === '' ? '' : `${mapleId.name} `}결정석 판매 보스 수입에서 보기`}
-              className={`flex h-[93px] min-w-0 flex-1 items-center justify-center rounded-[14px] bg-field py-2.5 hover:bg-hover ${
-                mapleId.lines.length === 1 ? 'px-3.5' : 'px-2'
-              }`}
-            >
-              {mapleId.lines.length === 1 ? <SingleLine line={mapleId.lines[0]} /> : <SplitLines lines={mapleId.lines} />}
-            </Link>
-          </MapleIdBlock>
-        ))}
-      </div>
+      {mapleIds.length === 0 ? (
+        <p className="text-xs text-text-muted">집계할 기록이 없습니다</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {rows.map((row) => (
+            <div key={row[0].accountId ?? 'all'} className="flex gap-2">
+              {row.map((mapleId) => (
+                <MapleIdCell key={mapleId.accountId ?? 'all'} mapleId={mapleId} named={named} />
+              ))}
+              {Array.from({ length: Math.max(0, columns - row.length) }, (_, index) => (
+                <div key={index} aria-hidden="true" className="flex-1" />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
       {/* 한 쪽뿐이면 점이 없다. 빈 칸을 남기면 칸 사이 간격이 한 번 더 붙어 판이 길어진다 */}
       <PageDots className="mt-auto" count={pageCount} current={page} />
     </WidgetPanel>

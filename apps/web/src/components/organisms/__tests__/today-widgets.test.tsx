@@ -1,6 +1,6 @@
 // 웹 today 위젯. 앱과 같은 값을 넓은 폭에 펼칠 때 갈리는 곳을 본다. 남은 스케줄의 칸 수 · 이름표 · 고리 초상, 끝낸 것, 실패한 캐릭터, 공유
 // 컨텐츠의 CLEAR,
-// 결정석 링의 크기, 다음 파티 스케줄의 빈 상태와 자리, 이번 주 수입의 읽는 중, 가격 미입력 0건, 불러오는 창의 모르는 분모다.
+// 결정석 판매의 줄과 이름, 다음 파티 스케줄의 빈 상태와 자리, 이번 주 수입의 읽는 중, 가격 미입력 0건, 불러오는 창의 모르는 분모다.
 import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
 import { remainingOfChecklist, type ScheduleChecklist } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
 import type {
@@ -45,6 +45,14 @@ function article(html: string, label: string): string {
   const start = html.indexOf(`<article aria-label="${label}"`)
   if (start < 0) throw new Error(`${label} 칸이 없다`)
   return html.slice(start, html.indexOf('</article>', start))
+}
+
+/** 결정석 판매의 줄마다 그 줄에 선 메이플 ID 이름 */
+function crystalRowsOf(html: string): string[][] {
+  return html
+    .split('<div class="flex gap-2">')
+    .slice(1)
+    .map((row) => [...row.matchAll(/aria-label="(\S+) 결정석 판매 보스 수입에서 보기"/g)].map((match) => match[1] ?? ''))
 }
 
 function articleOrder(html: string): string[] {
@@ -226,6 +234,7 @@ describe('공유 컨텐츠', () => {
     const html = renderToStaticMarkup(
       <SharedContentWidget
         mapleIds={mapleId([{ category: 'epic_dungeon', label: '에픽 던전', items: [item('a', true), item('b', false, true)], weeklyLimit: { now: 1, max: 3 } }])}
+        named
         page={0}
         pageCount={1}
         onPage={noop}
@@ -239,6 +248,7 @@ describe('공유 컨텐츠', () => {
     const html = renderToStaticMarkup(
       <SharedContentWidget
         mapleIds={mapleId([{ category: 'epic_dungeon', label: '에픽 던전', items: [item('a', false)], weeklyLimit: { now: 1, max: 3 } }])}
+        named
         page={0}
         pageCount={1}
         onPage={noop}
@@ -248,12 +258,30 @@ describe('공유 컨텐츠', () => {
     expect(html).toContain('/3')
   })
 
+  // 이름을 칸의 세로 가운데에 두면 `CLEAR` 가 붙고 떨어질 때마다 이름의 자리가 움직인다.
+  it('이름은 `CLEAR` 와 상관없이 늘 칸의 첫 줄이고, `CLEAR` 나 주간 한도는 그 아래 줄이다', () => {
+    const shown = (done: boolean) =>
+      renderToStaticMarkup(
+        <SharedContentWidget
+          mapleIds={mapleId([{ category: 'epic_dungeon', label: '에픽 던전', items: [item('a', done)], weeklyLimit: { now: 1, max: 3 } }])}
+          named
+          page={0}
+          pageCount={1}
+          onPage={noop}
+        />,
+      )
+    const beforeName = [true, false].map((done) => shown(done).split('>에픽 던전<')[0].replace(/bg-(success-soft|field)/g, ''))
+    expect(beforeName[0]).toBe(beforeName[1])
+    expect(shown(true).split('>에픽 던전<')[1]).toMatch(/^\/span><span[^>]*><span[^>]*>CLEAR</)
+    expect(shown(false).split('>에픽 던전<')[1]).toMatch(/^\/span><span[^>]*><span[^>]*><span[^>]*>1</)
+  })
+
   it('몬스터파크와 에픽 던전 칸은 폭이 같다', () => {
     const groups: SharedMapleIdContentsView['groups'] = [
       { category: 'monster_park', label: '몬스터파크', items: [item('a', false)], weeklyLimit: null },
       { category: 'epic_dungeon', label: '에픽 던전', items: [item('b', false)], weeklyLimit: { now: 0, max: 3 } },
     ]
-    const html = renderToStaticMarkup(<SharedContentWidget mapleIds={mapleId(groups)} page={0} pageCount={1} onPage={noop} />)
+    const html = renderToStaticMarkup(<SharedContentWidget mapleIds={mapleId(groups)} named page={0} pageCount={1} onPage={noop} />)
     const cells = [...html.matchAll(/<div class="([^"]*bg-field[^"]*)"/g)].map((match) => match[1])
     expect(cells).toHaveLength(2)
     expect(cells[0]).toBe(cells[1])
@@ -266,6 +294,7 @@ describe('공유 컨텐츠', () => {
       renderToStaticMarkup(
         <SharedContentWidget
           mapleIds={mapleId([{ category: 'epic_dungeon', label: '에픽 던전', items: [one], weeklyLimit: { now: 3, max: 3 } }])}
+          named
           page={0}
           pageCount={1}
           onPage={noop}
@@ -283,37 +312,31 @@ describe('공유 컨텐츠', () => {
   })
 
   it('한 쪽뿐이면 쪽 단추와 점이 없다', () => {
-    const html = renderToStaticMarkup(<SharedContentWidget mapleIds={mapleId([])} page={0} pageCount={1} onPage={noop} />)
+    const html = renderToStaticMarkup(<SharedContentWidget mapleIds={mapleId([])} named page={0} pageCount={1} onPage={noop} />)
     expect(html).not.toContain('다음 메이플 ID')
   })
 })
 
 describe('결정석 판매', () => {
-  const group = (lines: CrystalMapleIdView['lines']): CrystalMapleIdView[] => [{ accountId: 'a', name: '주계정', lines }]
+  const line = (key: string, name: string, cleared: number) => ({ key, name, cleared, limit: 90 })
+  const crystal = (lines: CrystalMapleIdView['lines']) =>
+    renderToStaticMarkup(<CrystalSalesWidget mapleIds={[{ accountId: 'a', name: '주계정', lines }]} named={false} page={0} pageCount={1} onPage={noop} />)
 
-  it('한도 줄이 하나면 큰 링, 둘이면 작은 링 둘이고, 남은 수는 0 아래로 가지 않는다', () => {
-    const one = renderToStaticMarkup(
-      <CrystalSalesWidget mapleIds={group([{ key: 'n', name: '일반 월드', cleared: 95, limit: 90 }])} page={0} pageCount={1} onPage={noop} />,
-    )
-    expect(one).toContain('width:60px')
-    expect(one).toContain('>0</span><span class="text-text-muted">개 남음')
+  it('한도 줄이 하나면 줄 이름을 적지 않고, 둘이면 링마다 줄 이름을 적는다', () => {
+    expect(crystal([line('n', '일반 월드', 9)])).not.toContain('일반 월드')
 
-    const two = renderToStaticMarkup(
-      <CrystalSalesWidget
-        mapleIds={group([
-          { key: 'n', name: '일반 월드', cleared: 9, limit: 90 },
-          { key: 'c', name: '챌린저스', cleared: 0, limit: 90 },
-        ])}
-        page={0}
-        pageCount={1}
-        onPage={noop}
-      />,
-    )
-    expect(two.match(/width:46px/g)).toHaveLength(2)
+    const two = crystal([line('n', '일반 월드', 9), line('c', '챌린저스', 0)])
+    expect(two).toContain('일반 월드')
+    expect(two).toContain('챌린저스')
+    expect(two.match(/role="img"/g)).toHaveLength(2)
+  })
+
+  it('남은 수는 0 아래로 가지 않는다', () => {
+    expect(crystal([line('n', '일반 월드', 95)])).toContain('>0</span>개 남음')
   })
 
   it('메이플 ID 가 없으면 집계할 기록이 없다고 한다', () => {
-    expect(renderToStaticMarkup(<CrystalSalesWidget mapleIds={[]} page={0} pageCount={1} onPage={noop} />)).toContain('집계할 기록이 없습니다')
+    expect(renderToStaticMarkup(<CrystalSalesWidget mapleIds={[]} named={false} page={0} pageCount={1} onPage={noop} />)).toContain('집계할 기록이 없습니다')
   })
 })
 
@@ -457,6 +480,27 @@ describe('today 본문', () => {
   it('그릴 회차가 없어도 이번 주 시간 미정인 파티가 있으면 다음 파티 스케줄이 제자리다', () => {
     const html = body([], { undecidedParties: UNDECIDED })
     expect(html.indexOf('aria-label="다음 파티 스케줄"')).toBeLessThan(html.indexOf('aria-label="이번 주 수입"'))
+  })
+
+  const crystalOf = (name: string, lineCount = 1): CrystalMapleIdView => ({
+    accountId: name,
+    name,
+    lines: ['일반 월드', '챌린저스'].slice(0, lineCount).map((lineName) => ({ key: lineName, name: lineName, cleared: 0, limit: 90 })),
+  })
+  const sharedOf = (name: string): SharedMapleIdContentsView => ({ accountId: name, name, groups: [] })
+
+  // 칸 둘을 나란히 놓으면 옆의 공유 컨텐츠가 메이플 ID 둘을 그 높이에 담을 수 없어 이 위젯의 아래가 빈다.
+  it('넓은 폭의 결정석 판매는 한도 줄 수와 상관없이 메이플 ID 마다 한 줄이고 받은 차례다', () => {
+    const html = body([], { crystalLimits: [crystalOf('가'), crystalOf('나', 2), crystalOf('다')] })
+    expect(crystalRowsOf(html)).toEqual([['가'], ['나'], ['다']])
+  })
+
+  it('메이플 ID 가 하나면 공유 컨텐츠와 결정석 판매에 메이플 ID 이름을 적지 않는다', () => {
+    const one = body([], { sharedContentsByMapleId: [sharedOf('주계정')], crystalLimits: [crystalOf('주계정')] })
+    expect(one).not.toContain('>주계정<')
+
+    const two = body([], { sharedContentsByMapleId: ['주계정', '부계정'].map(sharedOf), crystalLimits: [crystalOf('주계정'), crystalOf('부계정')] })
+    expect(two.match(/>주계정</g)).toHaveLength(2)
   })
 
   // 판 높이를 정해 두면 메이플 ID 가 그보다 적은 계정에서 판 아래가 빈다.

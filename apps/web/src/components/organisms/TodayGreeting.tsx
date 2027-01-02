@@ -58,15 +58,15 @@ function ResetTiles({ dailyResetAtMs, weeklyResetAtMs }: { readonly dailyResetAt
   const nowMs = useNowMs(1000)
   return (
     <div className="flex shrink-0 items-end gap-[38px]">
-      <CountdownTiles label="일일 초기화까지" tiles={dailyCountdownTiles(dailyResetAtMs - nowMs)} />
-      <CountdownTiles label="주간 초기화까지" tiles={weeklyCountdownTiles(weeklyResetAtMs - nowMs)} />
+      <CountdownTiles shape="greeting" label="일일 초기화까지" tiles={dailyCountdownTiles(dailyResetAtMs - nowMs)} />
+      <CountdownTiles shape="greeting" label="주간 초기화까지" tiles={weeklyCountdownTiles(weeklyResetAtMs - nowMs)} />
     </div>
   )
 }
 
 /**
  * today 의 인사 줄. 왼쪽에 대표 캐릭터의 전신 그림과 이름 · 길드 · 레벨 · EXP, 오른쪽에 일일 · 주간 초기화까지 남은 시간의 숫자 타일이다.
- * 타일은 1초마다 바뀐다. 중간 폭은 타일을 `초기화까지` 카드로 떼어 내고 높이를 내용에 맞추며, 줄이 좁으면 EXP 알약이 레벨 아래로
+ * 타일은 1초마다 바뀐다. 중간 폭은 타일을 초기화까지 카드로 떼어 내고 높이를 내용에 맞추며, 줄이 좁으면 EXP 알약이 레벨 아래로
  * 내려간다. 전신 그림은 고른 동작으로 움직이고, 누르면 `대표 캐릭터 동작` 창을 연다. 조회할 수 없는 캐릭터는 흰 실루엣이 서고
  * EXP 알약 대신 `조회 불가` 알약이다. 추적 캐릭터가 없으면 그 사실을 한 줄로 알린다. 넥슨이 점검 중이라 EXP 를 받지 못했으면 EXP 알약
  * 자리에, 이름도 모르면 그 한 줄 자리에 언제 채워지는지 적는다.

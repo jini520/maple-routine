@@ -1,5 +1,5 @@
 // 웹 today 의 좁음 · 중간 폭. 폭 구간마다의 블록 차례, 초기화까지 카드와 MASPI 카드가 서는 구간을 본다. 좁음 · 중간 폭에서 모양이 바뀌는
-// 위젯(좁은 폭 공유 컨텐츠의 고른 메이플 ID, 중간 폭 결정석 판매의 한 줄, 다음 파티 스케줄의 D-day 줄, 좁은 폭의 MASPI · 대표 캐릭터 카드)도
+// 위젯(좁은 폭 공유 컨텐츠의 고른 메이플 ID, 결정석 판매의 줄, 다음 파티 스케줄의 D-day 줄, 좁은 폭의 MASPI · 대표 캐릭터 카드)도
 // 본다. 눌러 보는 것은 `today-narrow-press.test.tsx`, 넓은 폭은 `today-widgets.test.tsx` 가 본다.
 import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
 import type { NextPartyView, SharedContentGroupView, TodayViewModel, UndecidedPartyView, WeeklyIncomeView } from '@maple-routine/core/features/today/view-model'
@@ -144,18 +144,19 @@ describe('배치', () => {
   })
 
   // 사용자가 초기화 타일을 따로 위젯 카드로 만들고, 중간 폭에서도 대표 캐릭터와 같은 줄에 두지 말라고 했다.
-  it('좁음 · 중간 폭은 숫자 타일이 `초기화까지` 카드에만 있고, 묶음 이름이 `일일` · `주간` 이다', () => {
+  it('좁음 · 중간 폭은 숫자 타일이 초기화까지 카드에만 있고, 카드에는 제목 없이 `일일 초기화까지` · `주간 초기화까지` 만 선다', () => {
     for (const frame of ['phone', 'mid'] as const) {
       const html = bodyHtml(frame, { view: viewOf({ representative: REPRESENTATIVE as never }) })
       const labels = timerLabels(html)
       expect(labels).toHaveLength(2)
       expect(timerLabels(section(html, '초기화까지'))).toEqual(labels)
-      expect(labels[0]).toMatch(/^일일 /)
-      expect(labels[1]).toMatch(/^주간 /)
+      expect(labels[0]).toMatch(/^일일 초기화까지 /)
+      expect(labels[1]).toMatch(/^주간 초기화까지 /)
+      expect(section(html, '초기화까지')).not.toContain('>초기화까지<')
     }
   })
 
-  it('넓은 폭은 지금처럼 숫자 타일이 인사 줄 안에 있고 `초기화까지` 카드와 MASPI 카드가 없다', () => {
+  it('넓은 폭은 지금처럼 숫자 타일이 인사 줄 안에 있고 초기화까지 카드와 MASPI 카드가 없다', () => {
     const html = bodyHtml('wide', { view: viewOf({ representative: REPRESENTATIVE as never }) })
     expect(sectionOrder(html)).not.toContain('초기화까지')
     expect(sectionOrder(html)).not.toContain('MASPI')
@@ -185,11 +186,37 @@ describe('위젯', () => {
     expect(section(bodyHtml('mid', { view }), '계정 및 메이플 ID 공유 컨텐츠')).toContain('주계정 몬파')
   })
 
-  // 결정석 판매가 한 줄을 다 쓰므로 메이플 ID 를 위아래로 쌓으면 판이 비어 보인다.
-  it('중간 폭의 결정석 판매는 메이플 ID 를 한 줄에 나란히 놓고, 좁은 폭은 위아래로 쌓는다', () => {
-    const crystalLimits = ['주계정', '부계정'].map((name) => ({ accountId: name, name, lines: [{ key: 'n', name: '일반 월드', cleared: 0, limit: 90 }] }))
-    expect(section(bodyHtml('mid', { view: viewOf({ crystalLimits } as never) }), '결정석 판매')).toContain('grid-cols-3')
-    expect(section(bodyHtml('phone', { view: viewOf({ crystalLimits } as never) }), '결정석 판매')).not.toContain('grid-cols-3')
+  /** 결정석 판매의 줄마다 그 줄에 선 메이플 ID 이름과, 줄에 놓인 칸의 수(폭을 맞추는 빈 칸까지) */
+  function crystalRowsOf(frame: FrameKind, lineCounts: Readonly<Record<string, number>>): { names: string[]; cells: number }[] {
+    const crystalLimits = Object.entries(lineCounts).map(([name, count]) => ({
+      accountId: name,
+      name,
+      lines: ['일반 월드', '챌린저스'].slice(0, count).map((lineName) => ({ key: lineName, name: lineName, cleared: 0, limit: 90 })),
+    }))
+    return section(bodyHtml(frame, { view: viewOf({ crystalLimits } as never) }), '결정석 판매')
+      .split('<div class="flex gap-2">')
+      .slice(1)
+      .map((row) => {
+        const names = [...row.matchAll(/aria-label="(\S+) 결정석 판매 보스 수입에서 보기"/g)].map((match) => match[1] ?? '')
+        return { names, cells: names.length + (row.match(/<div aria-hidden="true"/g)?.length ?? 0) }
+      })
+  }
+
+  // 셋을 한 줄에 두면 링이 둘인 칸의 글자가 잘린다.
+  it('중간 폭의 결정석 판매는 받은 차례대로 한 줄에 셋까지이고, 한도 줄이 둘인 칸이 있으면 둘까지다', () => {
+    expect(crystalRowsOf('mid', { 가: 1, 나: 1, 다: 1 })).toEqual([{ names: ['가', '나', '다'], cells: 3 }])
+    expect(crystalRowsOf('mid', { 가: 1, 나: 2, 다: 1 })).toEqual([
+      { names: ['가', '나'], cells: 2 },
+      { names: ['다'], cells: 2 },
+    ])
+  })
+
+  it('좁은 폭의 결정석 판매는 한도 줄이 하나인 칸이 잇달아 오면 둘씩 놓고, 짝 없는 칸은 한 줄을 다 쓴다', () => {
+    expect(crystalRowsOf('phone', { 가: 1, 나: 2, 다: 1, 라: 1 })).toEqual([
+      { names: ['가'], cells: 1 },
+      { names: ['나'], cells: 1 },
+      { names: ['다', '라'], cells: 2 },
+    ])
   })
 
   // 넓은 폭은 왼쪽 220 에 D-day 를 두고 오른쪽에 시각과 캐릭터 칸을 둔다. 좁은 판에서는 캐릭터 칸을 놓을 폭이 모자란다.

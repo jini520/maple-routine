@@ -149,6 +149,7 @@ function scheduleRow(
 }
 
 const CRYSTAL_LIMITS: CrystalMapleIdView[] = [
+  { accountId: DEMO_MAPLE_ID, name: '주계정', lines: [{ key: 'general', name: '일반 월드', cleared: 9, limit: 90 }] },
   {
     accountId: DEMO_SECOND_MAPLE_ID,
     name: '부계정',
@@ -157,7 +158,6 @@ const CRYSTAL_LIMITS: CrystalMapleIdView[] = [
       { key: 'challengers', name: '챌린저스', cleared: 2, limit: 90 },
     ],
   },
-  { accountId: DEMO_MAPLE_ID, name: '주계정', lines: [{ key: 'general', name: '일반 월드', cleared: 9, limit: 90 }] },
 ]
 
 function occurrence(
