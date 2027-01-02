@@ -522,7 +522,7 @@ const PARTS_ITEMS: readonly PartItem[] = [
   widget('NextPartyScheduleWidget · 오늘', 358, 361, () => <NextPartyScheduleWidget data={TODAY_TWO_PARTIES} />),
   widget('NextPartyScheduleWidget · 시간 미정', 358, 360, () => <NextPartyScheduleWidget data={TODAY_UNDECIDED} />),
   widget('NextPartyScheduleWidget · 빈 · 시간 미정', 358, 277, () => <NextPartyScheduleWidget data={{ ...TODAY_UNDECIDED, nextParty: [] }} />),
-  widget('SharedContentsWidget · 기본', 358, 178, () => <SharedContentsWidget data={TODAY} />),
+  widget('SharedContentsWidget · 기본', 358, 194, () => <SharedContentsWidget data={TODAY} />),
   widget('SharedContentsWidget · 빈', 358, 40, () => <SharedContentsWidget data={{ ...EMPTY_TODAY, sharedContents: [] }} />),
   widget('RemainingScheduleWidget · 기본', 358, 350, () => <RemainingScheduleWidget data={TODAY} />),
   widget('RemainingScheduleWidget · 주간 · 남음 펼침', 358, 483, () => <RemainingScheduleWidget data={TODAY} initialCycle="주간" initialExpandedOcid={SENA.ocid} />),
