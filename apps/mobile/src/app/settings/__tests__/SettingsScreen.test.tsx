@@ -10,7 +10,7 @@
 //    들어와도 같은 곳으로 민다. 조회·저장·401/429 배선은 `SettingsCharactersScreen` 이 갖는다.
 import { act, fireEvent, within } from '@testing-library/react-native'
 import { useState } from 'react'
-import { Dimensions, Linking, Platform } from 'react-native'
+import { Dimensions, Linking, Platform, Pressable } from 'react-native'
 
 import { INITIAL_GAME_DATA, SECTIONS as GAME_DATA_SECTIONS } from '@maple-routine/core/lib/game-data/sections'
 import { installFakePreferences } from '@maple-routine/core/storage/__tests__/fake-preferences'
@@ -645,15 +645,18 @@ describe('SettingsScreen: openPicker 로 들어올 때', () => {
   it('이미 연 적이 있어도 캐릭터 관리 화면을 민다', async () => {
     function Screen(): React.JSX.Element {
       const [, render] = useState(0)
-      rerenderSettings = () => render((count) => count + 1)
-      return <SettingsScreen />
+      return (
+        <>
+          <Pressable testID="rerender" onPress={() => render((count) => count + 1)} />
+          <SettingsScreen />
+        </>
+      )
     }
-    let rerenderSettings = (): void => undefined
-    await renderOverlay(<Screen />)
+    const view = await renderOverlay(<Screen />)
     expect(navigate).not.toHaveBeenCalled()
 
     mockRouteParams = { openPicker: true }
-    await act(async () => rerenderSettings())
+    await press(view.getByTestId('rerender'))
 
     expect(navigate).toHaveBeenCalledWith('SettingsCharacters')
     expect(setParams).toHaveBeenCalledWith({ openPicker: undefined })

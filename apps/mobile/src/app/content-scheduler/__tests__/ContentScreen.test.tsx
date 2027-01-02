@@ -234,7 +234,7 @@ describe('ContentScreen: 빈 상태와 마운트', () => {
   })
 })
 
-// 고른 캐릭터와 탭은 컨텐츠 스케줄러에 있는 동안만 남는다. 페이지를 떠나면 탭 화면을 새로 마운트하므로 언마운트가 곧 떠날 때다.
+// 고른 캐릭터와 탭은 컨텐츠 스케줄러에 있는 동안만 남는다. 화면 밖 스토어에 있어서 떠날 때 화면이 직접 돌린다.
 describe('ContentScreen: 페이지를 떠날 때', () => {
   const twoCharacters = (): void => {
     mockSchedule({

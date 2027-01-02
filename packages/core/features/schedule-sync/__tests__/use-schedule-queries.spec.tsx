@@ -146,8 +146,8 @@ describe('useScheduleQueries', () => {
     expect(result.current.snapshot.schedules.get('a')).toEqual(entry('캐릭터'))
   })
 
-  // 토스트와 키 알림은 이미 알린 실패를 객체로 기억한다. 떠난 페이지는 새로 마운트되므로, 마운트마다 새 객체면 같은 실패를
-  // 보이지 않는 페이지에서 다시 알린다.
+  // 토스트와 키 알림은 이미 알린 실패를 객체로 기억한다. 그룹을 나갔다 들어오면 화면이 새로 마운트되므로, 마운트마다 새 객체면
+  // 같은 실패를 다시 알린다.
   it('같은 회차 실패는 다시 렌더해도, 새로 마운트해도 같은 객체다', async () => {
     queryClient.setQueryData(queryKeys.trackedOcids(), ['a'])
     syncSchedulesMock.mockRejectedValue(new Error('offline'))
