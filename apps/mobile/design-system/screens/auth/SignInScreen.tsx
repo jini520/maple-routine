@@ -1,9 +1,10 @@
 /**
- * 로그인 화면의 브라우저 판. 잎과 이름 묶음 · 안내 두 줄 아래 넥슨 로그인이 서고, 화면 맨 아래에 `API 키로 시작하기` 글자 버튼이 선다. 넥슨
- * 로그인 입구가 꺼져 있으면 넥슨 버튼 자리에 `API 키로 로그인` 이 선다. 버튼은 일을 하지 않는다.
+ * 로그인 화면의 브라우저 판. 왼쪽 위에 `자주 묻는 질문`, 오른쪽 위에 `문의 · 버그 제보` 글자 버튼이 마주 선다. 잎과 이름 묶음 · 안내 두 줄 아래
+ * 넥슨 로그인이 서고, 화면 맨 아래에 `API 키로 시작하기` 글자 버튼이 선다. 넥슨 로그인 입구가 꺼져 있으면 넥슨 버튼 자리에 `API 키로 로그인` 이
+ * 선다. 버튼은 일을 하지 않는다.
  *
- * 앱은 경고 모달과 키 입력 시트를 누를 때 열고, 이전 기기 안내 카드는 처음 동기화 안내 스토어에서 읽는다. 브라우저 판은 둘 다 장면 값으로
- * 받는다. 키 입력 시트의 입력칸은 저장된 키가 없는 장면이라 비어 있다
+ * 앱은 문의 모달 · 경고 모달 · 키 입력 시트를 누를 때 열고, 이전 기기 안내 카드는 처음 동기화 안내 스토어에서 읽는다. 브라우저 판은 둘 다 장면
+ * 값으로 받는다. 키 입력 시트의 입력칸은 저장된 키가 없는 장면이라 비어 있다
  */
 import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-login-enabled'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
@@ -11,20 +12,22 @@ import { SPLASH_LEAF_PATH, SPLASH_LEAF_VIEW_BOX } from '@maple-routine/tokens/sp
 import { WORDMARK_EM_HEIGHT, WORDMARK_GLYPHS, WORDMARK_UNITS_PER_EM } from '@maple-routine/tokens/splash-wordmark'
 
 import { Pressable, View } from '../../native'
+import { Button } from '../../parts/atoms/Button'
 import { Text } from '../../parts/atoms/Text'
 import { ApiKeyLoginButton } from '../../parts/molecules/ApiKeyLoginButton'
 import { NexonLoginButton } from '../../parts/molecules/NexonLoginButton'
 import { FaqButton } from '../../parts/organisms/FaqSheet'
 import { EntryScroll } from '../../parts/templates/EntryScroll'
 import { FirstSyncGuide, type FirstSyncGuideScene } from '../server-sync/FirstSyncGuide'
+import { ContactModal } from '../settings/ContactModal'
 import { ApiKeySheet } from './ApiKeySheet'
 import { ApiKeyWarningModal } from './ApiKeyWarningModal'
 import { DataUtilLoginLink } from './DataUtilLoginLink'
 
 /** 로그인 장면 하나의 값 */
 export interface SignInScene {
-  /** 장면이 여는 창. `apiKeyWarning` 은 `API 키로 시작하기` 를 누르면 뜨는 경고, `apiKeySheet` 는 키 입력 상단 시트 */
-  readonly overlay?: 'apiKeyWarning' | 'apiKeySheet'
+  /** 장면이 여는 창. `contact` 는 `문의 · 버그 제보` 를 누르면 뜨는 모달, `apiKeyWarning` 은 `API 키로 시작하기` 를 누르면 뜨는 경고, `apiKeySheet` 는 키 입력 상단 시트 */
+  readonly overlay?: 'contact' | 'apiKeyWarning' | 'apiKeySheet'
   /** 이전 기기 안내 카드의 값. 앱의 처음 동기화 안내 스토어가 드는 것이다. 없으면 세우지 않는다 */
   readonly firstSyncGuide?: FirstSyncGuideScene
 }
@@ -90,6 +93,11 @@ export function SignInScreen(props: { readonly scene: SignInScene }): React.JSX.
         <View className="absolute left-4 top-0">
           <FaqButton sheet={faq} variant="text" />
         </View>
+        <View className="absolute right-4 top-0">
+          <Button variant="text" onPress={noop}>
+            문의 · 버그 제보
+          </Button>
+        </View>
         <View className="flex-1">
           <View className="flex-1 justify-center gap-8 px-2">
             <View className="items-center gap-16">
@@ -123,6 +131,7 @@ export function SignInScreen(props: { readonly scene: SignInScene }): React.JSX.
         </View>
       </EntryScroll>
 
+      {overlay === 'contact' && <ContactModal onClose={noop} />}
       {overlay === 'apiKeyWarning' && <ApiKeyWarningModal onClose={noop} onNexonLogin={noop} onContinueWithApiKey={noop} />}
       {overlay === 'apiKeySheet' && <ApiKeySheet isSubmitting={false} onSubmit={noop} onClose={noop} />}
       {firstSyncGuide !== undefined && <FirstSyncGuide scene={firstSyncGuide} />}

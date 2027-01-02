@@ -21,7 +21,6 @@ import { Platform, Pressable, View } from 'react-native'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 
 
-import { useRunningAppVersion } from '@maple-routine/core/features/live-update/use-running-app-version'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import type { TutorialPage } from '@maple-routine/core/features/tutorial/steps'
 import { playTutorial, stopTutorial } from '@maple-routine/core/features/tutorial/store'
@@ -44,7 +43,6 @@ import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useRefetchStaleOnFocus } from '../../hooks/useRefetchStaleOnFocus'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { NOTICE_KINDS, type Notice, type NoticeKind } from '@maple-routine/core/types/notice'
-import { contactDeviceLine, contactDeviceOf, contactMailUrl } from '@maple-routine/core/lib/contact-mail'
 import { NoticeBannerRail } from './NoticeBannerRail'
 import { NoticeBannerSkeleton, NoticeLinesSkeleton } from './NoticeSkeleton'
 import { NoticeLines } from './NoticeLines'
@@ -171,7 +169,6 @@ export function SettingsScreen(): React.JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const displayedVersion = useRunningAppVersion()
   // 다섯 분류의 목록은 쿼리 캐시에서 온다. 저장된 목록이 먼저 서고, 들어올 때마다 다시 받는다. 실패한 분류는 든 값이 선다.
   // 앱 복귀에도 받는다. 전에는 포커스 사건이 없어 더보기를 연 채 돌아오면 새 글이 안 섰다.
   const notices = useNotices(NOTICE_KINDS)
@@ -219,12 +216,7 @@ export function SettingsScreen(): React.JSX.Element {
 
       {/* 모달은 화면 위에 뜨므로 카드 안도 스크롤 안도 아니다. */}
       {showTutorials && <TutorialListModal onSelect={play} onClose={() => setShowTutorials(false)} />}
-      {showContact && (
-        <ContactModal
-          mailUrl={contactMailUrl(contactDeviceLine(contactDeviceOf(Platform, displayedVersion)))}
-          onClose={() => setShowContact(false)}
-        />
-      )}
+      {showContact && <ContactModal onClose={() => setShowContact(false)} />}
     </>
   )
 }
