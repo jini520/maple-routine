@@ -1,4 +1,6 @@
 // 글자 크기 페이지가 고른 배수를 페이지 안에서만 보여 주는 자리.
+import { act } from '@testing-library/react-native'
+import { Profiler } from 'react'
 import { Dimensions } from 'react-native'
 
 import { flattenStyle, renderAtom, renderOverlay } from '../../components/__tests__/render-atom'
@@ -79,5 +81,45 @@ describe('오른쪽 레일 화면', () => {
     const sizeOf = (testID: string): number => flattenStyle(view.getByTestId(testID).props.style).fontSize as number
 
     expect(sizeOf('large')).toBeCloseTo(sizeOf('base') * (382 / TEXT_REFERENCE_WIDTH))
+  })
+})
+
+// 태블릿을 돌리면 폭은 바뀌지만 글자 크기는 그대로다. 폭을 구독하면 화면의 글자가 모두 다시 그려져 도는 것이 늦어진다.
+describe('창 폭이 바뀔 때', () => {
+  const 창 = (width: number) => ({ width, height: 844, scale: 2, fontScale: 1 })
+  const 바꾼다 = (width: number): Promise<void> => act(async () => Dimensions.set({ window: 창(width), screen: 창(width) }))
+
+  async function 그린다(): Promise<{ renders: () => number; size: () => number }> {
+    const onRender = jest.fn()
+    setTextScale(1.2)
+    const view = await renderAtom(
+      <Profiler id="text" onRender={onRender}>
+        <Text testID="text" className="text-sm">글자</Text>
+      </Profiler>,
+    )
+    return {
+      renders: () => onRender.mock.calls.length,
+      size: () => flattenStyle(view.getByTestId('text').props.style).fontSize as number,
+    }
+  }
+
+  it('상한이 걸리지 않는 폭끼리면 글자를 다시 그리지 않는다', async () => {
+    Dimensions.set({ window: 창(834), screen: 창(834) })
+    const text = await 그린다()
+    const before = text.renders()
+
+    await 바꾼다(1194)
+
+    expect(text.renders()).toBe(before)
+  })
+
+  it('좁은 폭에서는 상한을 따라 바뀐다', async () => {
+    Dimensions.set({ window: 창(834), screen: 창(834) })
+    const text = await 그린다()
+    const wide = text.size()
+
+    await 바꾼다(TEXT_REFERENCE_WIDTH)
+
+    expect(text.size()).toBeCloseTo(wide / 1.2)
   })
 })
