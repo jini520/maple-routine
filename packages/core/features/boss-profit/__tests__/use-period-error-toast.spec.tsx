@@ -85,8 +85,8 @@ describe('usePeriodLoadErrorToast', () => {
     expect(showErrorMock).toHaveBeenCalledTimes(2)
   })
 
-  // 떠난 페이지는 보이지 않는 채로 새로 마운트된다. 기간 값은 쿼리 캐시에 남아 새 화면도 같은 실패를 받으므로, 가드가 화면의
-  // 수명을 따르면 사용자가 닫은 실패를 다른 페이지 위에 다시 띄운다.
+  // 수익·지출을 나갔다 들어오면 화면이 새로 마운트된다. 기간 값은 쿼리 캐시에 남아 새 화면도 같은 실패를 받으므로, 가드가 화면의
+  // 수명을 따르면 사용자가 닫은 실패를 다시 띄운다.
   it('화면을 새로 마운트해도 이미 알린 기간의 실패는 다시 띄우지 않는다', async () => {
     const { unmount } = render(<Harness isFailed={true} isLoading={false} periodKey="2026-W31" />)
     unmount()

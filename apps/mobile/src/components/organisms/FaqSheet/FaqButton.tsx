@@ -14,9 +14,9 @@
  * const faq = useFaqSheet('sign-in')
  * <FaqButton sheet={faq} variant="text" />
  */
-import { useState } from 'react'
 import { Pressable } from 'react-native'
 
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import type { FaqSheetContent } from '@maple-routine/core/types/faq'
 import { Button, CircleQuestionMarkIcon } from '../../atoms'
 import { FaqSheet } from './FaqSheet'
@@ -32,7 +32,7 @@ export interface FaqButtonProps {
 }
 
 export function FaqButton(props: FaqButtonProps): React.JSX.Element | null {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = usePageState(false)
   if (props.sheet === null) return null
   const sheet = props.sheet
 

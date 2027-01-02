@@ -23,6 +23,7 @@ import {
   type BossProfitWeeklySubtotal } from '@maple-routine/core/features/boss-profit/store'
 import { resetNexonMaintenanceForTest, useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
 import { queryKeys } from '@maple-routine/core/features/query/keys'
+import { QuerySubscribedContext } from '@maple-routine/core/features/query/subscription'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
 import { useRealtimeFetchedAt } from '@maple-routine/core/features/refresh/freshness'
@@ -34,6 +35,8 @@ import type { RecordedDrop } from '@maple-routine/core/types/drops'
 
 import { PortalProvider } from '@gorhom/portal'
 
+import { leavePage } from '../../../components/__tests__/leave-page'
+import { TestPage } from '../../../components/__tests__/TestPage'
 import { flattenStyle, 테스트_안전영역 } from '../../../components/__tests__/render-atom'
 import { BottomBarOverlayHost } from '../../../components/organisms/BottomBar/BottomBarOverlay'
 import { FAB_CONTENT_GAP_PX, FAB_SPACE_PX } from '../../../lib/fab-metrics'
@@ -174,7 +177,7 @@ function mockStore(overrides: Partial<화면값> = {}): void {
     trackedOcids: ['ocid-1'],
     ...overrides,
   }
-  mockedStore.mockReturnValue({
+  const store = {
     tab: value.tab,
     periodKey: value.periodKey,
     followsCurrentPeriod: value.followsCurrentPeriod,
@@ -191,7 +194,8 @@ function mockStore(overrides: Partial<화면값> = {}): void {
     saveManualCompletion: value.saveManualCompletion,
     cancelManualCompletion: value.cancelManualCompletion,
     setBossDrops: value.setBossDrops,
-  })
+  }
+  mockedStore.mockImplementation(((selector: (state: typeof store) => unknown) => selector(store)) as never)
   mockedPeriod.mockReturnValue({
     snapshot:
       value.snapshot === null
@@ -267,14 +271,18 @@ function 드롭(overrides: Partial<RecordedDrop> = {}): RecordedDrop {
  * 화면이 서는 트리. `rerender` 도 이것을 그대로 다시 넘긴다. 한 벌만 두는 것은 프로바이더가
  * 한쪽에서만 빠지면 그 케이스만 다른 화면을 보기 때문이다.
  */
-function 화면트리(): React.JSX.Element {
+function 화면트리(focused = true): React.JSX.Element {
   return (
     <SafeAreaProvider initialMetrics={테스트_안전영역}>
       <ThemeProvider>
         {/* 떠 있는 버튼은 하단바 위 슬롯으로 나간다. 호스트가 없으면 트리에서 통째로
             사라져 보인다(`BottomBarOverlay` 의 계약). */}
         <PortalProvider shouldAddRootHost={false}>
-          <BossProfitScreen />
+          <QuerySubscribedContext.Provider value={focused}>
+            <TestPage>
+              <BossProfitScreen />
+            </TestPage>
+          </QuerySubscribedContext.Provider>
           <BottomBarOverlayHost />
         </PortalProvider>
       </ThemeProvider>
@@ -312,19 +320,34 @@ describe('빈 상태', () => {
     expect(jest.mocked(useRefetchStaleOnFocus)).toHaveBeenCalledWith(queryKeys.scheduleRound())
   })
 
-  // 페이지를 떠나면 탭 화면을 새로 마운트하므로 이 화면이 언마운트된다. 가계부로 옮길 때도 수익·지출을 나갈 때도 그렇다.
-  // 탭과 기간은 스토어에 있어 새로 마운트하는 것만으로는 돌아가지 않는다.
-  it('언마운트하면 보는 기간을 주간 · 이번 주로 돌린다', async () => {
+  // 가계부로 옮길 때는 마운트된 채로 떠나고, 수익·지출을 나갈 때는 언마운트된다. 탭과 기간은 스토어에 있어 둘 다 여기서 돌린다.
+  it('페이지를 떠나면 보는 기간을 주간 · 이번 주로 돌린다', async () => {
     const resetToCurrentWeek = jest.fn()
     mockStore({ resetToCurrentWeek })
     const view = await renderScreen()
     expect(resetToCurrentWeek).not.toHaveBeenCalled()
 
+    await leavePage()
+    expect(resetToCurrentWeek).toHaveBeenCalledTimes(1)
+
     await act(async () => {
       view.unmount()
     })
+    expect(resetToCurrentWeek).toHaveBeenCalledTimes(2)
+  })
 
-    expect(resetToCurrentWeek).toHaveBeenCalledTimes(1)
+  // 보스 관리는 이 화면 위에 열려서 이 화면이 마운트된 채다. 거기서 바꾼 파티 인원을 돌아올 때 읽지 않으면 옛 인원이 남는다.
+  it('다시 보일 때마다 파티 인원을 읽는다', async () => {
+    const loadPartyPlans = jest.fn().mockResolvedValue(undefined)
+    mockStore({ loadPartyPlans })
+    const view = await renderScreen()
+    expect(loadPartyPlans).toHaveBeenCalledTimes(1)
+
+    await act(async () => view.rerender(화면트리(false)))
+    expect(loadPartyPlans).toHaveBeenCalledTimes(1)
+
+    await act(async () => view.rerender(화면트리(true)))
+    expect(loadPartyPlans).toHaveBeenCalledTimes(2)
   })
 
   // 떠날 때 보는 기간이 이번 주로 돌아가므로, 지난 주 금액을 기억한 채 다시 들어오면 그 값에서 굴러간다.

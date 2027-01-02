@@ -13,6 +13,7 @@ import Svg, { Path, Polyline } from 'react-native-svg'
 import { Text } from '../../components/atoms'
 import { AnchoredPopover } from '../../components/molecules/Popover/Popover'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import type { CategoryTotal } from '@maple-routine/core/features/stats/aggregate'
 import type { PopoverAnchorRect } from '../../hooks/useAnchoredPopover'
 import { formatMesoCompact } from '@maple-routine/core/lib/cashbook/meso-compact'
@@ -84,7 +85,7 @@ export const CategorySection = memo(function CategorySection(props: {
   const progress = useRevealProgress(props.revealed ?? true, props.replayKey)
   const [width, setWidth] = useState<number>(CATEGORY_DONUT_BASE.width)
   /** 팝오버를 연 조각과 그때의 항목 목록. 기간이 바뀌어 목록이 달라지면 저절로 닫힌다 */
-  const [openFor, setOpenFor] = useState<{
+  const [openFor, setOpenFor] = usePageState<{
     items: readonly CategoryTotal[]
     key: string
     anchor: PopoverAnchorRect | null

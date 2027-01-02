@@ -504,8 +504,8 @@ export function BottomBar({ page, pageBelow, navigation }: BottomBarProps): Reac
     }),
   ]
   const themeKey = [definition.mode, definition.bg, colors.bar].join('|')
+  // 창 폭은 넣지 않는다. 줄의 길이가 그대로면 태블릿을 돌려도 그림이 같다.
   const lensSignature = [
-    screenLayout.windowWidthPx,
     vertical ? 'v' : 'h',
     fullLength,
     themeKey,

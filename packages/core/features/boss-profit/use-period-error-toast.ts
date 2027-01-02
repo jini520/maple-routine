@@ -13,8 +13,8 @@ import { useToastStore } from '../toast/store'
 // 때문이다. 그래서 기간 키를 가드로 쓰되 로딩이 시작되면 비운다. 그러지 않으면 다시 시도를
 // 눌러 같은 기간이 또 실패했을 때 아무 반응이 없다.
 //
-// 가드는 훅의 ref 가 아니라 모듈에 둔다. 떠난 페이지는 보이지 않는 채로 새로 마운트되고 기간 값은 쿼리 캐시에 남는데, ref 는
-// 그 수명이 화면과 같아 사용자가 닫은 실패를 다른 페이지 위에 다시 띄운다. 이 훅을 부르는 화면은 보스 수익 하나다.
+// 가드는 훅의 ref 가 아니라 모듈에 둔다. 수익·지출을 나갔다 들어오면 화면이 새로 마운트되고 기간 값은 쿼리 캐시에 남는데,
+// ref 는 그 수명이 화면과 같아 사용자가 닫은 실패를 다시 띄운다. 이 훅을 부르는 화면은 보스 수익 하나다.
 let announcedPeriodKey: string | null = null
 
 export function resetPeriodLoadErrorToastForTests(): void {

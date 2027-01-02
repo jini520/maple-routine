@@ -32,7 +32,11 @@ export function useRevealProgress(revealed: boolean, replayKey = ''): SharedValu
   const reduceMotion = useReducedMotion()
   const progress = useSharedValue(revealed && reduceMotion ? 1 : 0)
   useEffect(() => {
-    if (!revealed) return
+    if (!revealed) {
+      // 페이지를 떠나 보임이 풀리면 처음으로 돌린다. 두면 다시 보이는 순간 다 자란 그래프가 한 번 비친다.
+      progress.value = 0
+      return
+    }
     if (reduceMotion) {
       progress.value = 1
       return

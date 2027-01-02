@@ -10,7 +10,6 @@
  * 폰은 도넛 줄 아래에 순위가 오고, 태블릿은 폭이 남아 도넛 줄 오른쪽에 순위가 선다.
  */
 
-import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { Path } from 'react-native-svg'
 
@@ -20,6 +19,7 @@ import { UnknownCharacterFace } from '../../../components/molecules/CharacterAva
 import { AnchoredPopover } from '../../../components/molecules/Popover/Popover'
 import { Segment } from '../../../components/molecules/Segment/Segment'
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import type { CategoryTotal } from '@maple-routine/core/features/stats/aggregate'
 import { categorySlices } from '@maple-routine/core/features/stats/slices'
 import { useScreenLayout } from '../../../lib/screen-layout'
@@ -210,7 +210,7 @@ function RankRow(props: {
 
 export function WeeklyIncomeWidget({ data }: WidgetProps): React.JSX.Element {
   const { definition } = useThemeAppearance()
-  const [mode, setMode] = useState<WeeklyIncomeMode>('순수익')
+  const [mode, setMode] = usePageState<WeeklyIncomeMode>('순수익')
   const view: WeeklyIncomeView = data.weeklyIncome
   const rise = definition.riseInk
   const fall = definition.fallInk

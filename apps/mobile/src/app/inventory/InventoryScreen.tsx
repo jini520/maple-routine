@@ -2,7 +2,7 @@
  * 인벤토리. 팔지 않고 가진 아이템(미입력 보스 드롭 · 솔 에르다 조각 · 다른 경로로 넣은 아이템)을 게임 인벤토리처럼 칸으로
  * 모은다. 칸을 누르면 그 칸을 가리키는 팝오버에 할 수 있는 일의 글자만 선다.
  */
-import { useState, type ComponentProps } from 'react'
+import type { ComponentProps } from 'react'
 import { Image, Pressable, View } from 'react-native'
 
 import { Spinner, Text } from '../../components/atoms'
@@ -17,6 +17,7 @@ import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHe
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { TutorialAnchor } from '../../lib/tutorial-anchor'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { closeInputCard, openInputCard } from '@maple-routine/core/features/input-card/store'
 import { loadDropForSale, removeInventoryRemaining, sellDrop, skipDrop } from '@maple-routine/core/features/inventory/actions'
@@ -49,13 +50,13 @@ import { InventorySaleSheet } from './InventorySaleSheet'
 type Sheet = { kind: 'huntSale'; itemKey: string; owner: HuntOwner } | { kind: 'itemSale'; cell: InventoryItemCell } | { kind: 'edit'; cell: InventoryItemCell } | { kind: 'add' }
 
 export function InventoryScreen(): React.JSX.Element {
-  const [now] = useState(() => new Date())
+  const [now] = usePageState(() => new Date())
   const { data, records } = useInventory(now)
   const gradeContext = useMvpGradeContext()
-  const [tab, setTab] = useState<InventoryTab>('all')
-  const [menu, setMenu] = useState<{ cell: InventoryCell; rect: CellRect | null } | null>(null)
-  const [sheet, setSheet] = useState<Sheet | null>(null)
-  const [deleting, setDeleting] = useState<InventoryItemCell | null>(null)
+  const [tab, setTab] = usePageState<InventoryTab>('all')
+  const [menu, setMenu] = usePageState<{ cell: InventoryCell; rect: CellRect | null } | null>(null)
+  const [sheet, setSheet] = usePageState<Sheet | null>(null)
+  const [deleting, setDeleting] = usePageState<InventoryItemCell | null>(null)
   /** 메뉴의 `기록 안함` 이 서버 답을 기다린다. 메뉴는 그동안 열려 있다 */
   const skipWait = useSaveWait(() => setMenu(null))
   /** 삭제 확인의 `삭제` 가 서버 답을 기다린다. 확인 창은 그동안 열려 있다 */

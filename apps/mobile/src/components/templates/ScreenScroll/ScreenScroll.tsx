@@ -1,3 +1,4 @@
+import { usePageLeave } from '@maple-routine/core/features/page-visit/page-state'
 import { useInDemo } from '../../../lib/demo-stage'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import {
@@ -167,6 +168,7 @@ export function ScreenScroll({
     [ref],
   )
   useScrollToTopTarget(scrollerRef)
+  usePageLeave(() => scrollerRef.current?.scrollTo({ y: 0, animated: false }))
   // 훅이라 조건부로 못 부른다. 당김이 없는 화면에서는 아무도 이 값을 안 읽는다.
   const pull = usePullRefresh(onRefresh ?? (() => Promise.resolve()))
   // 위아래 **둘 다 인셋이 아니라 하한이 깔린 값**이다.

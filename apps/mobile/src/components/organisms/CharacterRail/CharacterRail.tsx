@@ -10,6 +10,8 @@
  * 좌우에 패딩을 가진 상자 안에 넣지 말 것. 그러면 스크롤이 그 여백 안쪽에서 잘려 더 있다 가
  * 안 보인다. 태블릿에서 스크롤 셸이 본문 좌우에 비우는 폭만은 레일이 스스로 넘어 화면 끝까지 간다.
  */
+import { usePageLeave } from '@maple-routine/core/features/page-visit/page-state'
+import { useRef } from 'react'
 import { ScrollView, View } from 'react-native'
 
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
@@ -45,9 +47,12 @@ export interface CharacterRailProps {
 export function CharacterRail(props: CharacterRailProps): React.JSX.Element {
   const layout = useScreenLayout()
   const outsetPx = isTabletLayout(layout) ? layout.bodyInsetPx : 0
+  const scroller = useRef<ScrollView>(null)
+  usePageLeave(() => scroller.current?.scrollTo({ x: 0, animated: false }))
   return (
     <View testID="character-rail" style={outsetPx > 0 ? { marginHorizontal: -outsetPx } : undefined}>
       <ScrollView
+        ref={scroller}
         testID="character-rail-scroll"
         horizontal
         // 스크롤바를 안 그린다. **더 있다** 는 잘린 초상화가 말한다(ADR 대가에 적힌 그 값이다).

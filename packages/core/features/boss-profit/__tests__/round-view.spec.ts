@@ -84,8 +84,8 @@ it('이름은 스케줄 캐시, 없으면 기본 정보에서 읽고, 둘 다 �
   expect(view.characterIssues).toEqual({ a: 'failed', b: 'failed' })
 })
 
-// 토스트는 이미 알린 이름 배열을 기억한다. 떠난 페이지는 새로 마운트되므로, 마운트마다 새 배열이면 같은 회차의 실패를 보이지
-// 않는 페이지에서 다시 알린다.
+// 토스트는 이미 알린 이름 배열을 기억한다. 수익·지출을 나갔다 들어오면 화면이 새로 마운트되므로, 마운트마다 새 배열이면 같은
+// 회차의 실패를 다시 알린다.
 describe('실패 캐릭터 이름 배열', () => {
   const outcomes = { a: { isStale: true, syncedAt: null, error: { kind: 'network' } } } as const
 

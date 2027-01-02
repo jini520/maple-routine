@@ -18,8 +18,9 @@
  * @see docs/features/today.md 정책
  */
 
+import { usePageLeave } from '@maple-routine/core/features/page-visit/page-state'
 import { TodayLoadingModal } from './TodayLoadingModal'
-import { useEffect, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { View } from 'react-native'
 
 import { queryKeys } from '@maple-routine/core/features/query/keys'
@@ -77,9 +78,9 @@ export function TodayScreen(): React.JSX.Element {
   // 스케줄은 캐시에서 온다. 두 훅이 같은 회차를 보므로 마운트 · 복귀의 자동 조회는 한 번이다.
   const content = useContentSchedule()
   const boss = useBossSchedule()
-  const contentStore = useContentSchedulerStore()
-  const bossStore = useBossSchedulerStore()
-  const { mode } = useTrackingModeStore()
+  const manualContentByOcid = useContentSchedulerStore((state) => state.manualTrackedByOcid)
+  const manualBossByOcid = useBossSchedulerStore((state) => state.manualTrackedByOcid)
+  const mode = useTrackingModeStore((state) => state.mode)
   // 저장이 캐시를 덮어 파티 스케줄 탭에서 고친 것이 위젯 10 에 바로 선다. 키 없는 부계정 캐릭터의 보스는 뺀 목록이다.
   const { appointments: partyAppointments } = usePartyAppointments()
   const { parties } = useParties()
@@ -121,9 +122,8 @@ export function TodayScreen(): React.JSX.Element {
   const mapleIds = useMapleIdOwners(orderedOcids)
   const selectedSharedMapleId = useTodaySharedMapleIdStore((state) => state.mapleId)
   const resetSharedMapleId = useTodaySharedMapleIdStore((state) => state.reset)
-  // 페이지를 떠나면 이 화면이 새로 마운트되므로 언마운트가 곧 떠날 때다. 고른 메이플 ID 는 화면 밖 스토어에 있어 새로
-  // 마운트하는 것만으로는 첫 메이플 ID 로 돌아가지 않는다.
-  useEffect(() => resetSharedMapleId, [resetSharedMapleId])
+  // 고른 메이플 ID 는 화면 밖 스토어에 있다.
+  usePageLeave(resetSharedMapleId)
   const mapleIdNames = useMapleIdNamesStore((state) => state.names)
   const nexonMaintenance = useNexonMaintenanceStore((state) => state.active)
 
@@ -139,8 +139,8 @@ export function TodayScreen(): React.JSX.Element {
     trackingMode: mode,
     // 계열마다 주인이 다르다. 컨텐츠 멤버십을 보스 스토어 사본에서 읽으면 수동 컨텐츠를
     // 추가해도 이 화면만 옛 값에 굳는다.
-    manualContentByOcid: contentStore.manualTrackedByOcid,
-    manualBossByOcid: bossStore.manualTrackedByOcid,
+    manualContentByOcid,
+    manualBossByOcid,
     manualCompletedByOcid: boss.manualCompletedByOcid,
     characterIssues: round.characterIssues,
     // 이번 주 행은 주간 보스 + 그 주에 선 월간 보스다. 자르는 일은 기간 스냅샷이 했다. 뷰모델은 다시 자르지 않는다.

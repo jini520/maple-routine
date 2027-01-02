@@ -16,11 +16,12 @@
  * **이 화면에는 고정 헤더(`PageHeader`)를 두지 않는다**. 고정 헤더를 다시 판단할 조건은 *"행이 늘어
  * 세로가 길어지면"* 인데, 설정을 내보내 **순감**이라 조건에 걸리지 않는다.
  */
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, type ReactNode } from 'react'
 import { Platform, Pressable, View } from 'react-native'
 import { useRoute, type RouteProp } from '@react-navigation/native'
 
 
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { useToastStore } from '@maple-routine/core/features/toast/store'
 import type { TutorialPage } from '@maple-routine/core/features/tutorial/steps'
 import { playTutorial, stopTutorial } from '@maple-routine/core/features/tutorial/store'
@@ -160,14 +161,14 @@ export function SettingsScreen(): React.JSX.Element {
   // 상태 CTA 가 캐릭터 관리를 **열어 둔 채로** 이 탭에 보낸다.
   // 목적지가 모달에서 화면으로 바뀌어도 계약은 그대로다.
   //
-  // 파라미터는 **마운트 직후 지운다**. 탭 파라미터는 스택에 남아, 안 지우면 탭을 떠났다 돌아올
-  // 때마다 그 화면이 다시 밀려 들어온다.
+  // 파라미터는 **받자마자 지운다**. 탭 파라미터는 스택에 남아, 안 지우면 탭을 떠났다 돌아올
+  // 때마다 그 화면이 다시 밀려 들어온다. 이 화면은 한 번 열면 마운트된 채라 마운트할 때만 읽으면 안 된다.
+  const openPicker = route.params?.openPicker
   useEffect(() => {
-    if (route.params?.openPicker !== true) return
+    if (openPicker !== true) return
     navigation.setParams({ openPicker: undefined })
     navigation.navigate('SettingsCharacters')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [openPicker, navigation])
 
   // 다섯 분류의 목록은 쿼리 캐시에서 온다. 저장된 목록이 먼저 서고, 들어올 때마다 다시 받는다. 실패한 분류는 든 값이 선다.
   // 앱 복귀에도 받는다. 전에는 포커스 사건이 없어 더보기를 연 채 돌아오면 새 글이 안 섰다.
@@ -182,9 +183,9 @@ export function SettingsScreen(): React.JSX.Element {
     if (allFailed) useToastStore.getState().showError('소식을 불러오지 못했습니다')
   }, [])
 
-  const [showContact, setShowContact] = useState(false)
+  const [showContact, setShowContact] = usePageState(false)
 
-  const [showTutorials, setShowTutorials] = useState(false)
+  const [showTutorials, setShowTutorials] = usePageState(false)
   const tutorialLayout = useTutorialLayout()
 
   // 튜토리얼은 화면 위에 뜬다. 재생하는 동안 알림을 눌러 다른 화면으로 가면 그 화면을 덮는다.
