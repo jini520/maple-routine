@@ -1,8 +1,9 @@
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, type QueryKey } from '@tanstack/react-query'
+import { persistQueryClientRestore, persistQueryClientSave } from '@tanstack/react-query-persist-client'
 
 import { queryClient } from '../client'
 import { queryKeys } from '../keys'
-import { QUERY_CACHE_BUSTER, createQueryPersistOptions, shouldPersistQuery, stopQueryPersist } from '../persist'
+import { QUERY_CACHE_BUSTER, createQueryPersistOptions, shouldPersistQuery, stopQueryPersist, type QueryShapes } from '../persist'
 
 jest.mock('../../../storage/query-cache', () => ({
   getQueryCache: jest.fn(),
@@ -72,6 +73,76 @@ describe('createQueryPersistOptions', () => {
 
     await options.persister.removeClient()
     expect(storage.removeQueryCache).toHaveBeenCalledWith('query-cache')
+  })
+})
+
+// 쿼리 하나의 모양을 바꿨다고 전체를 버리면, 업데이트 직후 오프라인이거나 넥슨 점검일 때 화면이 모두 빈다.
+describe('모양 번호', () => {
+  const MASPI = queryKeys.marketMaspi()
+  const ITEMS = queryKeys.marketItems()
+  const ROUND = queryKeys.scheduleRound()
+  const SCHEDULE = queryKeys.schedule('a')
+  const BASIC = queryKeys.characterBasic('a')
+
+  let saved: string | null = null
+
+  beforeEach(() => {
+    saved = null
+    storage.getQueryCache.mockReset().mockImplementation(async () => saved)
+    storage.setQueryCache.mockReset().mockImplementation(async (_key: string, value: string) => {
+      saved = value
+    })
+    storage.removeQueryCache.mockReset().mockImplementation(async () => {
+      saved = null
+    })
+  })
+
+  /** 쿼리마다 값 하나씩 넣은 캐시를 그 모양 번호로 기기에 쓴다. */
+  async function save(shapes: QueryShapes, queryKeysToSave: readonly QueryKey[], value: unknown = '옛 값'): Promise<void> {
+    const client = testClient()
+    for (const queryKey of queryKeysToSave) {
+      client.setQueryData(queryKey, value)
+      client.getQueryCache().find({ queryKey })!.setOptions({ queryKey, meta: { persist: true } })
+    }
+    await persistQueryClientSave({ queryClient: client, ...createQueryPersistOptions(shapes) })
+  }
+
+  /** 기기에 쓴 캐시를 그 모양 번호로 올렸을 때 남은 쿼리의 열쇠. */
+  async function restoredKeys(shapes: QueryShapes): Promise<QueryKey[]> {
+    const client = testClient()
+    await persistQueryClientRestore({ queryClient: client, ...createQueryPersistOptions(shapes) })
+    return client.getQueryCache().getAll().map((query) => query.queryKey)
+  }
+
+  it('번호를 올린 종류의 쿼리만 버리고 나머지는 올린다', async () => {
+    await save({}, [MASPI, ITEMS, BASIC])
+
+    expect(await restoredKeys({ 'market-items': 2 })).toEqual([MASPI, BASIC])
+  })
+
+  it('새 번호로 다시 저장한 쿼리는 버리지 않는다', async () => {
+    await save({ 'market-items': 2 }, [ITEMS])
+
+    expect(await restoredKeys({ 'market-items': 2 })).toEqual([ITEMS])
+  })
+
+  // 이 규칙이 생기기 전의 앱이 저장한 캐시. 버리면 이 업데이트가 모든 기기의 캐시를 지운다.
+  it('번호 없이 저장된 캐시는 첫 모양으로 보고 올린다', async () => {
+    await save({}, [MASPI, ITEMS])
+    const { shapes: _shapes, ...old } = JSON.parse(saved!)
+    saved = JSON.stringify(old)
+
+    expect(await restoredKeys({ 'market-items': 2 })).toEqual([MASPI])
+  })
+
+  // 둘은 회차만 채운다. 웹은 받은 지 5분 안인 회차를 다시 받지 않아서, 회차만 남으면 그동안 빈 채로 선다.
+  it.each([
+    ['스케줄', { schedule: 2 }, [BASIC, MASPI]],
+    ['캐릭터 기본 정보', { 'character-basic': 2 }, [SCHEDULE, MASPI]],
+  ] as const)('%s 쿼리를 버리면 회차도 버린다', async (_name, shapes, kept) => {
+    await save({}, [ROUND, SCHEDULE, BASIC, MASPI])
+
+    expect(await restoredKeys(shapes)).toEqual(kept)
   })
 })
 
