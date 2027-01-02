@@ -244,7 +244,7 @@
 | `lib/nativewind-interop.ts` | 써드파티 컴포넌트의 `className` 등록(`Svg` · `LinearGradient` · `AnimatedView` · `withIconInterop`) |
 | `components/atoms/Text/font-scaling.ts` · `app-font.ts` | 글자 크기 · 줄 높이에 앱 배수 곱하기 · 글꼴 이름과 기본 글자 스타일 |
 | `lib/text-size.ts` · `features/text-size/scale.ts` · `theme/text-scale.ts` | 글자 크기 네 단계와 배수 · 지금 배수를 담는 한 칸 저장소 · 그 칸에 상한을 걸어 읽는 훅(`useTextScale`) |
-| `lib/resolve-screen-layout.ts` · `lib/screen-layout.ts` | 화면 크기 구간과 콘텐츠 폭의 계산(`resolveScreenLayout`) · 창을 읽어 그 값을 내는 훅(`useScreenLayout`) |
+| `lib/resolve-screen-layout.ts` · `lib/screen-layout.ts` | 화면 크기 구간과 콘텐츠 폭의 계산(`resolveScreenLayout`) · 창을 읽어 그 값을 내는 훅(`useScreenLayout`)과 탭 화면마다 그 값을 내리는 감싸개(`ScreenLayoutProvider`) |
 | `lib/resolve-safe-area.ts` · `lib/safe-area.ts` | 화면이 쓰는 위아래 안전영역 값의 계산(안드로이드 하한 48 · 34, 오른쪽 레일 화면의 위쪽 + 24) · 인셋을 읽어 그 값을 내는 훅 |
 | `lib/image-aspect.ts` · `lib/image-crop-layout.ts` | 이미지 두 축 지정 · 크롭 배치 |
 | `lib/modal-max-height.ts` · `lib/modal-metrics.ts` · `lib/number-pad-metrics.ts` · `lib/default-keyboard-height.ts` · `lib/place-dropdown.ts` · `lib/popover-anchor.ts` | 모달 상한 · 화면 위 층의 창 높이 · 숫자 판 치수와 판정 · 첫 실행 키보드 높이 · 드롭다운과 팝오버 위치 · 꼬리 위치 |
