@@ -42,7 +42,7 @@ function LineBar(props: { height: number; className: string }): React.JSX.Elemen
 
 /** 0 선 위아래로 뻗은 막대 여덟과 아래 축 글자 자리 */
 function TrendChart(): React.JSX.Element {
-  const chartHeight = trendChartHeight(useScreenLayout())
+  const chartHeight = useScreenLayout(trendChartHeight)
   const plotHeight = chartHeight - TREND.topPad - TREND.axisBottom
   const zeroY = TREND.topPad + plotHeight / 2
   return (
@@ -80,7 +80,7 @@ function TrendChart(): React.JSX.Element {
  */
 function DonutChart(): React.JSX.Element {
   const [width, setWidth] = useState(0)
-  const maxHeight = donutMaxHeight(useScreenLayout())
+  const maxHeight = useScreenLayout(donutMaxHeight)
   const scale = Math.min(width / DONUT.width, maxHeight === undefined ? Infinity : categoryDonutScaleForHeight(maxHeight))
   const cx = DONUT.cx * scale
   const cy = DONUT.cy * scale

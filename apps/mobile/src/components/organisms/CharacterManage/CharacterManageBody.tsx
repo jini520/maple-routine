@@ -161,7 +161,7 @@ export function CharacterManageBody({
   revealsAccountSelect = false,
   onBackToSignIn,
 }: CharacterManageBodyProps): React.JSX.Element {
-  const isTablet = isTabletLayout(useScreenLayout())
+  const isTablet = useScreenLayout(isTabletLayout)
   const maintenance = useNexonMaintenanceStore((state) => state.active)
   const headerHeight = useSharedValue(0)
   const separatorTop = useSharedValue<number | null>(null)

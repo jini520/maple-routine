@@ -115,7 +115,7 @@ export function SettingsBarOrderScreen(): React.JSX.Element {
   const { order, save } = useBarOrderStore()
   const [draft, setDraft] = useState<BarOrder>(order)
   const [actionBarHeightPx, setActionBarHeightPx] = useState(0)
-  const { contentWidthPx } = useScreenLayout()
+  const contentWidthPx = useScreenLayout((layout) => layout.contentWidthPx)
   // 바와 같은 상한이다. 넓은 화면에서 미리보기만 길어지면 칸이 바보다 벌어진다.
   const previewWidthPx = Math.min(contentWidthPx - PREVIEW_GUTTER_PX, BAR_MAX_WIDTH)
 

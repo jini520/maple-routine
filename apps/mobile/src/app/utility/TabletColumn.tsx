@@ -12,7 +12,7 @@ import { View } from 'react-native'
 import { isTabletLayout, useScreenLayout } from '../../lib/screen-layout'
 
 export function TabletColumn(props: { testID: string; className?: string; width?: number; children: ReactNode }): React.JSX.Element {
-  if (!isTabletLayout(useScreenLayout())) return <>{props.children}</>
+  if (!useScreenLayout(isTabletLayout)) return <>{props.children}</>
   return (
     <View testID={props.testID} className={props.className} style={{ width: props.width }}>
       {props.children}

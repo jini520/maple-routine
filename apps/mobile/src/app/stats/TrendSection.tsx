@@ -81,7 +81,7 @@ export const TrendSection = memo(function TrendSection(props: {
   const [width, setWidth] = useState(312)
   const [bubbleSize, setBubbleSize] = useState<{ width: number; height: number } | null>(null)
   const textScale = useTextScale()
-  const chartHeight = trendChartHeight(useScreenLayout())
+  const chartHeight = useScreenLayout(trendChartHeight)
 
   const series = totalsSeries(props.days, props.trend)
   const lastPeriodKey = props.trend[props.trend.length - 1].periodKey

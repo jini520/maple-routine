@@ -160,7 +160,7 @@ export function AppointmentTimeBand(props: AppointmentTimeBandProps): React.JSX.
   const dateTone: ValueTone = { invalid: false, muted, readOnly }
   const startTone: ValueTone = { ...dateTone, muted: muted || startUndecided }
   const endTone: ValueTone = { ...startTone, invalid: props.endInvalid && !startUndecided }
-  const isTablet = isTabletLayout(useScreenLayout())
+  const isTablet = useScreenLayout(isTabletLayout)
   const stacked = isTablet && byWeekday
 
   return (

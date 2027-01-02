@@ -69,12 +69,12 @@ export function PeriodStepper(props: {
   rangeTestID?: string
   yearTestID?: string
 }): React.JSX.Element {
-  const layout = useScreenLayout()
+  const kind = useScreenLayout((layout) => layout.kind)
   return (
     <View
       testID={props.testID}
       className="my-3 flex-row items-center gap-1 rounded-full bg-control-track p-1"
-      style={stepperWidthStyle(layout)}
+      style={stepperWidthStyle({ kind })}
     >
       {props.jumpBack !== undefined && <Arrow arrow={props.jumpBack} icon={ChevronsLeftIcon} />}
       <Arrow arrow={props.prev} icon={ChevronLeftIcon} />

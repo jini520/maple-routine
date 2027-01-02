@@ -72,7 +72,7 @@ export function ItemSplitScreen(): React.JSX.Element {
   const { unit, salePriceMeso, transfer } = split
   const saleInput = useRef<TextInputHandle>(null)
   const percentInput = useRef<TextInputHandle>(null)
-  const tablet = isTabletLayout(useScreenLayout())
+  const tablet = useScreenLayout(isTabletLayout)
 
   return (
     <ScreenScroll

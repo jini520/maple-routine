@@ -39,7 +39,7 @@ export function CrystalSummaryChip(props: {
 }): React.JSX.Element | null {
   const nameOf = useMapleIdNameOf()
   // 한 칸 배치는 카드 폭을 채우고, 두 칸 배치는 금액 오른쪽에 글자만큼 선다.
-  const fill = characterListWidth(useScreenLayout()) === undefined ? 'flex-1 ' : ''
+  const fill = useScreenLayout(characterListWidth) === undefined ? 'flex-1 ' : ''
   const monthlyOnly = props.variant === 'monthly'
   // 구조 분해가 필수다. `popover.toggle` 처럼 프로퍼티로 읽으면 `react-hooks/refs` 가 그 접근을
   // 렌더 중 ref 접근으로 본다. 훅이 안에서 `useRef` 를 쓴다.

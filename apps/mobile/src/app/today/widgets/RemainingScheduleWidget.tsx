@@ -245,7 +245,7 @@ function ScheduleColumn(props: { row: ScheduleRowView; cycle: Cycle; widthPx: nu
 /** 태블릿의 칸 전부. 한 줄에 `perLine` 칸씩이고 같은 줄의 칸은 높이가 같다 */
 function ScheduleColumns(props: { rows: readonly ScheduleRowView[]; cycle: Cycle; perLine: number }): React.JSX.Element {
   const { rows, perLine } = props
-  const widthPx = columnWidthPx(useScreenLayout().bodyWidthPx, perLine)
+  const widthPx = columnWidthPx(useScreenLayout((layout) => layout.bodyWidthPx), perLine)
   const lines = Array.from({ length: Math.ceil(rows.length / perLine) }, (_, line) => rows.slice(line * perLine, (line + 1) * perLine))
 
   return (
@@ -293,7 +293,7 @@ export function RemainingScheduleWidget({ data }: WidgetProps): React.JSX.Elemen
   }, [setCycle, setExpandedOcid])
 
   const rows = orderScheduleRows(data.schedule, CYCLE_OF[cycle])
-  const perLine = columnsPerLine(useScreenLayout().kind, rows.length)
+  const perLine = columnsPerLine(useScreenLayout((layout) => layout.kind), rows.length)
 
   return (
     <View testID="widget-remaining-schedule" className={perLine === null ? 'p-3' : 'gap-2.5 p-3.5'}>

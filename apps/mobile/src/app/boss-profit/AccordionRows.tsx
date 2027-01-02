@@ -14,10 +14,10 @@ const HALF_GAP_PX = 4
  * @example <AccordionRows>{weeklyRows.map((row) => bossRow(row))}</AccordionRows>
  */
 export function AccordionRows(props: { children: ReactNode }): React.JSX.Element {
-  const layout = useScreenLayout()
-  if (!isTabletLayout(layout)) return <>{props.children}</>
+  const kind = useScreenLayout((layout) => layout.kind)
+  if (!isTabletLayout({ kind })) return <>{props.children}</>
 
-  const wide = layout.kind === 'wide'
+  const wide = kind === 'wide'
   return (
     <View className="flex-row flex-wrap" style={{ marginHorizontal: -HALF_GAP_PX, rowGap: wide ? HALF_GAP_PX * 2 : 6 }}>
       {Children.toArray(props.children).map((row, index) => (

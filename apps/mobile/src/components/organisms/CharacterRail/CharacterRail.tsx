@@ -45,8 +45,7 @@ export interface CharacterRailProps {
 }
 
 export function CharacterRail(props: CharacterRailProps): React.JSX.Element {
-  const layout = useScreenLayout()
-  const outsetPx = isTabletLayout(layout) ? layout.bodyInsetPx : 0
+  const outsetPx = useScreenLayout((layout) => (isTabletLayout(layout) ? layout.bodyInsetPx : 0))
   const scroller = useRef<ScrollView>(null)
   usePageLeave(() => scroller.current?.scrollTo({ x: 0, animated: false }))
   return (

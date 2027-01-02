@@ -103,7 +103,7 @@ export function PartyTimeView(props: {
   onPressRow: (row: PartyRow) => void
 }): React.JSX.Element {
   const { weekStart, now, nameOf } = props
-  const isTablet = isTabletLayout(useScreenLayout())
+  const isTablet = useScreenLayout(isTabletLayout)
   const periodLabel = formatBossProfitPeriodLabel('weekly', weekStart, now)
   return (
     <ScreenScroll

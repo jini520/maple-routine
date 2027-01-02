@@ -19,7 +19,7 @@ import { WEEKLY_BOSS_CLEAR_LIMIT } from '@maple-routine/core/lib/boss/boss-match
 import type { MatchedBoss } from '@maple-routine/core/lib/boss/boss-matching'
 import type { BossDifficulty, ManualTrackedItem } from '@maple-routine/core/types'
 
-import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
+import { columnsOf, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { ScreenStack } from '../../../navigation/__tests__/screen-stack'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
@@ -1158,7 +1158,7 @@ describe('BossManageScreen: 태블릿', () => {
 
     expect(screen.getByTestId('character-rail')).toBeTruthy()
     expect(screen.queryByTestId('boss-manage-character')).toBeNull()
-    expect(screen.getAllByTestId('boss-manage-columns-row')[0].children).toHaveLength(2)
+    expect(columnsOf(screen.getAllByTestId('boss-manage-columns-cell')[0])).toBe(2)
   })
 
   it('가로는 레일 대신 왼쪽에 캐릭터 목록이 서고, 보스 줄은 두 열이다', async () => {
@@ -1171,7 +1171,7 @@ describe('BossManageScreen: 태블릿', () => {
     expect(within(listed()[0]).getByText('낟낟')).toBeTruthy()
     expect(within(listed()[0]).getByText('Lv.285')).toBeTruthy()
     expect(listed().map((one) => stateOf(one).selected)).toEqual([true, false])
-    expect(screen.getAllByTestId('boss-manage-columns-row')[0].children).toHaveLength(2)
+    expect(columnsOf(screen.getAllByTestId('boss-manage-columns-cell')[0])).toBe(2)
   })
 
   it('목록에서 다른 캐릭터를 누르면 보스 칸이 그 ocid 가 된다', async () => {

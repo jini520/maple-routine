@@ -29,7 +29,7 @@ export {
  */
 export function useTopSafeAreaPx(): number {
   const insets = useSafeAreaInsets()
-  const { edgeGapPx } = useScreenLayout()
+  const edgeGapPx = useScreenLayout((layout) => layout.edgeGapPx)
 
   return resolveTopSafeAreaPx({ insetTopPx: insets.top, platform: Platform.OS, edgeGapPx })
 }

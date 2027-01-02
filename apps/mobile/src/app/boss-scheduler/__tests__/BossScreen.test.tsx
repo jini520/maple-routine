@@ -21,7 +21,7 @@ import { WEEKLY_BOSS_CLEAR_LIMIT, type MatchedBoss } from '@maple-routine/core/l
 
 import { leavePage } from '../../../components/__tests__/leave-page'
 import { TestPage } from '../../../components/__tests__/TestPage'
-import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
+import { columnsOf, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { BossScreen } from '../BossScreen'
@@ -1376,17 +1376,17 @@ describe('BossScreen: 태블릿', () => {
     await 창(820, 1180)
     withTwo()
     await renderScreen()
-    const firstRow = (): AtomElement => within(boards()[0]).getAllByTestId('scheduler-board-cards-row')[0]
+    const columns = (): number => columnsOf(within(boards()[0]).getAllByTestId('scheduler-board-cards-cell')[0])
 
     expect(screen.queryByTestId('character-rail')).toBeNull()
     expect(boards()).toHaveLength(2)
     expect(within(boards()[1]).getByText('캐릭터2')).toBeTruthy()
     expect(within(boards()[1]).queryByLabelText('스우 파티 설정')).toBeNull()
-    expect(firstRow().children).toHaveLength(4)
+    expect(columns()).toBe(4)
 
     await 창(1180, 820)
 
-    expect(firstRow().children).toHaveLength(6)
+    expect(columns()).toBe(6)
   })
 
   // 판마다 캐릭터가 달라 모달이 누른 판의 캐릭터를 들어야 한다. 고른 캐릭터로 저장하면 첫 캐릭터의 파티가 바뀐다.

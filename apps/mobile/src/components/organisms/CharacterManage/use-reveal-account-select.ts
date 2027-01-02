@@ -25,7 +25,7 @@ export function useRevealAccountSelect(input: {
   const { enabled, scrollableRef, headerHeight, separatorTop } = input
   const bodyRef = useRef<View>(null)
   const revealed = useRef(false)
-  const { windowHeightPx } = useScreenLayout()
+  const windowHeightPx = useScreenLayout((layout) => layout.windowHeightPx)
   const topSafeAreaPx = useTopSafeAreaPx()
 
   const reveal = useCallback(

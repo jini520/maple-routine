@@ -177,7 +177,7 @@ function ExpBlock(props: { view: RepresentativeView; awaitsInfo: boolean }): Rea
 export function RepresentativeCharacterWidget({ data }: WidgetProps): React.JSX.Element {
   const view = data.representative
   const [picking, setPicking] = usePageState(false)
-  const tablet = isTabletLayout(useScreenLayout())
+  const tablet = useScreenLayout(isTabletLayout)
 
   if (view === null) {
     return (

@@ -32,7 +32,7 @@ export const BossSection = memo(function BossSection(props: {
   range: StatsRange
 }): React.JSX.Element {
   const [mode, setMode] = usePageState<Mode>('난이도별')
-  const tablet = isTabletLayout(useScreenLayout())
+  const tablet = useScreenLayout(isTabletLayout)
   const scroller = useRef<ScrollView>(null)
   usePageLeave(() => scroller.current?.scrollTo({ x: 0, animated: false }))
   const rows = bossTotalsBetween(props.days, props.range, mode === '보스별' ? 'boss' : 'difficulty')

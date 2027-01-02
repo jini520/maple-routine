@@ -117,7 +117,7 @@ export function CharacterAccordion(props: {
   defaultExpanded?: boolean
 }): React.JSX.Element {
   const { tab, loadedTab, loadedPeriodKey, dropsByRowKey } = useBossProfitContext()
-  const layout = useScreenLayout()
+  const kind = useScreenLayout((layout) => layout.kind)
   const [isOpenedByUser, setIsOpenedByUser] = usePageState(props.defaultExpanded ?? false)
   // 배지 글자는 원인만 말해서, 누르면 처방을 적은 설명 팝오버를 연다. 누른 배지를 재서 꼬리를 댄다.
   const {
@@ -206,7 +206,7 @@ export function CharacterAccordion(props: {
   )
   const Chevron = pick !== undefined ? ChevronRightIcon : isExpanded ? ChevronUpIcon : ChevronDownIcon
   // 폭 252 인 목록에는 이름과 금액이 한 줄에 못 선다. 금액이 이름 아래로 내려가고 화살표가 빠진다.
-  const stacked = pick !== undefined && layout.kind === 'mid'
+  const stacked = pick !== undefined && kind === 'mid'
 
   return (
     // 형제 순서가 곧 그리는 순서이고 `zIndex` 도 부모 안에서만 겨루므로 그 격리가 기본값이다.

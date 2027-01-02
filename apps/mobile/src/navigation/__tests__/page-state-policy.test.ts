@@ -102,7 +102,7 @@ const KEPT: Readonly<Record<string, readonly string[]>> = {
     'hooks/useRetryAfterFailure.ts#attempt',
     'hooks/useScreenSettled.ts#transitioning',
   ],
-  '한 번 만들고 바꾸지 않는 이름표': ['lib/native-modal-gate.ts#token', 'lib/open-overlays.ts#token'],
+  '한 번 만들고 바꾸지 않는 이름표나 객체': ['lib/native-modal-gate.ts#token', 'lib/open-overlays.ts#token', 'lib/screen-layout.ts#tab'],
   '떠남을 알리는 훅 자신': [
     'core/features/page-visit/page-state.ts#leaves',
     'core/features/page-visit/page-state.ts#left',

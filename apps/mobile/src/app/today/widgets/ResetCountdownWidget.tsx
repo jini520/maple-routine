@@ -116,7 +116,7 @@ function CountdownTiles(props: {
 export function ResetCountdownWidget({ data }: WidgetProps): React.JSX.Element {
   const { resets } = data
   const nowMs = useNowMs()
-  const { kind } = useScreenLayout()
+  const kind = useScreenLayout((layout) => layout.kind)
   const shape = kind === 'mid' || kind === 'wide' ? kind : 'phone'
   const tiles = (daily: string, weekly: string): React.JSX.Element => (
     <>

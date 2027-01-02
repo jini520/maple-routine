@@ -5,7 +5,7 @@ import { Dimensions } from 'react-native'
 import type { Party } from '@maple-routine/core/types/party'
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
 
-import { renderOverlay } from '../../../components/__tests__/render-atom'
+import { columnsOf, renderOverlay } from '../../../components/__tests__/render-atom'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
 import { FAB_DIAMETER_PX } from '../../../lib/fab-metrics'
 import { flattenStyle } from '../../../components/__tests__/render-atom'
@@ -206,8 +206,8 @@ describe('파티 시간 정하기 화면: 태블릿', () => {
     jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 820, height: 1180, scale: 2, fontScale: 1 })
     const view = await renderOverlay(<PartyTimeScreen />)
 
-    const rows = within(view.getByTestId('party-time-columns-row')).getAllByTestId('party-time-row')
-    expect(rows).toHaveLength(2)
-    expect(within(rows[0]!).getByText('시간 정하기')).toBeTruthy()
+    const cells = view.getAllByTestId('party-time-columns-cell')
+    expect(cells.map(columnsOf)).toEqual([2, 2])
+    expect(within(cells[0]!).getByText('시간 정하기')).toBeTruthy()
   })
 })

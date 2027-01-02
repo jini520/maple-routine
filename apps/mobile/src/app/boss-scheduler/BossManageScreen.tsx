@@ -372,9 +372,9 @@ export function BossManageView(props: BossManageViewProps): React.JSX.Element {
   // 고정 바가 덮는 높이. 그만큼 목록 아래를 비워야 마지막 행이 바 뒤에 숨지 않는다.
   const [actionBarHeightPx, setActionBarHeightPx] = useState(0)
   // 태블릿은 보스 줄이 두 열이다. 가로는 레일 대신 캐릭터 목록이 왼쪽에 서고 보스 목록은 오른쪽 판에 담긴다.
-  const layout = useScreenLayout()
-  const isTablet = isTabletLayout(layout)
-  const isWide = layout.kind === 'wide'
+  const kind = useScreenLayout((layout) => layout.kind)
+  const isTablet = isTabletLayout({ kind })
+  const isWide = kind === 'wide'
 
   // 링 없는 초상화 레일. 이름과 레벨만 싣는다(`rings: []`).
   const railEntries: CharacterRailEntry[] = characters.map((character) => ({

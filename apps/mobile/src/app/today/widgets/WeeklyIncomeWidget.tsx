@@ -256,7 +256,7 @@ export function WeeklyIncomeWidget({ data }: WidgetProps): React.JSX.Element {
   }
 
   const ranks = weeklyIncomeRanks(view.characters, mode)
-  const sideBySide = ranksBesideDonut(useScreenLayout())
+  const sideBySide = useScreenLayout(ranksBesideDonut)
   // 폰 폭 390 에서 도넛 줄이 갖는 폭. 이보다 좁으면 긴 분류 이름에서 금액이 줄 밖으로 밀린다. 순위가 없으면 폭을 다 쓴다.
   const donutLineClass = !sideBySide ? '' : ranks.length > 0 ? 'w-[330px] shrink-0' : 'min-w-0 flex-1'
 
