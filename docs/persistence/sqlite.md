@@ -117,7 +117,7 @@
 | `game_data_meta` | `id`(uuid, `key` 는 UNIQUE) | 사본의 표식(계약 판 · ETag). 칸과 한 트랜잭션으로 쓰고, 있으면 다 받은 사본이다 | `storage/game-data-copy.ts` | 남긴다 | [[ADR-020]] |
 | `usage_events` | `id`(uuid) | 서버로 보낼 사용 로그. 백그라운드로 갈 때와 다음 실행 때 통째로 꺼내 보내고, 꺼낸 줄은 지운다. 신원이 없는 기기에서 끝없이 자라지 않게 500줄까지만 둔다 | `storage/usage-events.ts` | 남긴다 | [[ADR-158]] |
 | `device_conversion` | 없음(한 줄) | 1.1.0 기기 변환이 마친 단계의 번호. 지우면 바뀐 표를 다시 바꾸려다 던진다 | `storage/sqlite/device-conversion.ts` | 남긴다 | [[ADR-286]] |
-| `query_cache` | `id`(uuid, `key` 는 UNIQUE) | TanStack Query 캐시의 사본. 저장 표식(`meta.persist`)이 있는 쿼리(넥슨의 스케줄 · 캐릭터 기본 정보 · 회차 · 메소 획득량 · 이벤트 월드 이름, 서버 · 넥슨의 공지 다섯 분류)만 키 하나의 JSON 으로 든다. 기기 DB 를 읽는 쿼리와 결산 · 직접 완료 · 캐릭터 목록 · 파티 약속은 저장하지 않는다 | `storage/query-cache.ts` | 지운다 (캐시) | [[ADR-142]] |
+| `query_cache` | `id`(uuid, `key` 는 UNIQUE) | TanStack Query 캐시의 사본. 저장 표식(`meta.persist`)이 있는 쿼리(넥슨의 스케줄 · 캐릭터 기본 정보 · 회차 · 캐릭터 목록 · 메소 획득량 · 이벤트 월드 이름, 서버 · 넥슨의 공지 다섯 분류, 서버의 시세)만 키 하나의 JSON 으로 든다. 쿼리 종류마다의 모양 번호(`shapes`)를 함께 적어, 번호가 다른 종류만 버린다. 기기 DB 를 읽는 쿼리와 결산 · 직접 완료 · 파티 약속은 저장하지 않는다 | `storage/query-cache.ts` | 지운다 (캐시) | [[ADR-142]] |
 
 ### 칸
 
