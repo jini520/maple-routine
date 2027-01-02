@@ -15,6 +15,7 @@ import { Segment } from '../../components/molecules/Segment/Segment'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { buildPopoverScopeVariables } from '../../theme/theme-vars'
 import { PopoverCaret } from '../../components/molecules/Popover/Popover'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { totalsSeries, type DaysByDate } from '@maple-routine/core/features/stats/aggregate'
 import { STATS_VALUE_MODES, statsValueOf, type StatsValueMode } from '@maple-routine/core/features/stats/character-bars'
 import type { StatsPeriodRange } from '@maple-routine/core/features/stats/periods'
@@ -74,9 +75,9 @@ export const TrendSection = memo(function TrendSection(props: {
   revealed?: boolean
 }): React.JSX.Element {
   const { definition } = useThemeAppearance()
-  const [mode, setMode] = useState<StatsValueMode>('순수익')
+  const [mode, setMode] = usePageState<StatsValueMode>('순수익')
   /** 고른 막대. 어느 구간 · 보기에서 골랐는지 함께 들어, 그것이 바뀌면 고름이 풀린다 */
-  const [picked, setPicked] = useState<{ scope: string; index: number } | null>(null)
+  const [picked, setPicked] = usePageState<{ scope: string; index: number } | null>(null)
   const [width, setWidth] = useState(312)
   const [bubbleSize, setBubbleSize] = useState<{ width: number; height: number } | null>(null)
   const textScale = useTextScale()

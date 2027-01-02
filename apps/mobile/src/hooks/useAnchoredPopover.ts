@@ -6,8 +6,9 @@
  * 보스 수익 화면 모듈을 통째로 평가한다. 훅이 `react` 와 `Dimensions` 밖에 안 써서 옮기는 데 걸리는 것이
  * 없다.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { Dimensions, View } from 'react-native'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 
 /** 트리거의 **윈도우 기준** 사각형. 웹 `DOMRect` 자리. `measureInWindow` 가 주는 네 값 그대로다. */
 export interface PopoverAnchorRect {
@@ -42,8 +43,8 @@ export interface AnchoredPopover {
  */
 export function useAnchoredPopover(): AnchoredPopover {
   const nodeRef = useRef<View | null>(null)
-  const [isOpen, setIsOpen] = useState(false)
-  const [anchor, setAnchor] = useState<PopoverAnchorRect | null>(null)
+  const [isOpen, setIsOpen] = usePageState(false)
+  const [anchor, setAnchor] = usePageState<PopoverAnchorRect | null>(null)
 
   const ref = useCallback((node: View | null) => {
     nodeRef.current = node
@@ -73,7 +74,7 @@ export function useAnchoredPopover(): AnchoredPopover {
       setAnchor(null)
     })
     return () => subscription.remove()
-  }, [isOpen])
+  }, [isOpen, setIsOpen, setAnchor])
 
   return { ref, isOpen, anchor, toggle, close }
 }

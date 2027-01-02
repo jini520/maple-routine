@@ -4,11 +4,11 @@
  * 처음에는 오늘 한 줄로 접혀 있고, 펼치면 요일 일곱 줄이다. 접힘은 기기에 적지 않아 열 때마다 접힌 채로 시작한다.
  * 오늘이 없는 다른 주는 접을 줄이 없어 펼친 채로 보인다. 막대를 누르면 그 회차 카드로 가도록 열쇠를 넘긴다.
  */
-import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { ChevronDownIcon, ChevronUpIcon, Text } from '../../components/atoms'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import type { TimelineDay, TimelineTone } from '@maple-routine/core/features/party-appointments/timeline'
 import { WEEKDAY_LABELS } from '@maple-routine/core/lib/calendar'
 
@@ -97,7 +97,7 @@ function TimelineRow(props: {
 }
 
 export function ScheduleTimeline(props: ScheduleTimelineProps): React.JSX.Element {
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = usePageState(false)
   const todayDay = props.days.find((day) => day.dateKey === props.todayKey)
   const collapsible = todayDay !== undefined
   const shown = collapsible && !expanded ? [todayDay] : props.days

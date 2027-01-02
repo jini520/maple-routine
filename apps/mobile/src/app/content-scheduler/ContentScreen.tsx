@@ -4,7 +4,8 @@
  * **이 화면에 걸린 ADR 이 스물하나다.** 대부분은 화면에 안 보이는 판단이라(캐시 우선 표시 · 실패의
  * 목적지 · 빈 상태의 판정 시점) 아래 주석이 그 자리를 지목한다.
  */
-import { memo, useCallback, useDeferredValue, useEffect } from 'react'
+import { usePageLeave } from '@maple-routine/core/features/page-visit/page-state'
+import { memo, useCallback, useDeferredValue } from 'react'
 import { Pressable, View } from 'react-native'
 
 import type { ManualTrackedItem } from '@maple-routine/core/types'
@@ -234,31 +235,25 @@ export function ContentScreen(): React.JSX.Element {
   const faq = useFaqSheet('content')
   // 스케줄은 캐시에서 온다. 마운트에 만료면 받고, 앱이 돌아오면 신선해도 받는다.
   const { status, characters: storeCharacters, error, trackedOcids, refresh } = useContentSchedule()
-  const {
-    manualTrackedByOcid,
-    // 탭은 스토어 소유다. 관리 페이지가 같은 값을 읽어 보던 탭 그대로 열린다.
-    activeTab,
-    setActiveTab,
-    selectedMapleId,
-    setSelectedMapleId,
-    resetView,
-  } = useContentSchedulerStore()
+  const manualTrackedByOcid = useContentSchedulerStore((state) => state.manualTrackedByOcid)
+  // 탭은 스토어 소유다. 관리 페이지가 같은 값을 읽어 보던 탭 그대로 열린다.
+  const activeTab = useContentSchedulerStore((state) => state.activeTab)
+  const setActiveTab = useContentSchedulerStore((state) => state.setActiveTab)
+  const selectedMapleId = useContentSchedulerStore((state) => state.selectedMapleId)
+  const setSelectedMapleId = useContentSchedulerStore((state) => state.setSelectedMapleId)
+  const resetView = useContentSchedulerStore((state) => state.resetView)
   // 고른 캐릭터는 컨텐츠 칸에 둔다. 컨텐츠 관리가 같은 칸을 쓴다.
   const { selectedOcid, select } = useCharacterSelection('content')
   const clearSelection = useCharacterSelectionStore((state) => state.clearSelection)
-  // 페이지를 떠나면 이 화면이 새로 마운트되므로 언마운트가 곧 떠날 때다. 화면 밖 스토어에 든 고른 캐릭터와 탭은 새로
-  // 마운트하는 것만으로는 처음으로 돌아가지 않아 여기서 돌린다.
-  useEffect(
-    () => () => {
-      clearSelection('content')
-      resetView()
-    },
-    [clearSelection, resetView],
-  )
+  // 고른 캐릭터와 탭은 화면 밖 스토어에 있다.
+  usePageLeave(() => {
+    clearSelection('content')
+    resetView()
+  })
   // **당김이 시작한 회차에만** 인디케이터가 돈다. 헤더 버튼·자동 조회는 같은
   // 재조회를 부르지만 인디케이터는 안 연다. 버튼은 자기 스피너와 **조회 중...** 을 이미 갖고 있고
   // 자동 조회는 원래 조용해야 하는 것이다.
-  const { mode } = useTrackingModeStore()
+  const mode = useTrackingModeStore((state) => state.mode)
   const navigation = useScreenNavigation()
   const openTab = useOpenTab()
   const topSafeAreaPx = useTopSafeAreaPx()

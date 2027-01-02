@@ -10,16 +10,16 @@
  *
  * @see docs/features/today.md 직접 완료 안내 줄
  */
-import { useState } from 'react'
 import { CheckCircle2Icon } from '../../components/atoms'
 import { InfoStrip } from '../../components/molecules/InfoStrip/InfoStrip'
 import { FaqSheet } from '../../components/organisms/FaqSheet/FaqSheet'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useManualCompletionBanner } from '@maple-routine/core/features/manual-completion/query'
 
 export function ManualCompletionBanner(): React.JSX.Element | null {
   const { visible, dismiss } = useManualCompletionBanner()
-  const [faqOpen, setFaqOpen] = useState(false)
+  const [faqOpen, setFaqOpen] = usePageState(false)
   const faq = useFaqSheet('manual-completion')
 
   if (!visible) return null

@@ -148,7 +148,7 @@ describe('useScheduleSyncErrorToast', () => {
     expect(showErrorMock).toHaveBeenCalledTimes(2)
   })
 
-  // 떠난 페이지는 보이지 않는 채로 새로 마운트된다. 사용자가 닫은 실패를 그때 다시 띄우면 다른 페이지 위에 뜬다.
+  // 그룹을 나갔다 들어오면 화면이 새로 마운트된다. 사용자가 닫은 실패를 그때 다시 띄우지 않는다.
   it('화면을 새로 마운트해도 이미 알린 실패는 다시 띄우지 않는다', async () => {
     const error: ScheduleSyncError = { kind: 'network' }
     const { unmount } = render(<Harness error={error} />)

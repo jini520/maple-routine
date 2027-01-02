@@ -9,6 +9,8 @@
  *
  * 열 머리 아래 얇은 줄은 목록 보기 시간표와 같은 0 ~ 24시 줄이다. 카드는 목록 보기와 같은 `OccurrenceCard` 의 작은 모양이다.
  */
+import { usePageLeave } from '@maple-routine/core/features/page-visit/page-state'
+import { useRef } from 'react'
 import { ScrollView, View } from 'react-native'
 
 import { CalendarClockIcon, Text } from '../../components/atoms'
@@ -123,6 +125,10 @@ export function AppointmentBoard(props: AppointmentBoardProps): React.JSX.Elemen
   const layout = useScreenLayout()
   const laneWidth = boardLaneWidthOf(layout.contentWidthPx)
   const outsetPx = isTabletLayout(layout) ? layout.bodyInsetPx : 0
+  const todayIndex = props.days.findIndex((day) => day.dateKey === props.todayKey)
+  const startX = todayIndex <= 0 ? 0 : todayIndex * (laneWidth + LANE_GAP) - LEFT_PEEK
+  const scroller = useRef<ScrollView>(null)
+  usePageLeave(() => scroller.current?.scrollTo({ x: startX, animated: false }))
   if (props.days.every((day) => startedOn(day).length === 0)) {
     return (
       <View className="px-4">
@@ -135,10 +141,9 @@ export function AppointmentBoard(props: AppointmentBoardProps): React.JSX.Elemen
       </View>
     )
   }
-  const todayIndex = props.days.findIndex((day) => day.dateKey === props.todayKey)
-  const startX = todayIndex <= 0 ? 0 : todayIndex * (laneWidth + LANE_GAP) - LEFT_PEEK
   return (
     <ScrollView
+      ref={scroller}
       testID="board-scroll"
       // 주를 옮기면 새로 세워 그 주의 처음 자리(오늘 열 또는 목요일)에서 연다. `contentOffset` 은 처음에만 읽힌다.
       key={props.days[0]?.dateKey}

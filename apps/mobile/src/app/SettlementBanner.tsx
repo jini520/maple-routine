@@ -20,10 +20,10 @@
  *
  * @see docs/features/today.md 결산 안내 줄
  */
-import { useState } from 'react'
 import { ClockIcon } from '../components/atoms'
 import { InfoStrip } from '../components/molecules/InfoStrip/InfoStrip'
 import { FaqSheet } from '../components/organisms/FaqSheet/FaqSheet'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { SETTLEMENT_BANNER_TITLE } from '@maple-routine/core/features/settlement/banner-text'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { useSettlementBanner } from '@maple-routine/core/features/settlement/query'
@@ -34,7 +34,7 @@ export function SettlementBanner(props: {
   detail: string
 }): React.JSX.Element | null {
   const { visible, dismiss } = useSettlementBanner()
-  const [faqOpen, setFaqOpen] = useState(false)
+  const [faqOpen, setFaqOpen] = usePageState(false)
   const faq = useFaqSheet('settlement')
 
   if (!visible) return null

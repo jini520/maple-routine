@@ -88,7 +88,7 @@ export interface BossSchedulerStore extends BossSchedulerState {
   saveBossManageDraft(ocid: string, draft: BossManageDraft): Promise<BossManageSaveResult>
   // 필터 전환에 네트워크가 없어 동기 세터다(보스 수익 setTab과 다른 점).
   setPartyFilter(filter: PartyFilter): void
-  /** 필터를 `전체` 로 돌리는 자리. 보스 스케줄러 화면이 언마운트될 때 부른다. */
+  /** 필터를 `전체` 로 돌리는 자리. 보스 스케줄러 페이지를 떠날 때 부른다. */
   resetPartyFilter(): void
 }
 

@@ -30,9 +30,9 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('창 크기는 useScreenLayout 으로 받는다', () => {
-  it('useWindowDimensions 를 읽는 파일은 허용 목록뿐이다', () => {
+  it('창 크기를 직접 읽는 파일은 허용 목록뿐이다', () => {
     const offenders = sourceFiles(SRC)
-      .filter((path) => /\buseWindowDimensions\b/.test(readFileSync(path, 'utf8')))
+      .filter((path) => /\buseWindowDimensions\b|\bDimensions\.get\('window'\)/.test(readFileSync(path, 'utf8')))
       .map((path) => relative(SRC, path))
       .filter((path) => !ALLOWED.has(path))
 

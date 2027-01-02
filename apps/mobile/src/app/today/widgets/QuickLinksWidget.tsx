@@ -4,10 +4,10 @@
  * 칸마다 갈 곳이 달라 타일 전체는 누를 수 없고 칸을 하나씩 누른다. 칸 아래 이름은 9px 짧은 이름이다. 한 줄에
  * 다섯 칸이면 칸 폭이 60px 안팎이라 그보다 크면 `캐릭터 관리` 가 한 줄에 안 들어간다.
  */
-import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { PencilIcon, Text } from '../../../components/atoms'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { QUICK_LINK_NAMES, QUICK_LINKS_PER_ROW, onlyOpenable } from '@maple-routine/core/features/quick-links/config'
 import { useThemeAppearance } from '../../../theme/context'
 import type { QuickLinkId } from '@maple-routine/core/types/quick-links'
@@ -23,7 +23,7 @@ function chunk(ids: readonly QuickLinkId[]): QuickLinkId[][] {
 }
 
 export function QuickLinksWidget({ data }: WidgetProps): React.JSX.Element {
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = usePageState(false)
   const open = useOpenQuickLink()
   const canOpen = useCanOpenQuickLink()
   const { tint, ink } = useQuickLinkColors()

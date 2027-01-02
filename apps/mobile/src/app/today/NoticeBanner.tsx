@@ -11,7 +11,6 @@
  *
  * @see docs/features/today.md 공지 배너 정책
  */
-import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import {
@@ -23,6 +22,7 @@ import {
   MegaphoneIcon,
   Text,
 } from '../../components/atoms'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { useNoticeBanner } from '@maple-routine/core/features/notice/notice-query'
 import { formatNoticeDate } from '@maple-routine/core/features/notice/format'
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
@@ -40,7 +40,7 @@ export function NoticeBanner(): React.JSX.Element | null {
    * 펼친 공지의 id. 불리언이 아닌 것이 요건이다. 불리언으로 두면 펼쳐 둔 채로 새 공지가 도착했을
    * 때 그것이 펼쳐진 채로 선다.
    */
-  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [expandedId, setExpandedId] = usePageState<string | null>(null)
 
   if (notice === null) return null
 

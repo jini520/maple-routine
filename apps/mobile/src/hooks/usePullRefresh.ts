@@ -12,7 +12,7 @@
  * 두면 두 스케줄러가 같은 스토어를 나눠 쓰는 자리에서 한쪽의 당김이 다른 쪽 인디케이터를 연다.
  */
 
-import { useState } from 'react'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 
 export interface PullRefresh {
   /** `RefreshControl` 의 `refreshing`. **당긴 회차 동안만** 참이다. */
@@ -28,7 +28,7 @@ export function usePullRefresh(
    */
   run: () => Promise<void>,
 ): PullRefresh {
-  const [refreshing, setRefreshing] = useState(false)
+  const [refreshing, setRefreshing] = usePageState(false)
 
   return {
     refreshing,

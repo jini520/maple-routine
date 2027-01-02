@@ -2,7 +2,7 @@
 // **명세를 읽어 다시 쓴 것**이다.
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
-import { useState } from 'react'
+import { create } from 'zustand'
 import { Dimensions } from 'react-native'
 
 import {
@@ -19,6 +19,8 @@ import { INITIAL_BOSS_CATALOG, setBossCatalog } from '@maple-routine/core/lib/bo
 import type { BossCatalog } from '@maple-routine/core/types/boss-catalog'
 import { WEEKLY_BOSS_CLEAR_LIMIT, type MatchedBoss } from '@maple-routine/core/lib/boss/boss-matching'
 
+import { leavePage } from '../../../components/__tests__/leave-page'
+import { TestPage } from '../../../components/__tests__/TestPage'
 import { renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
@@ -113,7 +115,7 @@ function mockSchedule(overrides: Partial<Schedule> = {}): Schedule {
 
 /**
  * 필터가 스토어 소유라 정적 목으로는 전환이 렌더에 반영되지 않는다.
- * 모킹된 훅도 렌더 중에 불리므로 여기서 `useState` 로 실물과 같은 "값 + 세터" 쌍을 흉내 낸다.
+ * 화면이 값마다 따로 구독하므로 시험용 스토어 하나를 함께 본다.
  */
 function mockStore(overrides: Partial<Store> = {}): Store {
   const base = {
@@ -127,10 +129,8 @@ function mockStore(overrides: Partial<Store> = {}): Store {
     ...overrides,
   } as Store
 
-  mockedStore.mockImplementation(() => {
-    const [partyFilter, setPartyFilter] = useState(base.partyFilter)
-    return { ...base, partyFilter, setPartyFilter }
-  })
+  const useStore = create<Store>((set) => ({ ...base, setPartyFilter: (partyFilter) => set({ partyFilter }) }))
+  mockedStore.mockImplementation(((selector: (state: Store) => unknown) => useStore(selector)) as never)
   return base
 }
 
@@ -757,11 +757,9 @@ describe('BossScreen: 솔로/파티 필터', () => {
   })
 })
 
-// `주간` 헤더는 카드가 한 장이라도 설 때만 선다. 헤더가 없으면 거기 얹히는 `n/12`·시즌 배지도 없다.
-// 필터가 비운 자리에 헤더만 서면 걸러진 카드가 아직 거기 있는 것으로 읽힌다.
-// 고른 캐릭터와 필터는 보스 스케줄러에 있는 동안만 남는다. 페이지를 떠나면 탭 화면을 새로 마운트하므로 언마운트가 곧 떠날 때다.
+// 고른 캐릭터와 필터는 보스 스케줄러에 있는 동안만 남는다. 떠나도 화면은 마운트된 채다.
 describe('BossScreen: 페이지를 떠날 때', () => {
-  it('언마운트하면 보스 칸을 비우고 필터를 전체로 돌린다. 컨텐츠 칸은 둔다', async () => {
+  it('보스 칸을 비우고 필터를 전체로 돌린다. 컨텐츠 칸은 둔다', async () => {
     mockSchedule({
       status: 'loaded',
       trackedOcids: ['ocid-1', 'ocid-2'],
@@ -769,20 +767,20 @@ describe('BossScreen: 페이지를 떠날 때', () => {
     })
     const store = mockStore()
     useCharacterSelectionStore.setState({ selectedOcidByPage: { content: 'ocid-1', boss: null } })
-    const view = await renderScreen()
+    await renderOverlay(<TestPage><BossScreen /></TestPage>)
     await press(screen.getAllByTestId('character-portrait')[1])
     expect(useCharacterSelectionStore.getState().selectedOcidByPage.boss).toBe('ocid-2')
     expect(store.resetPartyFilter).not.toHaveBeenCalled()
 
-    await act(async () => {
-      view.unmount()
-    })
+    await leavePage()
 
     expect(useCharacterSelectionStore.getState().selectedOcidByPage).toEqual({ content: 'ocid-1', boss: null })
     expect(store.resetPartyFilter).toHaveBeenCalledTimes(1)
   })
 })
 
+// `주간` 헤더는 카드가 한 장이라도 설 때만 선다. 헤더가 없으면 거기 얹히는 `n/12`·시즌 배지도 없다.
+// 필터가 비운 자리에 헤더만 서면 걸러진 카드가 아직 거기 있는 것으로 읽힌다.
 describe('BossScreen: 주간 헤더가 서는 조건', () => {
   const 검마 = boss({
     apiName: '검은 마법사',

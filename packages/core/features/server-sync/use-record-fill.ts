@@ -4,8 +4,9 @@
  *
  * @see docs/foundation/server-sync.md `받은 범위`
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect } from 'react'
 
+import { usePageState } from '../page-visit/page-state'
 import { missingRecords, type RecordNeed } from '../../lib/record-scope'
 import { useQuerySubscribed } from '../query/subscription'
 import { tryFillRecords } from './fill'
@@ -27,7 +28,7 @@ export function useRecordFill(need: RecordNeed): RecordFill {
   const scope = useRecordScopeStore((state) => state.scope)
   const missing = missingRecords(scope, need)
   const missingKey = missing === null ? null : JSON.stringify(missing)
-  const [failedKey, setFailedKey] = useState<string | null>(null)
+  const [failedKey, setFailedKey] = usePageState<string | null>(null)
   const failed = missingKey !== null && missingKey === failedKey
 
   useEffect(() => {
@@ -39,8 +40,8 @@ export function useRecordFill(need: RecordNeed): RecordFill {
     return () => {
       alive = false
     }
-  }, [visible, failed, missingKey])
+  }, [visible, failed, missingKey, setFailedKey])
 
-  const retry = useCallback(() => setFailedKey(null), [])
+  const retry = useCallback(() => setFailedKey(null), [setFailedKey])
   return { state: missingKey === null ? 'ready' : failed ? 'failed' : 'loading', retry }
 }

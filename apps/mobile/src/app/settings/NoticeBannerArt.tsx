@@ -5,9 +5,9 @@
  * 캐시샵 443×130 실측) 비율을 미리 정하고, 크기가 바뀌어도 잘리지 않게 `contain` 으로 그린다.
  */
 import { Image } from 'expo-image'
-import { useState } from 'react'
 import { View } from 'react-native'
 
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { noticeBannerRatio } from '@maple-routine/core/features/notice/notice-display'
 import type { Notice } from '@maple-routine/core/types/notice'
 
@@ -15,7 +15,7 @@ import type { Notice } from '@maple-routine/core/types/notice'
 export function NoticeBannerArt(props: { notice: Notice }): React.JSX.Element {
   const { notice } = props
   // 주소가 바뀌면 실패 기록도 새로 시작한다. 사본에서 받은 목록으로 바뀌며 주소가 생기는 경우다.
-  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const [failedUrl, setFailedUrl] = usePageState<string | null>(null)
   const url = notice.thumbnailUrl
   const showImage = url !== undefined && failedUrl !== url
 

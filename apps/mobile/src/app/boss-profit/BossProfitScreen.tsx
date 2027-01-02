@@ -15,10 +15,11 @@
  *
  * @see docs/features/boss-profit.md 의 `보스 수익 화면`
  */
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
 import type { ScrollView } from 'react-native'
 import { Image, Pressable, View } from 'react-native'
 
+import { usePageLeave, usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { appImage } from '@maple-routine/core/lib/assets/asset-lookup'
 
 import { useBossProfitPeriod } from '@maple-routine/core/features/boss-profit/period-query'
@@ -29,6 +30,7 @@ import { useBossProfitStore } from '@maple-routine/core/features/boss-profit/sto
 import { usePeriodLoadErrorToast } from '@maple-routine/core/features/boss-profit/use-period-error-toast'
 import { queryKeys } from '@maple-routine/core/features/query/keys'
 import { useResetBoundaryTick } from '@maple-routine/core/features/query/reset-timer'
+import { useQuerySubscribed } from '@maple-routine/core/features/query/subscription'
 import { refreshSchedules } from '@maple-routine/core/features/schedule-sync/schedule-query'
 import { useCharacterProfiles, useTrackedOcids } from '@maple-routine/core/features/schedule-sync/use-schedule-queries'
 import { useRecordSummaryPrefetch } from '@maple-routine/core/features/server-sync/record-summary'
@@ -110,21 +112,19 @@ const EMPTY_DROPS: Record<string, RecordedDrop[]> = {}
 
 export function BossProfitScreen(): React.JSX.Element {
   const faq = useFaqSheet('profit')
-  const {
-    tab,
-    periodKey,
-    setTab,
-    goToCurrentPeriod,
-    followCurrentPeriod,
-    resetToCurrentWeek,
-    goToPreviousPeriod,
-    goToNextPeriod,
-    retryPeriod,
-    setRowParty,
-    partyPlans,
-    loadPartyPlans,
-    setBossDrops,
-  } = useBossProfitStore()
+  const tab = useBossProfitStore((state) => state.tab)
+  const periodKey = useBossProfitStore((state) => state.periodKey)
+  const setTab = useBossProfitStore((state) => state.setTab)
+  const goToCurrentPeriod = useBossProfitStore((state) => state.goToCurrentPeriod)
+  const followCurrentPeriod = useBossProfitStore((state) => state.followCurrentPeriod)
+  const resetToCurrentWeek = useBossProfitStore((state) => state.resetToCurrentWeek)
+  const goToPreviousPeriod = useBossProfitStore((state) => state.goToPreviousPeriod)
+  const goToNextPeriod = useBossProfitStore((state) => state.goToNextPeriod)
+  const retryPeriod = useBossProfitStore((state) => state.retryPeriod)
+  const setRowParty = useBossProfitStore((state) => state.setRowParty)
+  const partyPlans = useBossProfitStore((state) => state.partyPlans)
+  const loadPartyPlans = useBossProfitStore((state) => state.loadPartyPlans)
+  const setBossDrops = useBossProfitStore((state) => state.setBossDrops)
   const ledger = useLedgerData()
   useRecordSummaryPrefetch()
   // 추적 목록 · 회차의 실패 · 기간의 값 셋 다 쿼리 캐시에서 온다. 이 화면은 사본을 들지 않는다.
@@ -175,24 +175,21 @@ export function BossProfitScreen(): React.JSX.Element {
   // 싣는다.
   useStaleCharactersToast(round.staleCharacterNames, round.hasNetworkFailure, () => void refreshSchedules())
 
-  // 미완료 행이 그릴 파티 인원과 비율. 기록이 아니라 설정이라 기간 로드와 따로 읽고, 추적 목록이
-  // 도착해야 읽을 수 있어 그 값이 바뀔 때 읽는다.
+  // 미완료 행이 그릴 파티 인원과 비율. 기록이 아니라 설정이라 기간 로드와 따로 읽는다. 이 화면 위에 연 보스 관리가 설정을
+  // 바꾸므로 다시 보일 때마다 읽는다.
+  const visible = useQuerySubscribed()
   useEffect(() => {
-    if (trackedOcids === null) return
+    if (!visible || trackedOcids === null) return
     void loadPartyPlans(trackedOcids, new Date())
-  }, [trackedOcids, loadPartyPlans])
+  }, [visible, trackedOcids, loadPartyPlans])
 
-  useEffect(() => {
-    // 페이지를 떠나면 이 화면이 새로 마운트되므로 언마운트가 곧 떠날 때다. 탭과 기간은 화면 밖 스토어에 있어 새로
-    // 마운트하는 것만으로는 주간 · 이번 주로 돌아가지 않는다.
-    return () => {
-      resetToCurrentWeek()
-      // 총 수익 키에는 기간이 없어서, 기억을 남기면 다시 들어올 때 떠나기 전 기간의 금액에서 이번 주 금액으로 굴러간다.
-      forgetCountUp('total|weekly')
-      forgetCountUp('total|monthly')
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  // 탭과 기간은 화면 밖 스토어에 있다.
+  usePageLeave(() => {
+    resetToCurrentWeek()
+    // 총 수익 키에는 기간이 없어서, 기억을 남기면 다시 들어올 때 떠나기 전 기간의 금액에서 이번 주 금액으로 굴러간다.
+    forgetCountUp('total|weekly')
+    forgetCountUp('total|monthly')
+  })
 
   // `null` 은 0명이 아니라 저장소를 아직 안 읽었다는 뜻이다. 둘을 묶으면 콜드 스타트 첫 페인트가
   // 아직 모르는 사실을 단정한다.
@@ -383,7 +380,7 @@ export function BossProfitView({ scrollRef, ...props }: BossProfitViewProps): Re
   const listWidth = characterListWidth(useScreenLayout())
   const beside = listWidth !== undefined
   // 태블릿 왼쪽 목록에서 누른 캐릭터. 아직 안 눌렀으면 `null` 이다. 카드의 key 에 기간이 들어 있어 카드가 들면 기간을 옮길 때 잊는다.
-  const [pickedOcid, setPickedOcid] = useState<string | null>(null)
+  const [pickedOcid, setPickedOcid] = usePageState<string | null>(null)
   const periodLabel = formatBossProfitPeriodLabel(tab, periodKey, now)
   // 총 수익 내역 상자. 카드·보스 행과 같은 상자를 쓴다.
   const {

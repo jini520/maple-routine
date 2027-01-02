@@ -7,8 +7,9 @@
  * @example
  * const { selectedOcid, select } = useCharacterSelection('boss')
  */
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 
+import { usePageState } from '../page-visit/page-state'
 import { useCharacterSelectionStore, type SelectionPage } from './store'
 
 export interface CharacterSelection {
@@ -21,14 +22,14 @@ export interface CharacterSelection {
 export function useCharacterSelection(page: SelectionPage | null): CharacterSelection {
   const shared = useCharacterSelectionStore((state) => (page === null ? null : state.selectedOcidByPage[page]))
   const selectShared = useCharacterSelectionStore((state) => state.select)
-  const [local, setLocal] = useState<string | null>(null)
+  const [local, setLocal] = usePageState<string | null>(null)
 
   const select = useCallback(
     (ocid: string) => {
       if (page === null) setLocal(ocid)
       else selectShared(page, ocid)
     },
-    [page, selectShared],
+    [page, selectShared, setLocal],
   )
 
   return { selectedOcid: page === null ? local : shared, select }

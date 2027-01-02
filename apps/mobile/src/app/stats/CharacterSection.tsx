@@ -8,6 +8,7 @@ import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reani
 import { DiskCachedImage, Text } from '../../components/atoms'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import type { CharacterTotals } from '@maple-routine/core/features/stats/aggregate'
 import { characterBarsOf, STATS_VALUE_MODES, statsValueOf, type StatsValueMode } from '@maple-routine/core/features/stats/character-bars'
 import { formatMesoCompact, formatMesoNet } from '@maple-routine/core/lib/cashbook/meso-compact'
@@ -87,7 +88,7 @@ export const CharacterSection = memo(function CharacterSection(props: {
   /** 바뀌면 막대가 다시 자란다. 화면이 기간으로 준다 */
   replayKey?: string
 }): React.JSX.Element {
-  const [tab, setTab] = useState<StatsValueMode>('순수익')
+  const [tab, setTab] = usePageState<StatsValueMode>('순수익')
   const progress = useRevealProgress(props.revealed ?? true, `${props.replayKey ?? ''}|${tab}`)
   const net = tab === '순수익'
   const textScale = useTextScale()

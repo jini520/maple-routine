@@ -17,8 +17,8 @@ import type { ScheduleSyncError } from './schedule-sync'
 //
 // 중복 방지는 실패마다 새 객체·새 배열이 오는 성질을 쓴다. 그 값 자체를 dep 과 가드 키로 삼는다.
 // 같은 종류가 연달아 실패해도 새 객체라 다시 알리고, 같은 값으로 재렌더될 때는 띄우지 않는다.
-// 가드는 훅 인스턴스의 ref 가 아니라 아래 모듈의 WeakSet 이다. 떠난 페이지는 보이지 않는 채로 새로
-// 마운트되는데, ref 는 그 수명이 화면과 같아 사용자가 닫은 실패를 다른 페이지 위에 다시 띄운다.
+// 가드는 훅 인스턴스의 ref 가 아니라 아래 모듈의 WeakSet 이다. 그룹을 나갔다 들어오면 화면이 새로
+// 마운트되는데, ref 는 그 수명이 화면과 같아 사용자가 닫은 실패를 다시 띄운다.
 // 같은 실패를 받는 여러 화면도 한 번만 알린다. StrictMode 의 effect 이중 호출까지 막는다.
 const announcedErrors = new WeakSet<ScheduleSyncError>()
 const announcedStaleNames = new WeakSet<string[]>()

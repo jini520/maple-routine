@@ -15,6 +15,7 @@ import { Text } from '../../components/atoms'
 import { DateSelect } from '../../components/molecules/DateSelect/DateSelect'
 import { CalendarPopover } from '../../components/organisms/CalendarPopover/CalendarPopover'
 import { useAnchoredPopover } from '../../hooks/useAnchoredPopover'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { isSaveRejected } from '@maple-routine/core/features/manual-save/run'
 import { monthKeyOf } from '@maple-routine/core/lib/calendar'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
@@ -61,7 +62,7 @@ export const CumulativeSection = memo(function CumulativeSection(props: {
   const [width, setWidth] = useState(312)
   const [bubbleSize, setBubbleSize] = useState<{ width: number; height: number } | null>(null)
   /** 고른 점. 어느 기간 · 시작 날짜에서 골랐는지 함께 들어, 그것이 바뀌면 고름이 풀린다 */
-  const [picked, setPicked] = useState<{ scope: string; index: number } | null>(null)
+  const [picked, setPicked] = usePageState<{ scope: string; index: number } | null>(null)
 
   const firstRecordDateKey = Object.keys(props.days).sort()[0] ?? null
   const ranges = cumulativeRanges(props.cycle, props.periodKey, props.startDateKey ?? firstRecordDateKey)
@@ -72,8 +73,8 @@ export const CumulativeSection = memo(function CumulativeSection(props: {
   const total = points[points.length - 1]
   const start = ranges[0].from
   const { ref: startRef, isOpen, anchor, toggle, close } = useAnchoredPopover()
-  const [calendarMonth, setCalendarMonth] = useState(monthKeyOf(start))
-  const [saving, setSaving] = useState(false)
+  const [calendarMonth, setCalendarMonth] = usePageState(monthKeyOf(start))
+  const [saving, setSaving] = usePageState(false)
   const { onChangeStart } = props
 
   async function confirmStart(next: string): Promise<void> {

@@ -5,12 +5,14 @@
  * 배지가 없지만 같은 크기의 자리를 둔다. 자리를 줄이면 두 보기를 오갈 때마다 카드 높이가 바뀐다.
  * 태블릿은 합계와 처치 횟수를 제목 줄의 세그먼트 옆에 둔다.
  */
-import { memo, useState } from 'react'
+import { memo } from 'react'
+import { useRef } from 'react'
 import { ScrollView, View } from 'react-native'
 
 import { Text } from '../../components/atoms'
 import { BossRingPortrait } from '../../components/organisms/BossRingPortrait/BossRingPortrait'
 import { Segment } from '../../components/molecules/Segment/Segment'
+import { usePageLeave, usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { bossTotalsBetween, type DaysByDate, type StatsRange } from '@maple-routine/core/features/stats/aggregate'
@@ -29,8 +31,10 @@ export const BossSection = memo(function BossSection(props: {
   days: DaysByDate
   range: StatsRange
 }): React.JSX.Element {
-  const [mode, setMode] = useState<Mode>('난이도별')
+  const [mode, setMode] = usePageState<Mode>('난이도별')
   const tablet = isTabletLayout(useScreenLayout())
+  const scroller = useRef<ScrollView>(null)
+  usePageLeave(() => scroller.current?.scrollTo({ x: 0, animated: false }))
   const rows = bossTotalsBetween(props.days, props.range, mode === '보스별' ? 'boss' : 'difficulty')
   const total = rows.reduce((sum, row) => sum + row.meso, 0)
   const count = rows.reduce((sum, row) => sum + row.count, 0)
@@ -67,7 +71,7 @@ export const BossSection = memo(function BossSection(props: {
       ) : (
         <>
           {!tablet && headline}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
+          <ScrollView ref={scroller} horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
             {rows.map((row) => (
               <View
                 key={row.key}

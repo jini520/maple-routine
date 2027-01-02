@@ -35,6 +35,7 @@ import {
   Text,
 } from '../../components/atoms'
 import { CalendarGrid } from '../../components/molecules/CalendarGrid/CalendarGrid'
+import { usePageState, usePageVisit } from '@maple-routine/core/features/page-visit/page-state'
 import { DIFFICULTY_NAME } from '@maple-routine/core/constants/domain/boss-difficulty'
 import { EmptyState } from '../../components/molecules/EmptyState/EmptyState'
 import { ErrorState } from '../../components/molecules/ErrorState/ErrorState'
@@ -767,16 +768,16 @@ export function CashbookScreen(): React.JSX.Element {
    * 있으므로 어느 시트를 열까 와 무엇을 채울까 가 한 값에서 나온다. 자동 줄은 타입이 막아
    * 여기 못 들어온다.
    */
-  const [sheet, setSheet] = useState<'income' | 'expense' | ManualDayRecord | null>(() =>
+  const [sheet, setSheet] = usePageState<'income' | 'expense' | ManualDayRecord | null>(() =>
     quickLinkCategory === undefined ? null : 'income',
   )
   /** 새 수입 시트를 이 분류의 폼으로 바로 연다. today 빠른 이동으로 들어올 때만 있다. */
-  const [startCategory, setStartCategory] = useState<IncomeCategoryKey | undefined>(quickLinkCategory)
+  const [startCategory, setStartCategory] = usePageState<IncomeCategoryKey | undefined>(quickLinkCategory)
   /**
    * 마지막으로 받은 `거래로 이동` 기록. 손입력이면 받은 그 렌더에서 수정 시트를 연다. 효과에서 열면 그린 뒤에 상태를 바꿔 한 번
    * 더 그린다. 파라미터를 지우고 기간을 옮기는 일은 아래 효과가 한다.
    */
-  const [receivedTrade, setReceivedTrade] = useState<typeof tradeTarget>(undefined)
+  const [receivedTrade, setReceivedTrade] = usePageState<typeof tradeTarget>(undefined)
   if (tradeTarget !== undefined && tradeTarget !== receivedTrade) {
     setReceivedTrade(tradeTarget)
     if (tradeTarget.kind === 'entry') setSheet(tradeTarget.entry)
@@ -785,9 +786,10 @@ export function CashbookScreen(): React.JSX.Element {
    * 펼쳐 둔 결정석 줄. 한 번에 하나다. 값은 `rowKeyOf` 가 만든 줄의 신원
    * (`bossCrystal:{ocid}`)이고, 그것이 날짜를 안 들고 있으므로 날을 바꿀 때 여기서 지워야 한다.
    */
-  const [expandedRowKey, setExpandedRowKey] = useState<string | null>(null)
+  const [expandedRowKey, setExpandedRowKey] = usePageState<string | null>(null)
   /** 보정 시트가 연 강화 장비 칸. 시트는 고른 날의 줄에서만 열려 그 날이 강화한 날이다 */
-  const [correctingItem, setCorrectingItem] = useState<EnhancedItem | null>(null)
+  const [correctingItem, setCorrectingItem] = usePageState<EnhancedItem | null>(null)
+  const visit = usePageVisit()
   const [lastPointRate, setLastPointRate] = useState<number | null>(null)
   /** 캐릭터별 마지막 사냥. 사냥 계산기에서 캐릭터를 고르면 그 몫이 선다. */
   const [lastHunts, setLastHunts] = useState<LastHunts>({})
@@ -800,7 +802,7 @@ export function CashbookScreen(): React.JSX.Element {
   const [lastEpicDungeonRewards, setLastEpicDungeonRewards] = useState<LastEpicDungeonRewards>({})
   /** 시트의 캐릭터 고르개가 쓸 목록. 화면이 읽는다(시트는 `storage/` 를 모른다). */
   const characters = useTrackedCharacters()
-  /** 시트의 캐릭터 칸에 캐릭터 뒤로 서는 메이플 ID. 들어올 때 한 번 읽는다. */
+  /** 시트의 캐릭터 칸에 캐릭터 뒤로 서는 메이플 ID. 페이지를 떠날 때마다 다시 읽는다. */
   const [accounts, setAccounts] = useState<readonly SheetAccount[]>([])
 
   // 파라미터는 받자마자 지운다. 탭 파라미터는 스택에 남아, 안 지우면 탭을 떠났다 돌아올 때 시트가 다시 열린다.
@@ -881,7 +883,7 @@ export function CashbookScreen(): React.JSX.Element {
     void loadLastBossIncomeTransfers().then(setLastBossIncomeTransfers)
     void loadLastEpicDungeonRewards().then(setLastEpicDungeonRewards)
     void loadSheetAccounts().then(setAccounts, () => undefined)
-  }, [])
+  }, [visit])
 
   /**
    * 새 기록의 저장. 토스트와 다시 던지기는 core `record-actions` 가 한다. 저장한 값은 다음 새 기록의 기본값으로 든다.
