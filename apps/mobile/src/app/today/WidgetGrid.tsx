@@ -27,7 +27,6 @@ import {
   TABLET_GAP_PX,
   TABLET_TILE_STYLE,
   TILE_LAYOUT,
-  WIDE_CRYSTAL_LAYOUT,
   tabletCellWidths,
   tabletRowsOf,
 } from './widgets/layout'
@@ -133,9 +132,7 @@ export function WidgetGrid({ data }: WidgetGridProps): React.JSX.Element {
   }
 
   const metrics = resolveWidgetGridMetrics(contentWidthPx)
-  // 메이플 ID 가 둘 이상이면 결정석 위젯이 메이플 ID 마다 칸을 둬야 해서 넓힌 배치를 쓴다.
-  const layout = data.crystalLimits.length >= 2 ? WIDE_CRYSTAL_LAYOUT : TILE_LAYOUT
-  const rows = groupWidgetRows(moveTilesToEnd(layout, lastIds))
+  const rows = groupWidgetRows(moveTilesToEnd(TILE_LAYOUT, lastIds))
 
   return (
     <View testID="widget-grid" style={{ gap: metrics.gapPx }}>

@@ -674,7 +674,7 @@ describe('TodayScreen: 격자', () => {
 })
 
 // 뷰모델은 렌더 때의 `now` 로 초기화 시각과 기간을 정한다. 경계가 지나도 화면이 다시 렌더되지
-// 않으면 카운트다운이 `0초` 에 멈추고 기간 값이 지난 기간을 말한다(이슈 #459).
+// 않으면 카운트다운이 0 에 멈추고 기간 값이 지난 기간을 말한다(이슈 #459).
 //
 // 다시 그리는 신호는 공용 타이머가 올리는 `useResetBoundaryTick` 이다. 타이머가 자정에 틱을 올리는 것은
 // `reset-timer.spec.ts` 가 보고, 여기서는 그 틱에 이 화면이 다시 그리는가를 본다.
@@ -683,8 +683,9 @@ describe('TodayScreen: 초기화 경계', () => {
     jest.setSystemTime(NOW)
   })
 
-  function 일일_값(): unknown {
-    return screen.getByTestId('reset-value-daily').props.children
+  function 남은_시간(cycle: 'daily' | 'weekly'): string {
+    const 타일 = within(screen.getByTestId(`reset-tiles-${cycle}`)).getAllByTestId('reset-tile-value')
+    return 타일.map((node) => String(node.props.children)).join(':')
   }
 
   /** 시계를 `ms` 만큼 옮기고 공용 타이머가 자정에 하는 일(틱 올리기)을 한다. */
@@ -699,14 +700,14 @@ describe('TodayScreen: 초기화 경계', () => {
     // 2026-08-17(월) 23:59:57 KST
     jest.setSystemTime(new Date('2026-08-17T14:59:57.000Z'))
     await renderScreen()
-    expect(일일_값()).toBe('3초')
+    expect(남은_시간('daily')).toBe('00:00:03')
 
     await 자정넘기기(5 * 1000)
 
-    expect(일일_값()).toBe('23시간 59분 58초')
+    expect(남은_시간('daily')).toBe('23:59:58')
   })
 
-  // 월간은 기본 배치(2x1)가 안 그린다. 월간 경계에서의 값은 `view-model.test.ts` 가 본다.
+  // 월간은 위젯이 안 그린다. 월간 경계에서의 값은 `view-model.test.ts` 가 본다.
   it('주간 초기화(목 00:00)가 지나면 다음 주기로 넘어간다', async () => {
     // 2026-08-19(수) 23:59:30 KST
     jest.setSystemTime(new Date('2026-08-19T14:59:30.000Z'))
@@ -714,7 +715,7 @@ describe('TodayScreen: 초기화 경계', () => {
 
     await 자정넘기기(60 * 1000)
 
-    expect(screen.getByTestId('reset-value-weekly').props.children).toBe('6일 23시간')
+    expect(남은_시간('weekly')).toBe('06:23:59')
   })
 
   // 범위가 열쇠라 주가 바뀌면 다른 쿼리를 읽는다. 다시 그리지 않으면 지난 주 열쇠에 머문다.

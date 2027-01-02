@@ -423,7 +423,7 @@ export interface TodayViewModel {
   topItem: PricedDropView | null
   /** 이번 주 가격 미입력 드롭 건수. 최고가 위젯 안에 넣지 않는다. */
   unpricedCount: number
-  /** 메이플 ID 마다의 결정석 한도. 메이플 ID 차례다. 둘 이상이면 격자가 이 위젯을 넓힌다 */
+  /** 메이플 ID 마다의 결정석 한도. 메이플 ID 차례다 */
   crystalLimits: CrystalMapleIdView[]
   resets: ResetCountdownView
   /**
