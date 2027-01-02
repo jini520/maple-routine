@@ -29,8 +29,8 @@
 위의 복원은 다 받은 뒤에 마운트되는 `ReadyShell` 에서 돈다. 테마와 처음 동기화 잠금(`restoreFirstSyncLock`, 처음 동기화의 표시
 `firstServerSync` 를 읽는다)은 먼저 돈다. 테마는 잠금 화면도 그려야 하고, 처음 동기화 잠금은 게임 데이터 잠금 화면이 끝난 자리에서
 앱이 잠깐 열렸다 다시 잠기지 않게 미리 서야 하기 때문이다. 쿼리 캐시는
-`QueryCacheProvider` 가 SQLite `query_cache`(스케줄 · 캐릭터 기본 정보 · 회차 · 공지 다섯 분류 · 메소 획득량 · 이벤트 월드 이름)에서 올리고, 그 전에는
-화면의 쿼리가 기다린다. 다 올리면 옛 키 정리가 한 번 돈다(`runLegacyCleanupOnce`, [[ADR-142]] 결정 12). 옛 Preferences 캐시를
+`QueryCacheProvider` 가 SQLite `query_cache`(스케줄 · 캐릭터 기본 정보 · 회차 · 캐릭터 목록 · 공지 다섯 분류 · 시세 · 메소 획득량 · 이벤트 월드 이름)에서 올리고, 그 전에는
+화면의 쿼리가 기다린다. 데이터 모양이 바뀐 종류의 쿼리는 올리지 않고 버린다([[ADR-142]] 결정 7). 다 올리면 옛 키 정리가 한 번 돈다(`runLegacyCleanupOnce`, [[ADR-142]] 결정 12). 옛 Preferences 캐시를
 쿼리에 옮기고, 옛 키를 지운 뒤 표식 `legacyCleanupDone` 을 둔다. 다음 부팅부터는 표식만 읽는다. 그다음 회차를 만료로 표시한다. 앱이 준비된 뒤 `prehydrate` 가 그 복원을 기다렸다가 스케줄 회차와 보스 수익 이번 주 쿼리를 차례로
 예열한다([[ADR-027]]). 그 밖의 값은 화면이 처음 열릴 때 그 기능의 스토어가 읽는다. 결산 · 직접 완료 · 공지 배너를
 닫은 기록은 그 줄을 그리는 훅이 처음 돌 때 한 번 읽는다(`useSettlementDismissal` · `useManualCompletionDismissal` ·

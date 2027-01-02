@@ -1,4 +1,4 @@
-# ADR-142+144+229+275+322+576 받은 값과 읽은 값을 TanStack Query 캐시 하나에 둔다
+# ADR-142+144+229+275+322+576+599 받은 값과 읽은 값을 TanStack Query 캐시 하나에 둔다
 
 > 🟢 유효(세 단계와 #819 후속 모두 구현)
 > 관련 소스: `features/query/`(`client.ts` · `keys.ts` · `meta.ts` · `freshness.ts` · `app-focus.ts` · `reset-timer.ts` · `persist.ts` · `invalidation.ts`) · `features/schedule-sync/schedule-query.ts` · `use-schedule-queries.ts` · `schedule-views.ts` · `read-schedule.ts` · `save-tracked.ts` · `features/refresh/pull.ts` · `features/refresh/freshness.ts` · `features/boss-profit/period-query.ts` · `round-record.ts` · `round-view.ts` · `store.ts` · `drop-history-query.ts` · `features/cashbook/ledger-query.ts` · `features/cashbook/meso-rate.ts` · `features/ledger/LedgerDataProvider.tsx` · `useLedgerData.ts` · `features/content-scheduler/views.ts` · `use-content-schedule.ts` · `features/boss-scheduler/views.ts` · `use-boss-schedule.ts` · `manual-completed-query.ts` · `features/settlement/query.ts` · `features/manual-completion/query.ts` · `features/notice/notice-query.ts` · `features/party-appointments/query.ts` · `features/mvp-grade/character-list.ts` · `features/character-profile/resolve.ts` · `features/enhancement-history/event-world-names.ts` · `features/prehydrate.ts` · `storage/query-cache.ts` · `storage/legacy-cleanup.ts` · `storage/sqlite/query-cache-tables.ts` · `app/QueryCacheProvider.tsx` · `hooks/useRefetchStaleOnFocus.ts` · `hooks/useReturnToForeground.ts` · `apps/mobile/index.ts`
@@ -71,6 +71,7 @@ zustand 스토어에는 **화면 상태만** 남긴다. 고른 탭 · 보던 기
 | `partyAppointments()` | 파티 약속. 저장이 `setQueryData` 로 덮는다 | Preferences | 안 한다 | 3 |
 | `mesoRate(ocid)` | 캐릭터 하나의 메소 획득량(%) 마지막 성공값. 사냥 계산기가 못 읽었을 때 칸의 기본값이다. 결정 11 | 넥슨(`fetchMesoRate`) | 한다 | 후속 |
 | `eventWorldNames()` | 이벤트 월드 캐릭터 이름 배열. 강화 수집기가 넣는다. 결정 11 | 넥슨 `character/list` | 한다 | 후속 |
+| `marketMaspi()` · `marketItems()` · `marketItem(itemKey)` | MASPI, 아이템 시세 목록, 시세 하나의 날마다 값([[ADR-071]]) | 우리 서버 | 한다 | 후속 |
 
 프로필 스냅샷(`character-profiles`)에는 열쇠를 두지 않는다. 화면이 직접 읽지 않고 위 쿼리들의 `queryFn` 안에서 읽는다.
 
@@ -219,8 +220,16 @@ KST 자정에는 공용 타이머 하나(`features/query/reset-timer.ts`)가 `me
 - `maxAge` 는 무한이다. 오래된 데이터도 그 시각과 함께 그린다. 버리면 오프라인이나 점검 중에 켠 화면이 빈다.
 - DB 읽기 쿼리는 저장하지 않는다. 원본이 SQLite 라서 저장하면 같은 기록이 두 벌이 되고, 둘이 어긋날 때 무엇이 맞는지
   가를 수 없다.
-- 저장된 캐시의 `buster` 는 캐시 모양의 판이다. 정규화 모양을 바꾸면 판을 올려 옛 캐시를 버린다. 맞지 않는 모양을 읽어
-  화면이 깨지는 것보다 한 번 다시 받는 것이 낫다.
+- 쿼리의 데이터 모양을 바꾸면 그 종류의 모양 번호(`persist.ts` 의 `QUERY_SHAPES`)를 하나 올린다. 저장기는 번호를 캐시와 함께 적고,
+  올릴 때 번호가 다른 종류의 쿼리만 버린다(사용자 선택 2026-12-17, #1624). 맞지 않는 모양을 읽어 화면이 깨지는 것보다 그 쿼리를 한 번
+  다시 받는 것이 낫다.
+  - 종류는 쿼리 열쇠의 첫 칸이다. 번호를 적지 않은 종류와 번호 없이 저장된 캐시는 1 로 본다. 적은 줄은 지우지 않는다. 지우면 1 로
+    돌아가 새 모양으로 저장된 데이터를 버린다.
+  - 스케줄이나 캐릭터 기본 정보를 버리면 회차(`scheduleRound`)도 버린다(Claude 가 정함 2027-01-02). 둘은 회차만 채우는데, 웹은 회차를
+    받은 지 5분 안이면 새로 고쳐도 다시 받지 않는다. 회차만 남으면 그동안 빈 채로 선다.
+  - 저장기의 `buster`(`QUERY_CACHE_BUSTER`)는 모든 쿼리를 한꺼번에 버리므로 쿼리의 모양 때문에 올리지 않는다. TanStack 이 저장하는 틀이
+    바뀔 때만 올린다. 1.1.0 은 시세 목록 하나 때문에 이것을 올렸고, 2026-12-17 게시 직후 넥슨 점검이 겹쳐 today 의 대표 캐릭터 카드가
+    비었다.
 - 복원이 끝나면 1.0.12 까지의 Preferences 캐시(`schedulerCache:{ocid}` · `characterBasicCache:{ocid}`) 중 추적 캐릭터의 것을,
   쿼리에 없는 캐릭터만 쿼리 캐시로 옮기고 **그 키를 지운다**(`seedScheduleQueriesFromLegacyCache`, 결정 12 가 한 번만 돌린다). 버리기만 하면 업데이트 직후
   오프라인이거나 넥슨 점검일 때 화면이 빈다. 동기화 · `character/basic` 조회 · 13일 창 · 캐릭터 관리 · 가계부는 이제 쿼리
@@ -229,7 +238,7 @@ KST 자정에는 공용 타이머 하나(`features/query/reset-timer.ts`)가 `me
   날과 같은 캐릭터만이다. 월드 리프로 목록에서 빠진 캐릭터를 세우면 열 때마다 떴다가 사라진다. 옛 인덱스 키는 결정 12 가
   지운다.
 - 그다음 추적 캐릭터 중 `characterBasic` 이 빈 것을 `character_profiles` 의 값으로 채운다([[ADR-022]] 결정 9). 옮길 옛 키가 없어도
-  켤 때마다 한다. 캐시를 지웠거나 판이 올라 캐시를 버린 뒤에 넥슨이 점검 중이면 채울 곳이 이 표뿐이다.
+  켤 때마다 한다. 캐시를 지웠거나 기본 정보의 모양 번호가 올라 버린 뒤에 넥슨이 점검 중이면 채울 곳이 이 표뿐이다.
 - 공지의 기기 사본(Preferences `notices`)도 걷었다. `notices(kind)` 쿼리가 저장되므로 같은 것이 두 벌이 된다. 상세 화면이
   목록에서 먼저 그리던 것은 쿼리 캐시에서 찾는다. 옛 키는 결정 12 가 지운다.
 - 복원은 `app/QueryCacheProvider.tsx` 가 한다. 올리는 동안 화면의 쿼리는 기다리고(`useIsRestoring`), 부팅 예열
@@ -299,7 +308,7 @@ Preferences 에 남아 있던 넥슨 응답 캐시 둘(`mesoRateCache:{ocid}` ·
   그때 옮기지 않고 다음 호출이 다시 본다.
 - 강화 수집은 계정 목록을 `fetchCharacterListCached` 로 받는다. 전에는 회차마다 `character/list` 를 따로 불렀다. 5분 안이면 캐릭터
   관리와 같은 응답을 쓴다.
-- 캐시 판(`QUERY_CACHE_BUSTER`)을 올리면 둘도 사라진다. 메소 획득량은 칸의 기본값이 한 번 비고, 이벤트 월드 이름은 다음 수집이
+- 둘의 모양 번호를 올리면 저장된 값이 사라진다(결정 7). 메소 획득량은 칸의 기본값이 한 번 비고, 이벤트 월드 이름은 다음 수집이
   다시 채운다.
 
 ### 결정 12. 부팅 때 옛 키 정리는 한 자리에서 한 번만 돈다
@@ -344,7 +353,7 @@ Preferences 에 남아 있던 넥슨 응답 캐시 둘(`mesoRateCache:{ocid}` ·
 | `features/query/__tests__/freshness.spec.ts` | 결정 4: 5분 경계, 받은 뒤 KST 자정이 끼면 자정까지만, 받은 적 없음과 회차가 덮지 않은 추적 캐릭터는 바로 만료 |
 | `features/query/__tests__/app-focus.spec.ts` | 결정 5: 배경에서 활성으로 돌아올 때만 포커스를 알리고 `inactive → active` 는 안 세는지, 배경에 간 시각이 신호를 받은 시각인지, JS 가 30초 넘게 멈춰 있다가 신호를 받으면 마지막으로 살아 있던 시각인지 |
 | `features/query/__tests__/reset-timer.spec.ts` | 결정 4: KST 자정에 `source: nexon` 쿼리만 무효화하고 틱을 올린 뒤 다음 자정을 다시 거는지 |
-| `features/query/__tests__/persist.spec.ts` | 결정 7: `meta.persist` 가 참이고 성공한 쿼리만 저장하는지, 어댑터가 `storage/query-cache` 를 부르는지, 판과 `maxAge` |
+| `features/query/__tests__/persist.spec.ts` | 결정 7: `meta.persist` 가 참이고 성공한 쿼리만 저장하는지, 어댑터가 `storage/query-cache` 를 부르는지, 모양 번호가 다른 종류의 쿼리만 버리고 나머지는 올리는지, 번호 없이 저장된 캐시를 버리지 않는지, 스케줄이나 기본 정보를 버리면 회차도 버리는지 |
 | `features/schedule-sync/__tests__/schedule-query.spec.ts` | 결정 3 · 5: 회차 하나가 캐릭터 열쇠를 다 채우고 캐시로 채운 캐릭터는 안 덮는지, 신선하면 자동 진입은 안 받고 당김은 받는지, 회차가 덮지 않은 캐릭터가 생기면 받는지, 던져도 캐릭터 열쇠가 그대로인지, 새 캐릭터만 받아 넣는지, 옛 캐시를 옮기고 앱 시작에 한 번 받는지 |
 | `features/schedule-sync/__tests__/schedule-query.spec.ts` | 결정 13: 회차를 시작한 뒤 배경에 가서 네트워크로 끊기면, 아직 배경일 때는 앞 회차를 두고 돌아온 뒤에는 한 번만 다시 돌리는지, 배경에 가지 않았거나 시작 전에 갔거나 네트워크가 아닌 실패, OS 가 깨운 배경 실행의 회차는 실패를 그대로 남기는지 |
 | `features/schedule-sync/__tests__/use-schedule-queries.spec.tsx` | 결정 3: 회차가 도는 동안 든 값이 그대로 보이는지, 상태와 실패 종류 |
@@ -396,3 +405,5 @@ Preferences 에 남아 있던 넥슨 응답 캐시 둘(`mesoRateCache:{ocid}` ·
   않고 다른 종류의 화면으로 옮겨 갈 때 받는다. 저장된 캐시를 올린 뒤 서버 데이터도 만료로 표시한다. 당김이 직접 완료와 MASPI 를 함께 받는다
 - (2026-12-30) 결정 7 에 캐시를 올린 뒤 빈 `characterBasic` 을 프로필 표로 채우는 것을, 결정 10 에 얼굴 없이 채운 값은 표에 심지 않는 것을 더했다
   ([[ADR-022]] 결정 9, #1626)
+- ADR-599 (2027-01-02): 결정 7 을 바꿨다. 쿼리 하나의 모양을 바꿔도 저장된 캐시 전체를 버리던 것을, 모양 번호가 다른 종류의 쿼리만 버리게
+  했다(사용자 선택 2026-12-17, #1624). 결정 2 의 표에 빠져 있던 시세 쿼리 셋을 넣었다
