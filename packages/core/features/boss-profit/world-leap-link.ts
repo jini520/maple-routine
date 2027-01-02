@@ -37,6 +37,8 @@ async function legacyJobClassOf(ocid: string): Promise<string | null> {
  * 방향은 목록이 정한다. 목록에 없는 스냅샷이 옛 캐릭터이고, 목록의 같은 이름 · 직업이 새 캐릭터다. 둘 다 목록에 있으면 판단할
  * 근거가 없어 안 잇는다. 옛 캐릭터 후보가 추적 목록이 아닌 것은 사용자가 옛 캐릭터를 `✕` 로 뺀 장면이 겨냥이라서다.
  *
+ * 월드가 같으면 지우고 다시 만든 캐릭터라 안 잇고, 옛 월드를 모르면 가를 수 없어 안 잇는다.
+ *
  * 이름은 옛 캐릭터가 내준 뒤 다른 캐릭터가 쓸 수 있어, 두 스냅샷이 만든 날을 모두 알면 같아야 잇는다. 하나라도 모르면 이
  * 조건은 건너뛴다. 이 칸 전에 리프한 옛 캐릭터는 다시 부를 수 없어 만든 날을 영영 모른다.
  *
@@ -54,11 +56,12 @@ export async function linkWorldLeapsByNameAndJob(roster: readonly MapleCharacter
   const profiles = await getCharacterProfilesByNames(names)
   const createdDates = new Map(profiles.map((profile) => [profile.ocid, profile.createdDate ?? null]))
   for (const profile of profiles) {
-    if (listed.has(profile.ocid)) continue
+    const worldKey = profile.worldKey ?? null
+    if (listed.has(profile.ocid) || worldKey === null) continue
     const jobClass = profile.jobClass ?? (await legacyJobClassOf(profile.ocid))
     if (jobClass === null) continue
 
-    const matches = roster.filter((character) => character.name === profile.name && character.jobClass === jobClass)
+    const matches = roster.filter((character) => character.name === profile.name && character.jobClass === jobClass && character.worldKey !== worldKey)
     if (matches.length !== 1) continue
 
     const fromCreated = profile.createdDate ?? null

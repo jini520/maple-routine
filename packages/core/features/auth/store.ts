@@ -30,6 +30,7 @@ import { currentCredential } from './current-credential'
 import { reusableNexonAccountId } from './reentry-account-id'
 import { destinationOf, planInvalidSubKey, retireInvalidSubKey, type InvalidKeyDestination } from './key-problem'
 import { useAccountManageOpenStore } from '../account-manage/open-request'
+import { useWorldLeapStore } from '../character-manage/world-leap-store'
 import { useDataStartDateStore } from '../data-start-date/store'
 import { useMvpAskStore } from '../mvp-grade/flow-store'
 import {
@@ -110,12 +111,13 @@ export interface AuthStore extends AuthState {
 let nexonSignInRunning = false
 
 /**
- * 진입 단계를 로그인으로 되돌리는 일. 떠나는 사람에게 묻고 있던 MVP 등급과 기록 시작일도 거둔다. 남기면 다시 로그인한 사람에게 앞
- * 사람의 메이플 ID 를 묻는다.
+ * 진입 단계를 로그인으로 되돌리는 일. 떠나는 사람에게 묻고 있던 MVP 등급 · 기록 시작일 · 월드 이전도 거둔다. 남기면 다시 로그인한
+ * 사람에게 앞 사람의 메이플 ID 와 캐릭터를 묻는다.
  */
 function returnToSignIn(): void {
   useMvpAskStore.setState({ ask: null, accounts: [] })
   useDataStartDateStore.setState({ asking: false })
+  useWorldLeapStore.getState().reset()
   useAppEntryStore.getState().reset()
 }
 

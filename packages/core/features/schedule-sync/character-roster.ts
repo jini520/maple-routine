@@ -274,11 +274,11 @@ export async function probeStrandedTrackedCharacters(
     return
   }
 
-  const unavailable: string[] = []
+  const confirmed = new Set<string>()
   await Promise.all(
     stranded.map(async (ocid) => {
       if ((await getScheduleProbeLedger(ocid, now)).unavailable) {
-        unavailable.push(ocid)
+        confirmed.add(ocid)
         return
       }
       // 그 캐릭터가 속한 넥슨 계정의 자격으로 묻는다. 없으면 물을 수 없어 판정하지 않는다.
@@ -295,11 +295,13 @@ export async function probeStrandedTrackedCharacters(
           return
         }
         await markScheduleProbeUnavailable(ocid)
-        unavailable.push(ocid)
+        confirmed.add(ocid)
       }
     }),
   )
 
+  // 답이 온 차례가 아니라 추적 목록의 차례로 모달에 선다.
+  const unavailable = stranded.filter((ocid) => confirmed.has(ocid))
   if (unavailable.length === 0) {
     return
   }
@@ -347,6 +349,8 @@ async function resolveStrandedCharacter(
     worldKey: snapshot?.worldKey ?? cached?.profile.worldKey ?? null,
     jobClass: snapshot?.jobClass ?? cached?.profile.jobClass ?? null,
     level: snapshot?.level ?? cached?.profile.level ?? null,
+    // 그림을 모르는 스냅샷은 빈 글자를 든다.
+    imageUrl: snapshot?.imageUrl || cached?.profile.imageUrl || null,
   }
 }
 

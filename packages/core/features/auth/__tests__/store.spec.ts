@@ -94,6 +94,7 @@ const entryResetMock = jest.requireMock('../../app-entry/store').useAppEntryStor
 import { recordKeySuccess, resetKeySuccessForTest } from '../../../nexon/key-success'
 import { useAccountManageOpenStore } from '../../account-manage/open-request'
 import { useDataStartDateStore } from '../../data-start-date/store'
+import { useWorldLeapStore } from '../../character-manage/world-leap-store'
 import { useMvpAskStore } from '../../mvp-grade/flow-store'
 import { resetRateLimitNoticesForTest, useAuthStore } from '../store'
 import { readCachedCharacterList } from '../../mvp-grade/character-list'
@@ -448,13 +449,18 @@ describe('useAuthStore.confirmApiKeyNotice', () => {
     },
   )
 
-  // 로그인 만료 모달은 MVP 등급 창이 떠 있을 때도 뜬다. 남겨 두면 다시 로그인한 사람에게 앞 사람의 메이플 ID 를 묻는다.
-  it('로그인 화면으로 보낼 때 묻고 있던 MVP 등급과 기록 시작일을 거둔다', async () => {
+  // 로그인 만료 모달은 MVP 등급 창이 떠 있을 때도 뜬다. 남겨 두면 다시 로그인한 사람에게 앞 사람의 메이플 ID 와 캐릭터를 묻는다.
+  it('로그인 화면으로 보낼 때 묻고 있던 MVP 등급 · 기록 시작일 · 월드 이전을 거둔다', async () => {
     useMvpAskStore.setState({
       ask: { kind: 'weekly', accountIds: ['acc-1'] },
       accounts: [{ accountId: 'acc-1', summary: null, portraitUrl: null, currentGrade: null }],
     })
     useDataStartDateStore.setState({ asking: true })
+    useWorldLeapStore.getState().noticeWorldLeap({
+      kind: 'confirmed',
+      from: { ocid: 'old', name: '지내우시', world: '챌린저스2', worldKey: 'challengers_2', jobClass: '레테', level: 285, imageUrl: null },
+      to: { ocid: 'new', name: '지내우시', world: '엘리시움', worldKey: 'elysium', jobClass: '레테', level: 285 },
+    })
     primeNoticed('signInRequired')
     지운뒤남는것(null)
 
@@ -462,6 +468,7 @@ describe('useAuthStore.confirmApiKeyNotice', () => {
 
     expect(useMvpAskStore.getState()).toMatchObject({ ask: null, accounts: [] })
     expect(useDataStartDateStore.getState().asking).toBe(false)
+    expect(useWorldLeapStore.getState().notices).toEqual([])
   })
 
   // 남은 수단으로 조회되던 메이플 ID 를 같이 잃으면 안 된다. 앱 전체가 멈출 이유가 없다.

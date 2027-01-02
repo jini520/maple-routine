@@ -98,7 +98,6 @@ import {
 import { useRefreshProgress } from '../../refresh/progress'
 import { setRepresentativeCharacter } from '../../../storage/character-selection'
 import {
-  resetWorldLeapStoreForTests,
   useWorldLeapStore,
 } from '../../character-manage/world-leap-store'
 import type { NexonCredential } from '../../../types/auth'
@@ -211,7 +210,7 @@ beforeEach(async () => {
   saveCharacterProfileMock.mockResolvedValue(undefined)
   markCharacterUnavailableMock.mockReset().mockResolvedValue(undefined)
   getCharacterProfilesMock.mockResolvedValue(new Map())
-  resetWorldLeapStoreForTests()
+  useWorldLeapStore.getState().reset()
   getWorldSharedProgressMock.mockResolvedValue({})
   splitWorldSharedProgressMock.mockResolvedValue(undefined)
   getAccountSharedProgressMock.mockResolvedValue({})
@@ -1810,7 +1809,7 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
     }
 
     beforeEach(() => {
-      resetWorldLeapStoreForTests()
+      useWorldLeapStore.getState().reset()
       getCharacterProfilesMock.mockResolvedValue(new Map())
     })
 
@@ -1868,11 +1867,13 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
 
       await getCharacterPickerRoster(jest.fn(), { accountId: 'acc-1' })
 
-      expect(useWorldLeapStore.getState().notice).toMatchObject({
-        kind: 'confirmed',
-        from: { ocid: 옛ocid },
-        to: { ocid: 'new-ocid' },
-      })
+      expect(useWorldLeapStore.getState().notices).toMatchObject([
+        {
+          kind: 'confirmed',
+          from: { ocid: 옛ocid },
+          to: { ocid: 'new-ocid' },
+        },
+      ])
     })
 
     // `job_class` 는 이 기능과 함께 생긴 칸이라 옛 기기의 행에는 비어 있다. 그런데 이전으로
@@ -1893,7 +1894,7 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
 
       await getCharacterPickerRoster(jest.fn(), { accountId: 'acc-1' })
 
-      expect(useWorldLeapStore.getState().notice).toMatchObject({ kind: 'confirmed', to: { ocid: 'new-ocid' } })
+      expect(useWorldLeapStore.getState().notices).toMatchObject([{ kind: 'confirmed', to: { ocid: 'new-ocid' } }])
     })
 
     // 스냅샷이 통째로 없는 기기도 있다(기록만 있고 프로필을 쓴 적 없는 경우). 캐시가 들고 있으면
@@ -1914,17 +1915,17 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
 
       await getCharacterPickerRoster(jest.fn(), { accountId: 'acc-1' })
 
-      expect(useWorldLeapStore.getState().notice).toMatchObject({ kind: 'confirmed', to: { ocid: 'new-ocid' } })
+      expect(useWorldLeapStore.getState().notices).toMatchObject([{ kind: 'confirmed', to: { ocid: 'new-ocid' } }])
     })
 
-    // 스냅샷이 챌린저스가 아니면 삭제일 수 있다. 그때 동명 캐릭터를 짚으면 안 된다.
-    it('옛 월드가 챌린저스 계열이 아니면 후보를 안 세운다', async () => {
+    // 같은 월드의 짝은 지우고 다시 만든 캐릭터다.
+    it('짝이 같은 월드에 있으면 후보를 안 세운다', async () => {
       await setTrackedOcids([옛ocid])
       fetchCharacterListMock.mockResolvedValue([
         account('acc-1', [{ ...챌린저스캐릭터('new-ocid'), world: '엘리시움', worldKey: 'elysium' }]),
       ])
       getCharacterProfilesMock.mockResolvedValue(
-        new Map([[옛ocid, { ocid: 옛ocid, name: '지내우시', world: '베라', worldKey: 'bera', jobClass: '레테', level: 285, imageUrl: '', updatedAt: NOW }]]),
+        new Map([[옛ocid, { ocid: 옛ocid, name: '지내우시', world: '엘리시움', worldKey: 'elysium', jobClass: '레테', level: 285, imageUrl: '', updatedAt: NOW }]]),
       )
       fetchCharacterBasicMock.mockImplementation(async (_apiKey: string, ocid: string) => {
         if (ocid === 옛ocid) throw new NexonNoCharacterError('캐릭터가 없습니다')
@@ -1933,7 +1934,7 @@ describe('getCharacterPickerRoster (: 캐시 우선 + 스트리밍 갱신)', () 
 
       await getCharacterPickerRoster(jest.fn(), { accountId: 'acc-1' })
 
-      expect(useWorldLeapStore.getState().notice).toBeNull()
+      expect(useWorldLeapStore.getState().notices).toEqual([])
     })
   })
 
@@ -2727,7 +2728,7 @@ describe('동기화가 월드 리프를 짚는다', () => {
   }
 
   beforeEach(() => {
-    resetWorldLeapStoreForTests()
+    useWorldLeapStore.getState().reset()
     getCharacterProfilesMock.mockResolvedValue(스냅샷)
     fetchSchedulerCharacterStateMock.mockResolvedValue(schedulerState('캐릭터1'))
     // 목록에서 빠진 ocid 를 따로 물으면 조회 불가라고 답한다(실제 응답은 200 + 전 필드 null).
@@ -2742,24 +2743,45 @@ describe('동기화가 월드 리프를 짚는다', () => {
 
     await syncSchedules([옛ocid, 'ocid-1'])
 
-    expect(useWorldLeapStore.getState().notice).toMatchObject({
-      kind: 'confirmed',
-      from: { ocid: 옛ocid },
-      to: { ocid: 'new-ocid' },
-    })
+    expect(useWorldLeapStore.getState().notices).toMatchObject([
+      {
+        kind: 'confirmed',
+        from: { ocid: 옛ocid },
+        to: { ocid: 'new-ocid' },
+      },
+    ])
   })
 
-  // 닉네임을 바꾸고 리프하면 로스터에 새 이름이 서서 앱이 두 ocid 를 못 잇는다. 그래도 챌린저스에서
-  // 조회가 끊긴 이상 옮긴 것은 맞으므로, 목적지만 비우고 묻는다.
-  it('목적지를 못 짚어도 묻는다', async () => {
+  // 닉네임을 바꾸고 리프한 것과 지운 것을 가를 수 없다. 그때는 `조회 불가` 표식만 남긴다.
+  it('짝을 못 찾으면 묻지 않는다', async () => {
     fetchCharacterListMock.mockResolvedValue([account('acc-1', [mockCharacter('ocid-1')])])
 
     await syncSchedules([옛ocid, 'ocid-1'])
 
-    expect(useWorldLeapStore.getState().notice).toMatchObject({
-      kind: 'unknown',
-      from: { ocid: 옛ocid, name: '지내우시' },
+    expect(useWorldLeapStore.getState().notices).toEqual([])
+  })
+
+  // 메이플 ID 하나가 한 번에 여럿을 옮긴다. 하나씩 세우면 회차마다 모달이 다시 뜬다.
+  it('한 회차에서 짚은 캐릭터를 모두 세운다', async () => {
+    const 둘째 = { ...스냅샷.get(옛ocid)!, ocid: 'stranded-2', name: '낟낟', imageUrl: 'https://open.api.nexon.com/look/2' }
+    getCharacterProfilesMock.mockResolvedValue(new Map([...스냅샷, [둘째.ocid, 둘째]]))
+    fetchCharacterBasicMock.mockImplementation(async (_apiKey: string, ocid: string) => {
+      if (ocid === 옛ocid || ocid === 둘째.ocid) throw new NexonNoCharacterError('캐릭터가 없습니다')
+      return basicProfile({ name: '지내우시', level: 285 })
     })
+    fetchCharacterListMock.mockResolvedValue([account('acc-1', [새캐릭터, { ...새캐릭터, ocid: 'new-2', name: '낟낟' }])])
+
+    // 이미 조회 불가로 적힌 캐릭터는 넥슨에 묻지 않아 먼저 판정된다. 그래도 추적 목록의 차례로 선다.
+    const { markScheduleProbeUnavailable } = require('../../../storage/schedule-probe-ledger') as typeof import('../../../storage/schedule-probe-ledger')
+    await markScheduleProbeUnavailable(둘째.ocid)
+
+    await syncSchedules([옛ocid, 둘째.ocid])
+
+    // 얼굴은 저장된 옛 캐릭터의 그림이다. 그림을 모르면 비운다.
+    expect(useWorldLeapStore.getState().notices).toMatchObject([
+      { from: { ocid: 옛ocid, imageUrl: null }, to: { ocid: 'new-ocid' } },
+      { from: { ocid: 둘째.ocid, imageUrl: 둘째.imageUrl }, to: { ocid: 'new-2' } },
+    ])
   })
 
   // **순서가 계약이다.** `persistUnavailable` 이 먼저 돌면 원장에 표식을 적어 프로브가 건너뛰고,
@@ -2772,17 +2794,13 @@ describe('동기화가 월드 리프를 짚는다', () => {
     expect(fetchCharacterBasicMock).toHaveBeenCalledWith(자격('key-1'), 옛ocid, worldKeyOfApiName)
   })
 
-  // 옛 월드가 챌린저스가 아니면 조회가 막힌 이유가 리프라고 단정할 수 없다(일반 월드는 장기
-  // 미접속으로 막혔다가 접속하면 풀릴 수 있다).
-  it('옛 월드가 챌린저스 계열이 아니면 안 묻는다', async () => {
-    getCharacterProfilesMock.mockResolvedValue(
-      new Map([[옛ocid, { ...스냅샷.get(옛ocid)!, world: '베라', worldKey: 'bera' }]]),
-    )
+  it('일반 월드에서 옮겨도 묻는다', async () => {
+    getCharacterProfilesMock.mockResolvedValue(new Map([[옛ocid, { ...스냅샷.get(옛ocid)!, world: '베라', worldKey: 'bera' }]]))
     fetchCharacterListMock.mockResolvedValue([account('acc-1', [mockCharacter('ocid-1'), 새캐릭터])])
 
     await syncSchedules([옛ocid, 'ocid-1'])
 
-    expect(useWorldLeapStore.getState().notice).toBeNull()
+    expect(useWorldLeapStore.getState().notices).toMatchObject([{ kind: 'confirmed', to: { ocid: 'new-ocid' } }])
   })
 
   // 캐릭터 하나만 관리하다 리프하면 목록에 남는 추적 캐릭터가 없다. 그때 회차가 던지면 모든 탭이
@@ -2793,11 +2811,13 @@ describe('동기화가 월드 리프를 짚는다', () => {
     await expect(syncSchedules([옛ocid])).resolves.toEqual([])
 
     expect(fetchSchedulerCharacterStateMock).not.toHaveBeenCalled()
-    expect(useWorldLeapStore.getState().notice).toMatchObject({
-      kind: 'confirmed',
-      from: { ocid: 옛ocid },
-      to: { ocid: 'new-ocid' },
-    })
+    expect(useWorldLeapStore.getState().notices).toMatchObject([
+      {
+        kind: 'confirmed',
+        from: { ocid: 옛ocid },
+        to: { ocid: 'new-ocid' },
+      },
+    ])
   })
 
   // 판정의 입구가 추적 목록이다. 해제하면 그 ocid 가 후보에조차 안 든다.
@@ -2806,7 +2826,7 @@ describe('동기화가 월드 리프를 짚는다', () => {
 
     await syncSchedules(['ocid-1'])
 
-    expect(useWorldLeapStore.getState().notice).toBeNull()
+    expect(useWorldLeapStore.getState().notices).toEqual([])
   })
 })
 

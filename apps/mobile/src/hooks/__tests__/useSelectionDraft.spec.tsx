@@ -12,10 +12,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native'
 
 import { getRepresentativeCharacter } from '@maple-routine/core/storage/character-selection'
 import { moveOcid, useSelectionDraft, type SelectionDraft } from '@maple-routine/core/features/character-manage/use-selection-draft'
-import {
-  resetWorldLeapStoreForTests,
-  useWorldLeapStore,
-} from '@maple-routine/core/features/character-manage/world-leap-store'
+import { useWorldLeapStore } from '@maple-routine/core/features/character-manage/world-leap-store'
 
 // 라이브러리가 끌기 중에 쓰는 재배열 함수. 패키지 얼굴에 없어 깊은 경로로 가져오고, 그쪽에는
 // 타입이 안 딸려 오므로 **우리가 부르는 모양만** 여기 적는다(넷째 인자 `fixedItemKeys` 는 안 쓴다).
@@ -305,19 +302,19 @@ describe('replaceSelection', () => {
 describe('월드 이전 교체를 초안이 이어받는다', () => {
   const 갈아끼움 = async (from: string, to: string): Promise<void> => {
     await act(async () => {
-      useWorldLeapStore.setState({ resolved: { from, to } })
+      useWorldLeapStore.setState({ resolved: [{ from, to }] })
     })
   }
 
   /** 옮겨간 캐릭터를 이미 관리 중이라 옛 것을 뺐다. 같은 문으로 오고 `to` 만 `null` 이다. */
   const 뺌 = async (from: string): Promise<void> => {
     await act(async () => {
-      useWorldLeapStore.setState({ resolved: { from, to: null } })
+      useWorldLeapStore.setState({ resolved: [{ from, to: null }] })
     })
   }
 
   beforeEach(() => {
-    resetWorldLeapStoreForTests()
+    useWorldLeapStore.getState().reset()
   })
 
   it('초안을 손댄 뒤라도 그 자리의 ocid 가 새 것으로 바뀐다', async () => {
@@ -329,6 +326,37 @@ describe('월드 이전 교체를 초안이 이어받는다', () => {
     await 갈아끼움('a2', 'b2')
 
     expect(view.result.current.selectedOcids).toEqual(['a1', 'b2', 'a3', 'a4'])
+  })
+
+  it('한 번에 온 여러 캐릭터의 교체와 해제를 모두 이어받는다', async () => {
+    const view = await 초안()
+    await act(async () => {
+      view.result.current.addCharacter('a4')
+    })
+
+    await act(async () => {
+      useWorldLeapStore.setState({
+        resolved: [
+          { from: 'a1', to: 'b1' },
+          { from: 'a2', to: null },
+          { from: 'a3', to: 'b3' },
+        ],
+      })
+    })
+
+    expect(view.result.current.selectedOcids).toEqual(['b1', 'b3', 'a4'])
+  })
+
+  // 저장하지 않은 초안에 옮겨간 캐릭터를 직접 더해 둔 경우다. 그대로 바꾸면 같은 ocid 가 둘이 된다.
+  it('옮겨간 캐릭터가 이미 초안에 있으면 옛 것만 뺀다', async () => {
+    const view = await 초안()
+    await act(async () => {
+      view.result.current.addCharacter('b2')
+    })
+
+    await 갈아끼움('a2', 'b2')
+
+    expect(view.result.current.selectedOcids).toEqual(['a1', 'a3', 'b2'])
   })
 
   it('초안을 안 손댔으면 아무것도 안 만든다. 저장된 목록이 그대로 보인다', async () => {
@@ -368,7 +396,7 @@ describe('월드 이전 교체를 초안이 이어받는다', () => {
 
   // 이 훅이 뒤늦게 마운트되면 스토어에 이미 값이 있다. 그 자리에 옛 ocid 가 없어 무동작이다.
   it('이미 적힌 교체를 뒤늦게 읽어도 손대지 않은 초안을 안 만든다', async () => {
-    useWorldLeapStore.setState({ resolved: { from: 'a2', to: 'b2' } })
+    useWorldLeapStore.setState({ resolved: [{ from: 'a2', to: 'b2' }] })
 
     const view = await 초안()
 

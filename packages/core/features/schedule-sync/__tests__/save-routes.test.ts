@@ -13,7 +13,7 @@ import { getCharacterWorldLeaps } from '../../../storage/character-world-leaps'
 import { getManualTrackedContent } from '../../../storage/manual-tracked-content'
 import { useCharacterSelectionStore } from '../../character-selection/store'
 import type { WorldLeapNotice } from '../../character-manage/world-leap'
-import { resetWorldLeapStoreForTests, useWorldLeapStore } from '../../character-manage/world-leap-store'
+import { useWorldLeapStore } from '../../character-manage/world-leap-store'
 import { queryClient } from '../../query/client'
 import { queryKeys } from '../../query/keys'
 import { useToastStore } from '../../toast/store'
@@ -30,7 +30,10 @@ jest.mock('../schedule-query', () => ({
 jest.mock('../../cashbook/remembered-levels', () => ({ seedRememberedLevels: jest.fn(async () => undefined) }))
 jest.mock('../../notice/permission-gate', () => ({ askNotificationPermissionOnce: jest.fn(async () => undefined) }))
 jest.mock('../../maple-id/owners', () => ({
-  loadMapleIdOwners: jest.fn(async () => ({ ofOcid: { o: 'maple-a', p: 'maple-a', old: 'maple-a', new: 'maple-a' }, order: ['maple-a'] })),
+  loadMapleIdOwners: jest.fn(async () => ({
+    ofOcid: Object.fromEntries(['o', 'p', 'old', 'new', 'old-2', 'new-2', 'old-3', 'new-3'].map((ocid) => [ocid, 'maple-a'])),
+    order: ['maple-a'],
+  })),
 }))
 
 const save = installSaveHarness()
@@ -55,7 +58,7 @@ beforeEach(() => {
   useToastStore.setState({ toasts: [], queue: [] })
   useTrackingModeStore.setState({ mode: 'auto' })
   useCharacterSelectionStore.setState({ representativeOcid: null, isRepresentativeHydrated: false })
-  resetWorldLeapStoreForTests()
+  useWorldLeapStore.getState().reset()
   jest.mocked(syncSchedules).mockReset().mockResolvedValue([result('p')])
   jest.mocked(syncAddedCharacters).mockClear()
 })
@@ -153,7 +156,7 @@ describe('키를 바꿀 때의 되살리기', () => {
 })
 
 describe('월드 리프 확인', () => {
-  const 옛것 = { ocid: 'old', name: '지내우시', world: '챌린저스2', worldKey: 'challengers_2', jobClass: '레테', level: 285 }
+  const 옛것 = { ocid: 'old', name: '지내우시', world: '챌린저스2', worldKey: 'challengers_2', jobClass: '레테', level: 285, imageUrl: null }
   const 짚음: WorldLeapNotice = {
     kind: 'confirmed',
     from: 옛것,
@@ -182,10 +185,34 @@ describe('월드 리프 확인', () => {
     expect(await getCharacterWorldLeaps()).toEqual([{ fromOcid: 'old', toOcid: 'new' }])
     expect((await getBossPartySettings(['new'])).map((setting) => setting.partySize)).toEqual([3])
     expect(await getManualTrackedContent('new')).toEqual(MONSTER_PARK)
-    expect(useWorldLeapStore.getState().notice).toBeNull()
+    expect(useWorldLeapStore.getState().notices).toEqual([])
     expect(useCharacterSelectionStore.getState().representativeOcid).toBe('new')
     expect(cachedTracked()).toEqual(['new', 'o'])
     expect(syncAddedCharacters).toHaveBeenCalledWith(['new'], undefined)
+  })
+
+  it('여러 캐릭터도 한 요청으로 보내고, 수동 목록은 새로 추적하는 캐릭터의 것만 읽는다', async () => {
+    const 둘째: WorldLeapNotice = { kind: 'confirmed', from: { ...옛것, ocid: 'old-2', name: '낟낟' }, to: { ...짚음.to, ocid: 'new-2', name: '낟낟' } }
+    const 셋째: WorldLeapNotice = { kind: 'alreadyTracked', from: { ...옛것, ocid: 'old-3', name: '루디' }, to: { ...짚음.to, ocid: 'new-3', name: '루디' } }
+    await givenTracked(['old', 'new-3', 'old-3', 'old-2'], 'old-2')
+    jest.mocked(syncSchedules).mockResolvedValue([result('new'), result('new-2')])
+    useTrackingModeStore.setState({ mode: 'manual' })
+    for (const notice of [짚음, 둘째, 셋째]) useWorldLeapStore.getState().noticeWorldLeap(notice)
+
+    await confirmWorldLeap()
+
+    expect(syncSchedules).toHaveBeenCalledWith(['new', 'new-2'])
+    expect(save.sent.map((one) => one.path)).toEqual(['/character/world-leap'])
+    expect(await getTrackedCharacterOcids()).toEqual(['new', 'new-3', 'new-2'])
+    expect(await getRepresentativeCharacter()).toBe('new-2')
+    expect(await getCharacterWorldLeaps()).toEqual([
+      { fromOcid: 'old', toOcid: 'new' },
+      { fromOcid: 'old-2', toOcid: 'new-2' },
+      { fromOcid: 'old-3', toOcid: 'new-3' },
+    ])
+    expect(await getManualTrackedContent('new-2')).toEqual(MONSTER_PARK)
+    expect(useWorldLeapStore.getState().notices).toEqual([])
+    expect(syncAddedCharacters).toHaveBeenCalledWith(['new', 'new-2'], undefined)
   })
 
   // 목록만 바뀌고 연결이 없으면 리프한 기간의 중복 기록을 짝짓지 못한다.
@@ -198,7 +225,7 @@ describe('월드 리프 확인', () => {
 
     expect(await getTrackedCharacterOcids()).toEqual(['old', 'o'])
     expect(await getCharacterWorldLeaps()).toEqual([])
-    expect(useWorldLeapStore.getState().notice).toEqual(짚음)
+    expect(useWorldLeapStore.getState().notices).toEqual([짚음])
     expect(toasts()).toEqual(['저장하지 못했습니다'])
     expect(syncAddedCharacters).not.toHaveBeenCalled()
   })
@@ -210,7 +237,7 @@ describe('월드 리프 확인', () => {
 
     await confirmWorldLeap()
 
-    expect(useWorldLeapStore.getState().notice).toBeNull()
+    expect(useWorldLeapStore.getState().notices).toEqual([])
     expect(toasts()).toEqual([])
     expect(await getTrackedCharacterOcids()).toEqual(['old', 'o'])
   })

@@ -172,9 +172,7 @@ export function AppNavigation(): React.JSX.Element {
       }}
     >
       <RootNavigator />
-      <WorldLeapNoticeModal
-        onOpenCharacterManage={() => navigationRef.navigate('SettingsCharacters')}
-      />
+      <WorldLeapNoticeModal />
       <ConnectedUpdatePrompt onOpenReleaseNotes={() => navigationRef.navigate('SettingsReleaseNotes')} />
     </NavigationContainer>
   )
