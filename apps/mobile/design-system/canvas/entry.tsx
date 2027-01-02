@@ -339,6 +339,7 @@ export const page: CanvasPage = {
         themes: TWO_THEMES,
         scenes: [
           { name: '스플래시', render: () => <BootSplash /> },
+          signIn('문의 · 버그 제보', { overlay: 'contact' }),
           signIn('API 키 경고', { overlay: 'apiKeyWarning' }),
           signIn('API 키 시트', { overlay: 'apiKeySheet' }),
           scene('캐릭터 설정 · 불러오는 중', () => <CharacterSetupScreen scene={{ ...CHARACTER_SETUP, phase: 'seeding' }} />),

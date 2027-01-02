@@ -35,7 +35,7 @@ core 소스(`packages/core/`)
 | `app/settings/SettingsAboutScreen.tsx` · `AppUpdateSection.tsx` | 앱 정보 및 계정. 버전 · 상태 · 업데이트 확인 · 개인정보 처리방침(`constants/links.ts` 의 `PRIVACY_URL`) · 로그아웃 · 데이터 삭제 · 계정 삭제 |
 | `app/settings/SettingsReleaseNotesScreen.tsx` | 개발 노트 |
 | `app/settings/TutorialListModal.tsx` | `튜토리얼 다시 보기` 모달. 튜토리얼 일곱의 이름([[ADR-564]] 결정 7) |
-| `app/settings/ContactModal.tsx` | `문의 · 버그 제보` 모달. 메일 · 카카오톡 오픈채팅 두 칸([[ADR-052]] 결정 9) |
+| `app/settings/ContactModal.tsx` | `문의 · 버그 제보` 모달. 메일 · 카카오톡 오픈채팅 두 칸. 더보기와 로그인 화면이 연다([[ADR-052]] 결정 9) |
 | `app/settings/contact-open-chat.ts` · `store-review-link.ts` | 오픈채팅을 여는 순서 · 스토어 리뷰 주소. 메일 주소와 오픈채팅 웹 주소는 웹과 함께 쓰려고 core `constants/links.ts` 에 있다 |
 | `components/atoms/Icon/KakaoTalkIcon.tsx` | 카카오 공식 원형 아이콘. 색을 받지 않는다 |
 | `features/app-review/request.ts` · `storage/app-review.ts` · `native/store-review.ts` | 저장 뒤 앱 안 리뷰 요청. 요청 조건 판단 · 기록 칸 · OS 팝업 호출 |
