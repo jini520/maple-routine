@@ -25,6 +25,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated'
 
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import type { TutorialAnchor as TutorialAnchorName } from '@maple-routine/core/features/tutorial/steps'
 
 import { BottomBarOverlay } from '../BottomBar/BottomBarOverlay'
@@ -213,7 +214,7 @@ export interface SpeedDialProps {
 }
 
 export function SpeedDial(props: SpeedDialProps): React.JSX.Element {
-  const [isOpen, setIsOpen] = useState(props.defaultOpen ?? false)
+  const [isOpen, setIsOpen] = usePageState(props.defaultOpen ?? false)
   const [labelWidths, setLabelWidths] = useState<Readonly<Record<string, number>>>({})
   const reduceMotion = useReducedMotion()
   const { definition } = useThemeAppearance()

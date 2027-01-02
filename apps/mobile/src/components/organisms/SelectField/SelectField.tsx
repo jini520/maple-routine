@@ -19,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNativeModalGate } from '../../../lib/native-modal-gate'
 import { useScreenLayout } from '../../../lib/screen-layout'
 import { ChevronDownIcon, PressableCell, Text } from '../../atoms'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { boxShadowOf } from '@maple-routine/core/lib/shadow'
 import { useThemeAppearance } from '../../../theme/context'
 import {
@@ -123,15 +124,15 @@ function keyOf(value: string | null): string {
 export function SelectField(props: SelectFieldProps): React.JSX.Element {
   const triggerRef = useRef<View | null>(null)
   const { definition } = useThemeAppearance()
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = usePageState(false)
   const gate = useNativeModalGate(isOpen)
-  const [anchor, setAnchor] = useState<{
+  const [anchor, setAnchor] = usePageState<{
     left: number
     top: number
     width: number
     height: number
   } | null>(null)
-  const [contentHeight, setContentHeight] = useState<number | null>(null)
+  const [contentHeight, setContentHeight] = usePageState<number | null>(null)
   const [contentWidth, setContentWidth] = useState(0)
   const insets = useSafeAreaInsets()
   // 목록은 콘텐츠 폭 안에 선다. 오른쪽 레일 화면에서 창 폭으로 자리를 잡으면 레일 위로 펼쳐진다.
@@ -141,7 +142,7 @@ export function SelectField(props: SelectFieldProps): React.JSX.Element {
     setIsOpen(false)
     setAnchor(null)
     setContentHeight(null)
-  }, [])
+  }, [setIsOpen, setAnchor, setContentHeight])
 
   function open(): void {
     setIsOpen(true)
@@ -156,7 +157,7 @@ export function SelectField(props: SelectFieldProps): React.JSX.Element {
     triggerRef.current?.measureInWindow((x, y, width, height) => {
       setAnchor({ left: x, top: y, width, height })
     })
-  }, [isOpen])
+  }, [isOpen, setAnchor])
 
   useEffect(() => {
     if (!isOpen) return

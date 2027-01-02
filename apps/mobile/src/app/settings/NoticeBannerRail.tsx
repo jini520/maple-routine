@@ -4,6 +4,7 @@
  * 새 배너가 위로 올라와 이전 배너를 덮으며 들어오고, 이전 배너는 같은 쪽으로 느리게 밀리며 옅어진다. 마지막과 처음이 이어진다.
  * 모습의 값은 `notice-banner-motion` 이 스크롤 위치 하나에서 낸다.
  */
+import { usePageLeave } from '@maple-routine/core/features/page-visit/page-state'
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, {
@@ -188,11 +189,17 @@ export function NoticeBannerRail(props: {
     [width, count],
   )
 
+  usePageLeave(() => {
+    base.set(firstPage)
+    position.set(firstPage)
+    scrollRef.current?.scrollTo({ x: firstPage * width, animated: false })
+  })
+
   // 처음에는 마지막 사본이 아니라 첫 배너에 선다. 폭이 바뀌어도 서 있던 배너를 지킨다.
   useEffect(() => {
     const page = Math.round(base.value)
     scrollRef.current?.scrollTo({ x: page * width, animated: false })
-    position.value = page
+    position.set(page)
   }, [width, count, base, position, scrollRef])
 
   return (

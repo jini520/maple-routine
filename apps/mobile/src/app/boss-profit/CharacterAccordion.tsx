@@ -8,7 +8,6 @@
  *
  * @see docs/features/boss-profit.md 의 `보스 수익 화면`
  */
-import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import { AnimatedNumber, ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, Text } from '../../components/atoms'
@@ -19,6 +18,7 @@ import { useHoloMotion } from '../../components/organisms/HologramSheen/holo-mot
 import { AURORA_TEXT } from '@maple-routine/tokens/aurora'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
 import { useThemeMode } from '../../theme/context'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { selectionFeedback } from '@maple-routine/core/native/haptics'
 import { useScreenLayout } from '../../lib/screen-layout'
 import { AccordionBody } from './AccordionBody'
@@ -118,7 +118,7 @@ export function CharacterAccordion(props: {
 }): React.JSX.Element {
   const { tab, loadedTab, loadedPeriodKey, dropsByRowKey } = useBossProfitContext()
   const layout = useScreenLayout()
-  const [isOpenedByUser, setIsOpenedByUser] = useState(props.defaultExpanded ?? false)
+  const [isOpenedByUser, setIsOpenedByUser] = usePageState(props.defaultExpanded ?? false)
   // 배지 글자는 원인만 말해서, 누르면 처방을 적은 설명 팝오버를 연다. 누른 배지를 재서 꼬리를 댄다.
   const {
     ref: issueAnchorRef,

@@ -5,6 +5,7 @@
  * 로 본다. 쓰기는 기록만 쓴다. 쓴 기록이 표의 판을 올리면 그 표를 읽는 쿼리가 무효화되어 화면이 맞는다. 전에는 스토어가
  * 동기화 · 자동 기록 · 기간 표까지 들어, 그 사본들이 캐시와 어긋나는 자리가 결함이 됐다.
  */
+import { replaceEqualDeep } from '@tanstack/react-query'
 import { create } from 'zustand'
 
 import {
@@ -69,7 +70,7 @@ export interface BossProfitStore extends BossProfitState {
    */
   followCurrentPeriod(now: Date): void
   /**
-   * 주간 탭의 현재 기간으로 돌리는 자리. 보스 수익 화면이 언마운트될 때, 곧 보스 수익 페이지를 떠날 때 부른다.
+   * 주간 탭의 현재 기간으로 돌리는 자리. 보스 수익 페이지를 떠날 때 부른다.
    */
   resetToCurrentWeek(): void
   goToPreviousPeriod(): Promise<void>
@@ -196,7 +197,8 @@ export const useBossProfitStore = create<BossProfitStore>()((set, get) => ({
       withSqliteFallback(getBossPartySettings(ocids), []),
       withSqliteFallback(getBossPartyPeriodOverrides(ocids, periodKeys), []),
     ])
-    set({ partyPlans: buildPartyPlans(settings, overrides, periodKeys) })
+    // 화면이 보일 때마다 읽는다. 내용이 같으면 같은 객체를 두어 목록을 다시 그리지 않는다.
+    set({ partyPlans: replaceEqualDeep(get().partyPlans, buildPartyPlans(settings, overrides, periodKeys)) })
   },
 
   async setRowParty(rowKey, { partySize, shares }) {

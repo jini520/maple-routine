@@ -9,6 +9,7 @@
 // ⑤ 캐릭터 관리 행의 계약은 셋뿐이다. 배지(단위 개), 누르면 그 화면을 민다, `openPicker` 로
 //    들어와도 같은 곳으로 민다. 조회·저장·401/429 배선은 `SettingsCharactersScreen` 이 갖는다.
 import { act, fireEvent, within } from '@testing-library/react-native'
+import { useState } from 'react'
 import { Dimensions, Linking, Platform } from 'react-native'
 
 import { INITIAL_GAME_DATA, SECTIONS as GAME_DATA_SECTIONS } from '@maple-routine/core/lib/game-data/sections'
@@ -635,6 +636,24 @@ describe('SettingsScreen: openPicker 로 들어올 때', () => {
     mockRouteParams = { openPicker: true }
 
     await renderOverlay(<SettingsScreen />)
+
+    expect(navigate).toHaveBeenCalledWith('SettingsCharacters')
+    expect(setParams).toHaveBeenCalledWith({ openPicker: undefined })
+  })
+
+  // 더보기는 한 번 열면 마운트된 채다. 마운트할 때만 읽으면 두 번째부터는 캐릭터 관리가 안 열린다.
+  it('이미 연 적이 있어도 캐릭터 관리 화면을 민다', async () => {
+    function Screen(): React.JSX.Element {
+      const [, render] = useState(0)
+      rerenderSettings = () => render((count) => count + 1)
+      return <SettingsScreen />
+    }
+    let rerenderSettings = (): void => undefined
+    await renderOverlay(<Screen />)
+    expect(navigate).not.toHaveBeenCalled()
+
+    mockRouteParams = { openPicker: true }
+    await act(async () => rerenderSettings())
 
     expect(navigate).toHaveBeenCalledWith('SettingsCharacters')
     expect(setParams).toHaveBeenCalledWith({ openPicker: undefined })

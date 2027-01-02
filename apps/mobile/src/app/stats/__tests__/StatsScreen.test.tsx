@@ -53,7 +53,10 @@ jest.mock('@maple-routine/core/features/ledger/useLedgerData', () => ({
   }),
 }))
 
+import { leavePage } from '../../../components/__tests__/leave-page'
+import { TestPage } from '../../../components/__tests__/TestPage'
 import { flattenStyle, renderOverlay } from '../../../components/__tests__/render-atom'
+import { loadCumulativeStart } from '@maple-routine/core/features/stats/load'
 import { useSettlementBanner } from '@maple-routine/core/features/settlement/query'
 import { installNoopNativePorts } from '@maple-routine/core/native/__tests__/fake-native-ports'
 import { apiWindowRange, historyFloorDateKey } from '@maple-routine/core/features/cashbook/range'
@@ -193,6 +196,20 @@ describe('StatsScreen', () => {
     expect(view.getByTestId('stats-period-label').props.children).toBe('이번 달')
   })
 
+  it('페이지를 떠나면 이번 주로 돌아가고 누적 시작 날짜를 다시 읽는다', async () => {
+    const view = await renderOverlay(<TestPage><StatsScreen /></TestPage>)
+    await act(async () => {
+      fireEvent.press(view.getByLabelText('월간'))
+    })
+    expect(view.getByTestId('stats-period-label').props.children).toBe('이번 달')
+    jest.mocked(loadCumulativeStart).mockClear()
+
+    await leavePage()
+
+    expect(view.getByTestId('stats-period-label').props.children).toBe('이번 주')
+    expect(loadCumulativeStart).toHaveBeenCalledTimes(1)
+  })
+
   // 가계부와 같은 함수다. 범위가 같아야 두 화면을 오가도 `LedgerDataProvider` 가 회차를 다시 열지 않는다.
   it('LedgerDataProvider 에 가계부와 같은 범위를 요청한다', async () => {
     const view = await 그리기()
@@ -274,8 +291,7 @@ describe('StatsScreen', () => {
     })
 
     it('기억한 누적 시작 날짜가 시작 주 목요일보다 이르면 그 목요일부터 보인다', async () => {
-      const { loadCumulativeStart } = jest.requireMock('@maple-routine/core/features/stats/load') as { loadCumulativeStart: jest.Mock }
-      loadCumulativeStart.mockResolvedValueOnce('2026-09-01')
+      jest.mocked(loadCumulativeStart).mockResolvedValueOnce('2026-09-01')
       const view = await 그리기()
 
       expect(view.getByTestId('stats-cumulative-start')).toHaveTextContent('9월 17일 (목)')

@@ -4,9 +4,9 @@
  * 파티원 수 조절, 드롭 기록 시트 열기, 획득 아이템 아이콘 스택이 여기 산다. 아코디언을 펼쳤을 때
  * 카드 안에 나열되는 단위이고, 자기 행 안에서 끝나 카드의 고정 헤더와는 무관하다.
  */
-import { useState } from 'react'
 import { Image, Pressable, View } from 'react-native'
 
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import type { BossProfitRow } from '@maple-routine/core/features/boss-profit/store'
 import { failWithToast, saveSettled, useSaveWait } from '@maple-routine/core/features/manual-save/use-save-wait'
 import { sumDropPayout } from '@maple-routine/core/lib/drop/drop-price'
@@ -102,12 +102,12 @@ export function DropIndicator(props: { drops: RecordedDrop[] }): React.JSX.Eleme
 export function BossProfitBossRow(props: BossProfitBossRowProps): React.JSX.Element {
   const { row } = props
   const { setRowParty, setBossDrops, now, partyPlans, characterIssues, openedBosses } = useBossProfitContext()
-  const [isDropSheetOpen, setIsDropSheetOpen] = useState(false)
+  const [isDropSheetOpen, setIsDropSheetOpen] = usePageState(false)
   // 행의 `변경` 으로 여는 파티 모달. 인원과 비율을 함께 고친다.
-  const [isPartyModalOpen, setIsPartyModalOpen] = useState(false)
+  const [isPartyModalOpen, setIsPartyModalOpen] = usePageState(false)
   // 직접 완료 시트. `null` 이면 안 열려 있고, 그 밖의 값이 여는 까닭이다.
-  const [manualSheet, setManualSheet] = useState<'create' | 'edit' | null>(null)
-  const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false)
+  const [manualSheet, setManualSheet] = usePageState<'create' | 'edit' | null>(null)
+  const [isCancelConfirmOpen, setIsCancelConfirmOpen] = usePageState(false)
   /** 완료 취소의 서버 답을 기다린다. 확인 창은 그동안 열려 있다 */
   const cancelWait = useSaveWait(() => setIsCancelConfirmOpen(false))
   const saveManualCompletion = useBossProfitStore((state) => state.saveManualCompletion)

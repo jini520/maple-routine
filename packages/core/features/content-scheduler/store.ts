@@ -64,7 +64,7 @@ export interface ContentSchedulerStore extends ContentSchedulerState {
   // 이미 받아 둔 데이터를 갈라 보여줄 뿐이라 네트워크가 없다.
   setActiveTab(tab: ContentTab): void
   setSelectedMapleId(mapleId: string): void
-  /** 탭과 공유 탭의 메이플 ID 를 처음 값으로 돌리는 자리. 컨텐츠 스케줄러 화면이 언마운트될 때 부른다. */
+  /** 탭과 공유 탭의 메이플 ID 를 처음 값으로 돌리는 자리. 컨텐츠 스케줄러 페이지를 떠날 때 부른다. */
   resetView(): void
   /**
    * 공유 탭의 초안을 그 메이플 ID 의 추적 캐릭터 모두에 저장하는 함수. 쓰기 알림은 끝날 때 한 번이다. 실패하면 던진다.

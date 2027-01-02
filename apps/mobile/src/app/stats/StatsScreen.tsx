@@ -14,6 +14,7 @@ import { Segment } from '../../components/molecules/Segment/Segment'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
 import { PageHeaderTitleRow } from '../../components/templates/PageHeader/PageHeaderTitleRow'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
+import { usePageLeave, usePageState, usePageVisit } from '@maple-routine/core/features/page-visit/page-state'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { ScreenScroll } from '../../components/templates/ScreenScroll/ScreenScroll'
 import { TABULAR_NUMS } from '../../constants/style/text-styles'
@@ -84,8 +85,8 @@ export function StatsScreen(): React.JSX.Element {
   const dataStartDate = useDataStartDateStore((state) => state.startDateKey)
   const earliestDateKey = startWeekFloorDateKey(todayDateKey, dataStartDate)
 
-  const [cycle, setCycle] = useState<BossCycle>('weekly')
-  const [periodKey, setPeriodKey] = useState(() => getCurrentBossProfitPeriod('weekly', now).periodKey)
+  const [cycle, setCycle] = usePageState<BossCycle>('weekly')
+  const [periodKey, setPeriodKey] = usePageState(() => getCurrentBossProfitPeriod('weekly', new Date()).periodKey)
   // 앱이 조회할 수 있는 가장 이른 날부터 오늘까지 한 범위다. 누적 카드가 처음부터 더하므로 그 범위가 나머지 카드의
   // 범위를 다 덮는다. `null` 은 아직 한 번도 못 읽었다는 뜻이다. 빈 기록(`{}`)과 갈라야 스켈레톤을 세울 수 있다.
   // 기록 표의 판이 오르면 이 쿼리가 무효화되어 다시 읽는다. 가계부 시트의 쓰기도 그 길로 온다.
@@ -103,12 +104,13 @@ export function StatsScreen(): React.JSX.Element {
   // 스켈레톤을 세우는 쪽까지 미루면 모자란 값이 `0 메소` 로 보인다.
   const deferredLoading = useDeferredValue(loadingNow)
   const loading = loadingNow || deferredLoading
+  const visit = usePageVisit()
   const [images, setImages] = useState<ReadonlyMap<string, string>>(NO_IMAGES)
   // 누적 순수익의 시작 날짜. 기기에 기억해 다음에 열어도 같은 날부터 더한다.
   const [cumulativeStart, setCumulativeStart] = useState<string | null>(null)
   useEffect(() => {
     void loadCumulativeStart().then(setCumulativeStart)
-  }, [])
+  }, [visit])
   // 서버가 받은 뒤에 바꾼다. 먼저 바꾸면 받지 않았을 때 카드는 새 날짜부터 더하는데 다음에 열면 옛 날짜로 돌아간다.
   const changeCumulativeStart = useCallback(async (next: string) => {
     await saveCumulativeStart(next)
@@ -132,7 +134,7 @@ export function StatsScreen(): React.JSX.Element {
   const incomeItems = useMemo(() => categoryTotalsBetween(days, currentRange, 'income'), [days, currentRange])
   const expenseItems = useMemo(() => categoryTotalsBetween(days, currentRange, 'expense'), [days, currentRange])
   const hunt = useMemo(() => huntTotalsBetween(days, currentRange, moves), [days, currentRange, moves])
-  // 캐릭터 줄은 메모돼 있어 기간이나 읽은 값이 바뀔 때만 그림을 다시 찾는다.
+  // 캐릭터 줄은 메모돼 있어 기간이나 읽은 값이 바뀔 때와 페이지를 떠났을 때만 그림을 다시 찾는다.
   useEffect(() => {
     let alive = true
     void loadStatsImages(characters).then((loaded) => {
@@ -141,7 +143,7 @@ export function StatsScreen(): React.JSX.Element {
     return () => {
       alive = false
     }
-  }, [characters])
+  }, [characters, visit])
 
   /**
    * 그래프가 화면에 들어오는 순간. 섹션마다 스크롤 내용 안의 윗변을 기억해 두고, 스크롤과 레이아웃 때
@@ -150,7 +152,7 @@ export function StatsScreen(): React.JSX.Element {
   const layout = useScreenLayout()
   const tablet = isTabletLayout(layout)
   const viewportHeight = layout.windowHeightPx
-  const [revealed, setRevealed] = useState<ReadonlySet<string>>(() => new Set())
+  const [revealed, setRevealed] = usePageState<ReadonlySet<string>>(() => new Set())
   const contentTop = useRef(0)
   const sectionTops = useRef(new Map<string, number>())
   const scrollY = useRef(0)
@@ -161,7 +163,12 @@ export function StatsScreen(): React.JSX.Element {
       const next = sectionsToReveal(tops, scrollY.current, viewportHeight, before)
       return next.length === 0 ? before : new Set([...before, ...next])
     })
-  }, [viewportHeight])
+  }, [viewportHeight, setRevealed])
+  // 그리는 자리가 그대로면 레이아웃을 다시 알리지 않는다. 떠날 때 비운 보임을 여기서 다시 잰다.
+  usePageLeave(() => {
+    scrollY.current = 0
+    revealVisible()
+  })
   const onScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       scrollY.current = event.nativeEvent.contentOffset.y

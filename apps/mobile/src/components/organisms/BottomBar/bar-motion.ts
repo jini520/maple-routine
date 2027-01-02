@@ -36,7 +36,7 @@ export const PILL_SEAT_WAIT_MS = 300
 export const PLATE_REFILL_MS = 380
 /**
  * 손을 뗀 뒤 바 움직임이 모두 끝나는 가장 긴 시간(ms). 알약이 앉기를 기다린 뒤 판이 다 찬다.
- * 페이지를 다시 마운트하는 무거운 일은 이 뒤로 미룬다. 그 사이에 하면 메인 스레드에서 도는 바 움직임이 끊긴다.
+ * 떠난 페이지를 처음 값으로 다시 그리는 일은 이 뒤로 미룬다. 그 사이에 하면 메인 스레드에서 도는 바 움직임이 끊긴다.
  */
 export const BAR_SETTLE_MS = PILL_SEAT_WAIT_MS + PLATE_REFILL_MS
 

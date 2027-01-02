@@ -8,6 +8,7 @@
 import type { ReactNode } from 'react'
 
 import { ScreenBackdrop } from '../components/templates/ThemeBackdrop/ScreenBackdrop'
+import { ScreenLayoutProvider } from '../lib/screen-layout'
 import { PageVisitBoundary, type PageVisitNavigation } from './PageVisitBoundary'
 import { ScreenQuerySubscription } from './ScreenQuerySubscription'
 
@@ -30,7 +31,8 @@ export const TAB_LAYER_PROPS = {
   tabBar: () => null,
   screenOptions: { headerShown: false },
   // 화면마다 포커스를 기기 DB 쿼리의 구독으로 내린다. 탭 화면은 안 보여도 마운트된 채라 끊지 않으면 다시 읽는다.
-  // 페이지를 떠나면 그 화면을 새로 그려 둔다. 탭 화면은 마운트된 채라 두면 고른 캐릭터 · 기간 · 스크롤이 남는다.
+  // 창 폭은 보이는 화면에 먼저 내린다. 화면을 돌릴 때 가려진 탭을 다 그릴 때까지 기다리지 않게 한다.
+  // 페이지를 떠나면 그 화면을 처음 상태로 돌린다. 탭 화면은 마운트된 채라 두면 고른 캐릭터 · 기간 · 스크롤이 남는다.
   screenLayout: ({
     children,
     navigation,
@@ -42,9 +44,11 @@ export const TAB_LAYER_PROPS = {
   }) => (
     <ScreenBackdrop>
       <ScreenQuerySubscription navigation={navigation}>
-        <PageVisitBoundary navigation={navigation} route={route}>
-          {children}
-        </PageVisitBoundary>
+        <ScreenLayoutProvider>
+          <PageVisitBoundary navigation={navigation} route={route}>
+            {children}
+          </PageVisitBoundary>
+        </ScreenLayoutProvider>
       </ScreenQuerySubscription>
     </ScreenBackdrop>
   ),

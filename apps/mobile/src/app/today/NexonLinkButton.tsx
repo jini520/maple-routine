@@ -10,6 +10,7 @@ import { Pressable } from 'react-native'
 import { useFocusEffect } from '@react-navigation/native'
 
 import { Text } from '../../components/atoms'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { NEXON_LOGIN_ENABLED } from '@maple-routine/core/features/auth/nexon-login-enabled'
 import { hasNexonLogin } from '@maple-routine/core/features/auth/saved-key'
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
@@ -20,7 +21,7 @@ const LABEL = '넥슨 ID 연동하기'
 export function NexonLinkButton(): React.JSX.Element | null {
   // 확인하기 전에는 세우지 않는다. 로그인한 사용자에게 보였다가 사라지면 버튼이 깜빡인다.
   const [visible, setVisible] = useState(false)
-  const [sheetOpen, setSheetOpen] = useState(false)
+  const [sheetOpen, setSheetOpen] = usePageState(false)
   const signInWithNexonAccount = useAuthStore((state) => state.signInWithNexonAccount)
 
   // 들어올 때마다 다시 본다. 로그인이 만료돼 지워지면 다음 포커스에서 버튼이 돌아온다.

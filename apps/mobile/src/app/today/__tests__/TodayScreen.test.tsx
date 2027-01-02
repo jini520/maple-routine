@@ -37,6 +37,8 @@ import { useTodaySharedMapleIdStore } from '@maple-routine/core/features/today/s
 import { getRepresentativeCharacter, setRepresentativeCharacter } from '@maple-routine/core/storage/character-selection'
 import type { CharacterBasicProfile, DailyContent, WeeklyContent } from '@maple-routine/core/types'
 
+import { leavePage } from '../../../components/__tests__/leave-page'
+import { TestPage } from '../../../components/__tests__/TestPage'
 import { renderOverlay } from '../../../components/__tests__/render-atom'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
 import { useScreenNavigation } from '../../../hooks/useScreenNavigation'
@@ -165,17 +167,11 @@ function setStores(
     refresh: jest.fn(),
     ...overrides.boss })
 
-  mockedContentStore.mockReturnValue({
-    manualTrackedByOcid: {},
-    activeTab: 'daily',
-    ...overrides.contentStore } as never)
+  const contentStore = { manualTrackedByOcid: {}, ...overrides.contentStore }
+  mockedContentStore.mockImplementation(((selector: (state: unknown) => unknown) => selector(contentStore)) as never)
 
-  mockedBossStore.mockReturnValue({
-    partySizes: {},
-    partyShares: {},
-    manualTrackedByOcid: {},
-    partyFilter: 'all',
-    ...overrides.bossStore } as never)
+  const bossStore = { manualTrackedByOcid: {}, ...overrides.bossStore }
+  mockedBossStore.mockImplementation(((selector: (state: unknown) => unknown) => selector(bossStore)) as never)
 
   mockedPeriod.mockReturnValue({
     snapshot: {
@@ -570,18 +566,15 @@ describe('TodayScreen: 대표 표식', () => {
   })
 })
 
-// 공유 컨텐츠 위젯에서 고른 메이플 ID 는 today 에 있는 동안만 남는다. 페이지를 떠나면 탭 화면을 새로 마운트하므로
-// 언마운트가 곧 떠날 때다.
+// 공유 컨텐츠 위젯에서 고른 메이플 ID 는 today 에 있는 동안만 남는다. 떠나도 화면은 마운트된 채다.
 describe('TodayScreen: 페이지를 떠날 때', () => {
-  it('언마운트하면 공유 컨텐츠 위젯에서 고른 메이플 ID 를 비운다', async () => {
-    const view = await renderScreen()
+  it('공유 컨텐츠 위젯에서 고른 메이플 ID 를 비운다', async () => {
+    await renderOverlay(<TestPage><TodayScreen /></TestPage>)
     await act(async () => {
       useTodaySharedMapleIdStore.getState().select('maple-2')
     })
 
-    await act(async () => {
-      view.unmount()
-    })
+    await leavePage()
 
     expect(useTodaySharedMapleIdStore.getState().mapleId).toBeNull()
   })

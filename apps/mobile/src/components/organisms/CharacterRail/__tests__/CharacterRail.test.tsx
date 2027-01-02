@@ -1,7 +1,9 @@
 // 레일의 계약. 칸 하나가 무엇을 그리는지는 `CharacterPortrait` 의 테스트가 든다.
 import { act, fireEvent } from '@testing-library/react-native'
-import { Dimensions, StyleSheet } from 'react-native'
+import { Dimensions, ScrollView, StyleSheet } from 'react-native'
 
+import { leavePage } from '../../../__tests__/leave-page'
+import { TestPage } from '../../../__tests__/TestPage'
 import { renderAtom } from '../../../__tests__/render-atom'
 import { PORTRAIT_RAIL } from '@maple-routine/tokens/portrait-metrics'
 import { __resetNativePortsForTest, setHapticsPort } from '@maple-routine/core/native/ports'
@@ -51,6 +53,16 @@ describe('CharacterRail', () => {
     })
 
     expect(onSelect).toHaveBeenCalledWith('ocid-2')
+  })
+
+  it('페이지를 떠나면 첫 캐릭터가 보이는 자리로 돌린다', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo')
+    await renderAtom(<TestPage><CharacterRail entries={[entry()]} selectedOcid="ocid-1" onSelect={onSelect} /></TestPage>)
+
+    await leavePage()
+
+    expect(scrollTo).toHaveBeenCalledWith({ x: 0, animated: false })
+    scrollTo.mockRestore()
   })
 
   // 고른 칸만 또렷하다는 것은 레일이 `selectedOcid` 를 칸마다 견주기 때문이다. 흐림의 세기 자체는

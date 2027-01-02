@@ -17,7 +17,7 @@
  * @see docs/features/today.md 위젯 정책
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Image, Pressable, View } from 'react-native'
 
 import { Badge, ChevronDownIcon, ChevronUpIcon, Text } from '../../../components/atoms'
@@ -27,6 +27,7 @@ import { UnknownCharacterFace } from '../../../components/molecules/CharacterAva
 import { TABULAR_NUMS } from '../../../constants/style/text-styles'
 import { naturalAspectStyle } from '../../../lib/image-aspect'
 import { useScreenLayout } from '../../../lib/screen-layout'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { CYCLE_LABEL } from '@maple-routine/core/features/schedule-alert/notification-text'
 import { useScheduleAlertOpenStore } from '@maple-routine/core/features/schedule-alert/open-request'
 import {
@@ -265,7 +266,7 @@ export function RemainingScheduleWidget({ data }: WidgetProps): React.JSX.Elemen
    * 보고 있는 주기. 저장소에 안 쓴다. 앱을 다시 켜면 언제나 일일이고 요일에 따라 기본 탭을
    * 바꾸지 않는다. 첫 화면이 날마다 다른 얼굴로 열리면 어제와 같은 화면 이 깨진다.
    */
-  const [cycle, setCycle] = useState<Cycle>(() => {
+  const [cycle, setCycle] = usePageState<Cycle>(() => {
     // 미완료 스케줄 알림을 눌러 왔으면 그 주기로 연다. 요청은 아래 이펙트가 비운다.
     const requested = useScheduleAlertOpenStore.getState().cycle
     return requested === null ? '일일' : CYCLE_LABEL[requested]
@@ -277,7 +278,7 @@ export function RemainingScheduleWidget({ data }: WidgetProps): React.JSX.Elemen
    * 하나만 연다. 여섯 명이 다 열리면 이 타일이 1,000px 을 넘고, 타일 안 스크롤은 금지다.
    * 기억하지도 않는다.
    */
-  const [expandedOcid, setExpandedOcid] = useState<string | null>(null)
+  const [expandedOcid, setExpandedOcid] = usePageState<string | null>(null)
 
   // 보고 있는 중에 알림을 누르면 그 주기로 옮긴다. 받은 요청은 비워 다음 마운트가 다시 쓰지 않게 한다.
   useEffect(() => {
@@ -289,7 +290,7 @@ export function RemainingScheduleWidget({ data }: WidgetProps): React.JSX.Elemen
       setExpandedOcid(null)
       store.getState().clear()
     })
-  }, [])
+  }, [setCycle, setExpandedOcid])
 
   const rows = orderScheduleRows(data.schedule, CYCLE_OF[cycle])
   const perLine = columnsPerLine(useScreenLayout().kind, rows.length)

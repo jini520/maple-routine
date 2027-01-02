@@ -16,7 +16,7 @@
 
 import { getThemeDefinition } from '../../../../lib/theme/theme-registry'
 import { act, within } from '@testing-library/react-native'
-import { Dimensions, Platform, Text, View } from 'react-native'
+import { Dimensions, Platform, ScrollView, Text, View } from 'react-native'
 import { NavigationRouteContext } from '@react-navigation/native'
 import { createRef } from 'react'
 import type { ScrollView as ScrollViewType } from 'react-native'
@@ -29,6 +29,8 @@ import {
 
 import { fireEvent } from '@testing-library/react-native'
 
+import { leavePage } from '../../../__tests__/leave-page'
+import { TestPage } from '../../../__tests__/TestPage'
 import { flattenStyle, renderOverlay, 테스트_안전영역 } from '../../../__tests__/render-atom'
 import { rnThemeAppearancePort } from '../../../../native/adapters/rn-theme-appearance'
 import { __resetThemeAppearanceForTest } from '../../../../theme/appearance-store'
@@ -411,6 +413,19 @@ describe('최상단 이동 과녁', () => {
     expect(() => {
       scrollPageToTop('Today')
     }).not.toThrow()
+  })
+})
+
+describe('페이지를 떠날 때', () => {
+  it('맨 위로 돌린다', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo')
+    await renderOverlay(<TestPage><ScreenScroll header={헤더}>{목록}</ScreenScroll></TestPage>)
+    scrollTo.mockClear()
+
+    await leavePage()
+
+    expect(scrollTo).toHaveBeenCalledWith({ y: 0, animated: false })
+    scrollTo.mockRestore()
   })
 })
 

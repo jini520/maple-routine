@@ -1,6 +1,8 @@
 import { fireEvent, within } from '@testing-library/react-native'
-import { Dimensions, StyleSheet } from 'react-native'
+import { Dimensions, ScrollView, StyleSheet } from 'react-native'
 
+import { leavePage } from '../../../components/__tests__/leave-page'
+import { TestPage } from '../../../components/__tests__/TestPage'
 import { renderAtom } from '../../../components/__tests__/render-atom'
 import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
 import { weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
@@ -50,6 +52,18 @@ describe('AppointmentBoard', () => {
     expect(within(lanes[2]!).getByText('2개')).toBeTruthy()
     expect(within(lanes[2]!).getAllByTestId('occurrence-card')).toHaveLength(2)
     expect(within(lanes[0]!).getByText('스케줄 없음')).toBeTruthy()
+  })
+
+  it('페이지를 떠나면 처음 자리(오늘 열)로 돌린다', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo')
+    const view = await renderAtom(<TestPage><AppointmentBoard {...props([once('a', '2026-10-24', '21:00')])} /></TestPage>)
+    const { x } = view.getByTestId('board-scroll').props.contentOffset as { x: number }
+    expect(x).toBeGreaterThan(0)
+
+    await leavePage()
+
+    expect(scrollTo).toHaveBeenCalledWith({ x, animated: false })
+    scrollTo.mockRestore()
   })
 
   it('자정을 넘는 회차는 시작 날 열에만 카드가 서고, 다음 날 열 머리 줄에는 남은 부분이 막대로 선다', async () => {

@@ -3,9 +3,10 @@
  *
  * @see docs/features/boss-scheduler.md 완료 승격 · 시즌 판정 · 빈 상태 정책
  */
+import { usePageLeave, usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { autoFeeFrom, useMvpGradeContext } from '@maple-routine/core/features/mvp-grade/store'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
-import { memo, useCallback, useDeferredValue, useEffect, useState } from 'react'
+import { memo, useCallback, useDeferredValue } from 'react'
 import { Pressable, View } from 'react-native'
 
 import type { BossDifficulty, ManualTrackedItem } from '@maple-routine/core/types'
@@ -323,32 +324,26 @@ export function BossScreen(): React.JSX.Element {
   const faq = useFaqSheet('boss')
   // 스케줄은 캐시에서 온다. 마운트에 만료면 받고, 앱이 돌아오면 신선해도 받는다.
   const { status, characters: storeCharacters, error, trackedOcids, manualCompletedByOcid, refresh } = useBossSchedule()
-  const {
-    partySizes,
-    partyShares,
-    manualTrackedByOcid,
-    // 카드 탭 모달이 쓰는 두 액션. 난이도 교체는 수동 모드에서만 멤버십을 바꾼다.
-    setPartySetting,
-    // 필터는 스토어 소유다. 보스 관리에 다녀와도 그대로다.
-    partyFilter,
-    setPartyFilter,
-    resetPartyFilter,
-  } = useBossSchedulerStore()
+  const partySizes = useBossSchedulerStore((state) => state.partySizes)
+  const partyShares = useBossSchedulerStore((state) => state.partyShares)
+  const manualTrackedByOcid = useBossSchedulerStore((state) => state.manualTrackedByOcid)
+  // 카드 탭 모달이 쓰는 두 액션. 난이도 교체는 수동 모드에서만 멤버십을 바꾼다.
+  const setPartySetting = useBossSchedulerStore((state) => state.setPartySetting)
+  // 필터는 스토어 소유다. 보스 관리에 다녀와도 그대로다.
+  const partyFilter = useBossSchedulerStore((state) => state.partyFilter)
+  const setPartyFilter = useBossSchedulerStore((state) => state.setPartyFilter)
+  const resetPartyFilter = useBossSchedulerStore((state) => state.resetPartyFilter)
   const gradeContext = useMvpGradeContext()
   // 고른 캐릭터는 보스 칸에 둔다. 이 화면 위에 연 보스 관리가 같은 칸을 쓴다.
   const { selectedOcid, select } = useCharacterSelection('boss')
   const clearSelection = useCharacterSelectionStore((state) => state.clearSelection)
-  // 페이지를 떠나면 이 화면이 새로 마운트되므로 언마운트가 곧 떠날 때다. 화면 밖 스토어에 든 고른 캐릭터와 필터는 새로
-  // 마운트하는 것만으로는 처음으로 돌아가지 않아 여기서 돌린다.
-  useEffect(
-    () => () => {
-      clearSelection('boss')
-      resetPartyFilter()
-    },
-    [clearSelection, resetPartyFilter],
-  )
+  // 고른 캐릭터와 필터는 화면 밖 스토어에 있다.
+  usePageLeave(() => {
+    clearSelection('boss')
+    resetPartyFilter()
+  })
   // **당김이 시작한 회차에만** 인디케이터가 돈다. 헤더 버튼과 자동 조회는 안 연다.
-  const { mode } = useTrackingModeStore()
+  const mode = useTrackingModeStore((state) => state.mode)
   const openTab = useOpenTab()
   const navigation = useScreenNavigation()
   const topSafeAreaPx = useTopSafeAreaPx()
@@ -363,7 +358,7 @@ export function BossScreen(): React.JSX.Element {
    *
    * `ocid` 는 누른 카드의 캐릭터다. 태블릿은 고른 캐릭터가 아닌 판의 카드도 눌린다.
    */
-  const [partyModal, setPartyModal] = useState<
+  const [partyModal, setPartyModal] = usePageState<
     { ocid: string; boss: MatchedBoss; difficulty: BossDifficulty; opened: BossDifficulty } | null
   >(null)
   /**
@@ -425,7 +420,7 @@ export function BossScreen(): React.JSX.Element {
   // 카드를 탭하면 열리는 파티 인원·난이도 모달. 편집 중인 난이도를 **모달이 따로 든다.**
   const openPartyModal = useCallback((ocid: string, boss: MatchedBoss): void => {
     setPartyModal({ ocid, boss, difficulty: boss.difficulty, opened: boss.difficulty })
-  }, [])
+  }, [setPartyModal])
 
   // 모달은 보스 key 가 있는 카드에서만 열린다.
   const modalBossKey = partyModal?.boss.bossKey ?? null

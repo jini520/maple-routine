@@ -46,7 +46,7 @@ export interface CharacterSelectionStore {
   hydrate(): Promise<void>
   /** 그 페이지의 칸에 고른 캐릭터를 두는 자리. 메모리에만 둔다. */
   select(page: SelectionPage, ocid: string): void
-  /** 그 페이지의 칸을 비우는 자리. 스케줄러 화면이 언마운트될 때 부른다. */
+  /** 그 페이지의 칸을 비우는 자리. 그 스케줄러 페이지를 떠날 때 부른다. */
   clearSelection(page: SelectionPage): void
   /**
    * 대표를 저장소에서 다시 읽어 메모리를 덮는 자리. 대표를 쓰는 저장(캐릭터 관리 · 처음 캐릭터 설정 · 월드 이전 확인 · 추적 해제)이

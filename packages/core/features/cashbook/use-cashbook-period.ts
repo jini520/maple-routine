@@ -13,8 +13,9 @@
  * const period = useCashbookPeriod(now)
  * <CalendarGrid weeks={period.weeks} selectedDateKey={period.selectedDateKey} onSelectDate={period.selectDate} … />
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 
+import { usePageState } from '../page-visit/page-state'
 import { formatBossProfitPeriodLabel, getAdjacentPeriodKey, isLatestPeriod, type BossProfitPeriodLabel } from '../../lib/boss/boss-profit-period'
 import {
   buildCalendarMonth,
@@ -96,10 +97,10 @@ export function useCashbookPeriod(now: Date): CashbookPeriod {
   const startDateKey = useDataStartDateStore(selectStartDateKey)
   const earliestDateKey = startDateKey === null ? null : startWeekFloorDateKey(todayDateKey, startDateKey)
   // 들어오면 주간이다. 고른 값은 기억하지 않는다. 보스 수익의 탭과 같은 화면 상태다.
-  const [isWeekly, setIsWeekly] = useState(true)
-  const [monthKey, setMonthKey] = useState(() => getCurrentMonthKey(now))
-  const [weekStartKey, setWeekStartKey] = useState(() => resetWeekStartOf(todayDateKey))
-  const [selectedDateKey, setSelectedDateKey] = useState(todayDateKey)
+  const [isWeekly, setIsWeekly] = usePageState(true)
+  const [monthKey, setMonthKey] = usePageState(() => getCurrentMonthKey(now))
+  const [weekStartKey, setWeekStartKey] = usePageState(() => resetWeekStartOf(todayDateKey))
+  const [selectedDateKey, setSelectedDateKey] = usePageState(todayDateKey)
 
   /**
    * 자정을 넘긴 렌더. 오늘을 보고 있었으면 고른 날을 새 오늘로 옮기고, 보던 주가 그 오늘의 주였으면 주도 옮긴다. 다른 날을 골라
@@ -113,7 +114,7 @@ export function useCashbookPeriod(now: Date): CashbookPeriod {
     if (selectedDateKey !== before) return
     setSelectedDateKey(todayDateKey)
     if (weekStartKey === resetWeekStartOf(before)) setWeekStartKey(resetWeekStartOf(todayDateKey))
-  }, [todayDateKey, selectedDateKey, weekStartKey])
+  }, [todayDateKey, selectedDateKey, weekStartKey, setSelectedDateKey, setWeekStartKey])
 
   const selectDate = useCallback(
     (dateKey: string) => {
@@ -123,7 +124,7 @@ export function useCashbookPeriod(now: Date): CashbookPeriod {
         setMonthKey(nextMonthOfDay)
       }
     },
-    [isWeekly, todayMonthKey, startDateKey],
+    [isWeekly, todayMonthKey, startDateKey, setSelectedDateKey, setMonthKey],
   )
 
   const movePeriod = useCallback(
@@ -142,31 +143,31 @@ export function useCashbookPeriod(now: Date): CashbookPeriod {
       const startsMidMonth = earliestDateKey !== null && monthKeyOf(earliestDateKey) === nextMonthKey && earliestDateKey > firstDateKey
       setSelectedDateKey(startsMidMonth ? earliestDateKey : firstDateKey)
     },
-    [isWeekly, weekStartKey, monthKey, earliestDateKey],
+    [isWeekly, weekStartKey, monthKey, earliestDateKey, setWeekStartKey, setSelectedDateKey, setMonthKey],
   )
 
   const goToToday = useCallback(() => {
     setSelectedDateKey(todayDateKey)
     if (isWeekly) setWeekStartKey(resetWeekStartOf(todayDateKey))
     else setMonthKey(todayMonthKey)
-  }, [isWeekly, todayDateKey, todayMonthKey])
+  }, [isWeekly, todayDateKey, todayMonthKey, setSelectedDateKey, setWeekStartKey, setMonthKey])
 
   const showWeekly = useCallback(() => {
     setWeekStartKey(resetWeekStartOf(selectedDateKey))
     setIsWeekly(true)
-  }, [selectedDateKey])
+  }, [selectedDateKey, setWeekStartKey, setIsWeekly])
 
   const showMonthly = useCallback(() => {
     setMonthKey(monthKeyOf(weekStartKey))
     setIsWeekly(false)
-  }, [weekStartKey])
+  }, [weekStartKey, setMonthKey, setIsWeekly])
 
   const showDate = useCallback(
     (dateKey: string) => {
       if (isWeekly) setWeekStartKey(resetWeekStartOf(dateKey))
       selectDate(dateKey)
     },
-    [isWeekly, selectDate],
+    [isWeekly, selectDate, setWeekStartKey],
   )
 
   const monthWeeks = beforeStartOutOfPeriod(buildCalendarMonth(monthKey), earliestDateKey)

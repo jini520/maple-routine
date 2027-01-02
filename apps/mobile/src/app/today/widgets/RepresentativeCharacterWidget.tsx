@@ -19,10 +19,10 @@
  * 태블릿은 카드 없이 배경 위에 서는 한 줄이다. 전신 그림이 폰의 1.5배이고, 조회 불가는 EXP 칸이 서던 자리에 적는다.
  */
 
-import { useState } from 'react'
 import { Image, Pressable, StyleSheet, View } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { worldEmblemUrl } from '@maple-routine/core/lib/assets/asset-lookup'
 import { worldNameOf } from '@maple-routine/core/lib/world/worlds'
 
@@ -176,7 +176,7 @@ function ExpBlock(props: { view: RepresentativeView; awaitsInfo: boolean }): Rea
 
 export function RepresentativeCharacterWidget({ data }: WidgetProps): React.JSX.Element {
   const view = data.representative
-  const [picking, setPicking] = useState(false)
+  const [picking, setPicking] = usePageState(false)
   const tablet = isTabletLayout(useScreenLayout())
 
   if (view === null) {

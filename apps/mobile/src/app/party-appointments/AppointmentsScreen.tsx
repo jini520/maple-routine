@@ -16,6 +16,7 @@ import {
 import { PeriodStepper } from '../../components/molecules/PeriodStepper/PeriodStepper'
 import { Segment } from '../../components/molecules/Segment/Segment'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { SpeedDial } from '../../components/organisms/SpeedDial/SpeedDial'
 import { PageHeader } from '../../components/templates/PageHeader/PageHeader'
@@ -63,9 +64,9 @@ export function AppointmentsScreen(): React.JSX.Element {
   const { characters } = useBossSchedule()
   /** 열린 시트. `add` 는 추가, 회차면 그 상세 */
   // 추가는 ＋ 에서 고른 항목(`once` · `weekly`), 상세는 누른 회차다.
-  const [sheet, setSheet] = useState<'once' | 'weekly' | AppointmentSheetTarget | null>(null)
+  const [sheet, setSheet] = usePageState<'once' | 'weekly' | AppointmentSheetTarget | null>(null)
   /** 들어올 때 열 시트가 있는지 확인했나. 확인하기 전에 튜토리얼을 시작하면 뒤이어 열린 시트를 덮는다 */
-  const [arrived, setArrived] = useState(false)
+  const [arrived, setArrived] = usePageState(false)
 
   // 분마다 다시 그려 방금 끝난 약속도 흐려지게 한다.
   const [nowMs, setNowMs] = useState(() => Date.now())
@@ -76,7 +77,7 @@ export function AppointmentsScreen(): React.JSX.Element {
 
   const todayKey = getCurrentKstDateKey(new Date(nowMs))
   const thisWeek = resetWeekStartOf(todayKey)
-  const [weekStart, setWeekStart] = useState(thisWeek)
+  const [weekStart, setWeekStart] = usePageState(thisWeek)
 
   // 주가 바뀐 렌더(분마다 도는 시계가 목요일 자정을 넘겼다). 이번 주를 보고 있었으면 새 이번 주로 옮기고, 다른 주를 보고
   // 있었으면 그대로 둔다. 지난 약속을 살피던 자리를 자정이 빼앗으면 안 된다.
@@ -86,14 +87,17 @@ export function AppointmentsScreen(): React.JSX.Element {
     if (before === thisWeek) return
     previousThisWeek.current = thisWeek
     if (weekStart === before) setWeekStart(thisWeek)
-  }, [thisWeek, weekStart])
+  }, [thisWeek, weekStart, setWeekStart])
 
   /**
    * 목록을 읽고, 알림을 눌러 왔으면 그 회차가 든 주로 가서 상세를 연다. 약속이 없어졌으면 그 주만 연다.
    * 들어올 때와, 이 화면에 있는 채로 알림을 눌렀을 때 부른다.
    */
+  const focused = useRef(false)
   const loadAndOpenNotified = useCallback(async () => {
     const loaded = await loadPartyAppointments()
+    // 읽는 동안 떠났으면 두고 다음에 들어올 때 연다. 떠난 화면도 마운트돼 있어서, 여기서 열면 보고 있는 다른 페이지를 덮는다.
+    if (!focused.current) return
     setArrived(true)
     const { request, create } = usePartyAppointmentOpenStore.getState()
     // today 위젯이 고른 종류의 새 스케줄 시트. ＋ 메뉴에서 고른 것과 같다.
@@ -107,11 +111,15 @@ export function AppointmentsScreen(): React.JSX.Element {
     const found = findNotifiedOccurrence(loaded, request)
     setWeekStart(found.weekStart)
     setSheet(found.occurrence === undefined ? null : { occurrence: found.occurrence, weekStart: found.weekStart })
-  }, [])
+  }, [setArrived, setSheet, setWeekStart])
 
   useFocusEffect(
     useCallback(() => {
+      focused.current = true
       void loadAndOpenNotified()
+      return () => {
+        focused.current = false
+      }
     }, [loadAndOpenNotified]),
   )
   useEffect(
@@ -220,12 +228,12 @@ export function AppointmentsView(props: AppointmentsViewProps): React.JSX.Elemen
   const topSafeAreaPx = useTopSafeAreaPx()
   const listY = useRef({ content: 0, block: 0, agenda: 0 })
   const cardYs = useRef(new Map<string, number>())
-  const [highlightedKey, setHighlightedKey] = useState<string | null>(null)
+  const [highlightedKey, setHighlightedKey] = usePageState<string | null>(null)
   useEffect(() => {
     if (highlightedKey === null) return
     const timer = setTimeout(() => setHighlightedKey(null), HIGHLIGHT_MS)
     return () => clearTimeout(timer)
-  }, [highlightedKey])
+  }, [highlightedKey, setHighlightedKey])
 
   function goToCard(key: string): void {
     const y = cardYs.current.get(key)

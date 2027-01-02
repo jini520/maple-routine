@@ -10,10 +10,10 @@
  *
  * @see docs/foundation/error-resilience.md 실패마다 하는 일
  */
-import { useState } from 'react'
 import { WrenchIcon } from '../components/atoms'
 import { InfoStrip } from '../components/molecules/InfoStrip/InfoStrip'
 import { FaqSheet } from '../components/organisms/FaqSheet/FaqSheet'
+import { usePageState } from '@maple-routine/core/features/page-visit/page-state'
 import { useFaqSheet } from '@maple-routine/core/features/faq/use-faq-sheet'
 import { MAINTENANCE_BANNER_DETAIL, MAINTENANCE_BANNER_TITLE } from '@maple-routine/core/features/nexon-maintenance/copy'
 import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-maintenance/store'
@@ -21,7 +21,7 @@ import { useNexonMaintenanceStore } from '@maple-routine/core/features/nexon-mai
 export function NexonMaintenanceBanner(props: { testID: string }): React.JSX.Element | null {
   const scope = useNexonMaintenanceStore((state) => state.scope)
   const dismiss = useNexonMaintenanceStore((state) => state.dismiss)
-  const [faqOpen, setFaqOpen] = useState(false)
+  const [faqOpen, setFaqOpen] = usePageState(false)
   const faq = useFaqSheet('nexon-maintenance')
 
   if (scope === null) return null

@@ -1,7 +1,7 @@
 // 컨텐츠 스케줄러 화면이 지키는 것을 적는다.
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
-import { useState } from 'react'
+import { create } from 'zustand'
 import { Dimensions } from 'react-native'
 
 import {
@@ -15,6 +15,8 @@ import {
 } from '@maple-routine/core/features/content-scheduler/use-content-schedule'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 
+import { leavePage } from '../../../components/__tests__/leave-page'
+import { TestPage } from '../../../components/__tests__/TestPage'
 import { flattenStyle, renderOverlay, type AtomElement } from '../../../components/__tests__/render-atom'
 import { ContentScreen } from '../ContentScreen'
 import { useRefetchStaleOnFocus } from '../../../hooks/useRefetchStaleOnFocus'
@@ -92,9 +94,7 @@ function mockSchedule(overrides: Partial<Schedule> = {}): Schedule {
 }
 
 /**
- * 탭이 스토어 소유라 정적 목으로는 전환이 렌더에 반영되지 않는다.
- * `setActiveTab` 을 불러도 다시 그릴 이유가 없다. 모킹된 훅도 렌더 중에 불리므로 여기서
- * `useState` 로 실물과 같은 "값 + 세터" 쌍을 흉내 낸다.
+ * 탭이 스토어 소유라 정적 목으로는 전환이 렌더에 반영되지 않는다. 화면이 값마다 따로 구독하므로 시험용 스토어 하나를 함께 본다.
  */
 function mockStore(overrides: Partial<Store> = {}): Store {
   const base = {
@@ -107,11 +107,12 @@ function mockStore(overrides: Partial<Store> = {}): Store {
     ...overrides,
   } as Store
 
-  mockedStore.mockImplementation(() => {
-    const [activeTab, setActiveTab] = useState(base.activeTab)
-    const [selectedMapleId, setSelectedMapleId] = useState(base.selectedMapleId)
-    return { ...base, activeTab, setActiveTab, selectedMapleId, setSelectedMapleId }
-  })
+  const useStore = create<Store>((set) => ({
+    ...base,
+    setActiveTab: (activeTab) => set({ activeTab }),
+    setSelectedMapleId: overrides.setSelectedMapleId ?? ((selectedMapleId) => set({ selectedMapleId })),
+  }))
+  mockedStore.mockImplementation(((selector: (state: Store) => unknown) => useStore(selector)) as never)
   return base
 }
 
@@ -253,18 +254,16 @@ describe('ContentScreen: 페이지를 떠날 때', () => {
     expect(screen.getAllByTestId('character-portrait').map((one) => one.props.accessibilityState?.selected)).toEqual([true, false])
   })
 
-  it('언마운트하면 컨텐츠 칸을 비우고 탭과 공유 탭의 메이플 ID 를 처음으로 돌린다. 보스 칸은 둔다', async () => {
+  it('페이지를 떠나면 컨텐츠 칸을 비우고 탭과 공유 탭의 메이플 ID 를 처음으로 돌린다. 보스 칸은 둔다', async () => {
     twoCharacters()
     const store = mockStore()
     useCharacterSelectionStore.setState({ selectedOcidByPage: { content: null, boss: 'ocid-2' } })
-    const view = await renderScreen()
+    await renderOverlay(<TestPage><ContentScreen /></TestPage>)
     await press(screen.getAllByTestId('character-portrait')[1])
     expect(useCharacterSelectionStore.getState().selectedOcidByPage.content).toBe('ocid-2')
     expect(store.resetView).not.toHaveBeenCalled()
 
-    await act(async () => {
-      view.unmount()
-    })
+    await leavePage()
 
     expect(useCharacterSelectionStore.getState().selectedOcidByPage).toEqual({ content: null, boss: 'ocid-2' })
     expect(store.resetView).toHaveBeenCalledTimes(1)
@@ -1054,9 +1053,7 @@ describe('ContentScreen: 태블릿', () => {
     it('판의 관리는 그 메이플 ID 를 고르고 컨텐츠 관리를 연다', async () => {
       useTrackingModeStore.setState({ mode: 'manual' })
       const setSelectedMapleId = jest.fn()
-      mockStore({ activeTab: 'shared' })
-      const useStore = mockedStore.getMockImplementation()!
-      mockedStore.mockImplementation(() => ({ ...(useStore as () => Store)(), setSelectedMapleId }))
+      mockStore({ activeTab: 'shared', setSelectedMapleId })
       await renderScreen()
 
       await press(within(boards()[1]).getAllByLabelText('컨텐츠 관리')[0])
