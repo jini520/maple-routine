@@ -483,12 +483,12 @@ function firstPage<T>(mapleIds: readonly T[]) {
 
 function shared(mapleIds: readonly SharedMapleIdContentsView[]): React.ReactNode {
   const shown = firstPage(mapleIds)
-  return <SharedContentWidget mapleIds={shown.items} page={shown.page} pageCount={shown.pageCount} onPage={noop} />
+  return <SharedContentWidget mapleIds={shown.items} named={mapleIds.length >= 2} page={shown.page} pageCount={shown.pageCount} onPage={noop} />
 }
 
 function crystal(mapleIds: readonly CrystalMapleIdView[]): React.ReactNode {
   const shown = firstPage(mapleIds)
-  return <CrystalSalesWidget mapleIds={shown.items} page={shown.page} pageCount={shown.pageCount} onPage={noop} />
+  return <CrystalSalesWidget mapleIds={shown.items} named={mapleIds.length >= 2} page={shown.page} pageCount={shown.pageCount} onPage={noop} />
 }
 
 /** 이번 주 시간을 정하지 않은 파티 둘. 파티 스케줄 캔버스의 시간 미정인 파티와 같다 */
@@ -615,7 +615,7 @@ export const page: CanvasPage = {
           {
             name: 'today',
             width: PAGE_WIDTH,
-            height: 1987,
+            height: 1932,
             render: (theme) => <TodayPage theme={theme} />,
           },
           {
@@ -656,14 +656,14 @@ export const page: CanvasPage = {
         { ...widget('좁은 폭 카드 · 넥슨 점검 중 · EXP 를 모름', 358, 104, () => <RepresentativeWidget representative={WITHOUT_EXP} awaitsInfo onOpenMotion={noop} />), frame: 'phone' },
       ]),
       widgetBoard('web-today-shared', 'today · 위젯 · 공유 컨텐츠', [
-        widget('메이플 ID 1개 · 판이 내용 높이를 따른다(데모 값의 주계정)', 793, 183, () => shared([MAIN_SHARED])),
-        widget('메이플 ID 2개(데모 값)', 793, 312, () => shared(SHARED)),
-        widget('메이플 ID 5개 · 3개씩 넘김(메이플 ID 3~5번째는 지은 값)', 793, 471, () => shared(SHARED_FIVE)),
+        widget('메이플 ID 1개 · 판이 내용 높이를 따른다(데모 값의 주계정)', 793, 135, () => shared([MAIN_SHARED])),
+        widget('메이플 ID 2개(데모 값)', 793, 257, () => shared(SHARED)),
+        widget('메이플 ID 5개 · 3개씩 넘김(메이플 ID 3~5번째는 지은 값)', 793, 386, () => shared(SHARED_FIVE)),
       ]),
       widgetBoard('web-today-crystal', 'today · 위젯 · 결정석 판매', [
-        widget('메이플 ID 1개 · 판이 내용 높이를 따른다(데모 값의 주계정)', 391, 183, () => crystal(CRYSTAL.slice(0, 1))),
-        widget('메이플 ID 2개 · 일반 월드만(데모 값)', 391, 312, () => crystal(CRYSTAL)),
-        widget('메이플 ID 5개 · 3개씩 넘김 · 챌린저스 있음(챌린저스 · 메이플 ID 3~5번째는 지은 값)', 391, 471, () => crystal(CRYSTAL_FIVE)),
+        widget('메이플 ID 1개 · 판이 내용 높이를 따른다(데모 값의 주계정)', 391, 135, () => crystal(CRYSTAL.slice(0, 1))),
+        widget('메이플 ID 2개 · 일반 월드만(데모 값)', 391, 257, () => crystal(CRYSTAL)),
+        widget('메이플 ID 5개 · 3개씩 넘김 · 챌린저스 있음(챌린저스 · 메이플 ID 3~5번째는 지은 값)', 391, 386, () => crystal(CRYSTAL_FIVE)),
       ]),
     ],
     [
@@ -700,7 +700,7 @@ export const page: CanvasPage = {
         title: 'today · 좁은 폭',
         themes: ['light', 'dark'],
         items: [
-          narrowScene('phone', 'today · 폭 390', (theme) => <TodayPage theme={theme} />, { height: 3036 }),
+          narrowScene('phone', 'today · 폭 390', (theme) => <TodayPage theme={theme} />, { height: 2835 }),
           narrowScene('phone', '결산과 넥슨 점검이 겹칠 때의 띠 둘', (theme) => <TodayPage theme={theme} strips={BOTH_STRIPS} />),
           narrowScene('phone', '상단 바의 메뉴 단추를 누르면 오른쪽에서 나오는 메뉴', (theme) => (
             <Pressed names={['메뉴 열기']}>
@@ -714,7 +714,7 @@ export const page: CanvasPage = {
         title: 'today · 중간 폭',
         themes: ['light', 'dark'],
         items: [
-          narrowScene('mid', 'today · 폭 820', (theme) => <TodayPage theme={theme} />, { height: 2745 }),
+          narrowScene('mid', 'today · 폭 820', (theme) => <TodayPage theme={theme} />, { height: 2670 }),
           narrowScene('mid', '결산과 넥슨 점검이 겹칠 때의 띠 둘', (theme) => <TodayPage theme={theme} strips={BOTH_STRIPS} />),
         ],
       },

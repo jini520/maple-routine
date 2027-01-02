@@ -4,6 +4,7 @@ import { contentIconOf } from '@maple-routine/core/features/content-scheduler/co
 import { splitSharedColumns } from '@maple-routine/core/features/today/shared-columns'
 import type { MapleIdOptionView, SharedContentGroupView, SharedContentItemView, SharedMapleIdContentsView } from '@maple-routine/core/features/today/view-model'
 
+import { useFrame } from '../../frame/use-frame'
 import { ClearBadge } from '../atoms/ClearBadge'
 import { CropImage } from '../atoms/CropImage'
 import { DoneShade } from '../atoms/DoneShade'
@@ -37,7 +38,7 @@ function ItemRow({ item, portrait }: { readonly item: SharedContentItemView; rea
 }
 
 /**
- * 계열 칸 하나. 한 줄의 칸은 모두 같은 폭이다. `epicColumns` 가 2 면 에픽 던전의 네 줄을 두 열로 놓아 두 줄인 몬스터파크 칸과 높이를 맞춘다.
+ * 중간 · 좁은 폭의 계열 칸 하나. 이름과 `CLEAR` · 주간 한도가 줄 위의 한 줄이다. 한 줄의 칸은 모두 같은 폭이다. `epicColumns` 가 2 면 에픽 던전의 네 줄을 두 열로 놓아 두 줄인 몬스터파크 칸과 높이를 맞춘다.
  */
 function GroupCard({ group, epicColumns }: { readonly group: SharedContentGroupView; readonly epicColumns: 1 | 2 }) {
   const done = groupDone(group)
@@ -45,7 +46,7 @@ function GroupCard({ group, epicColumns }: { readonly group: SharedContentGroupV
   return (
     <div className={`flex flex-col gap-[5px] rounded-[14px] px-[11px] pt-[11px] pb-3 ${done ? 'bg-success-soft' : 'bg-field'} min-w-0 flex-1`}>
       <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate text-sm font-bold text-text">{group.label}</span>
+        <span className="min-w-0 flex-1 truncate text-xs font-bold text-text">{group.label}</span>
         {done ? <ClearBadge /> : group.weeklyLimit === null ? null : <Fraction now={group.weeklyLimit.now} max={group.weeklyLimit.max} />}
       </div>
       <div className={epic && epicColumns === 2 ? 'grid grid-cols-2 gap-[5px]' : 'flex flex-col gap-[5px]'}>
@@ -58,13 +59,42 @@ function GroupCard({ group, epicColumns }: { readonly group: SharedContentGroupV
 }
 
 /**
+ * 넓은 폭의 계열 칸 하나. 옆의 결정석 판매와 높이를 맞추려고 이름을 왼쪽에 두어 낮다. `CLEAR` · 주간 한도가 붙고 떨어져도 이름이 움직이지
+ * 않도록 이름은 늘 첫 줄, `CLEAR` · 주간 한도는 늘 둘째 줄이다.
+ */
+function WideGroupCard({ group }: { readonly group: SharedContentGroupView }) {
+  const done = groupDone(group)
+  const epic = group.category === 'epic_dungeon'
+  return (
+    <div className={`flex min-w-0 flex-1 gap-2.5 rounded-[14px] px-3 pt-[11px] pb-3 ${done ? 'bg-success-soft' : 'bg-field'}`}>
+      <div className="flex w-14 shrink-0 flex-col gap-[5px]">
+        <span className="flex h-5 items-center text-xs font-bold whitespace-nowrap text-text">{group.label}</span>
+        <span className="flex h-5 items-center">
+          {done ? (
+            <span className="text-xs font-bold text-success">CLEAR</span>
+          ) : group.weeklyLimit === null ? null : (
+            <Fraction now={group.weeklyLimit.now} max={group.weeklyLimit.max} />
+          )}
+        </span>
+      </div>
+      <div className={`min-w-0 flex-1 gap-y-[5px] ${epic ? 'grid grid-cols-2 gap-x-2' : 'flex flex-col'}`}>
+        {group.items.map((item) => (
+          <ItemRow key={item.contentKey} item={item} portrait={epic} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
  * 계정 및 메이플 ID 공유 컨텐츠. 메이플 ID 마다 이름과 계열 칸(몬스터파크 · 에픽 던전)을 두고, 한 쪽에 셋까지 놓는다. 넘치면 제목 줄의
  * 단추와 아래 점으로 쪽을 넘긴다. 쪽은 결정석 판매와 함께 넘기므로 부르는 쪽이 쥔다.
  *
- * @example <SharedContentWidget mapleIds={pageItems(view.sharedContentsByMapleId, page, 3)} page={page} pageCount={pageCount} onPage={setPage} />
+ * @example <SharedContentWidget mapleIds={pageItems(view.sharedContentsByMapleId, page, 3)} named={total >= 2} page={page} pageCount={pageCount} onPage={setPage} />
  */
 export function SharedContentWidget({
   mapleIds,
+  named,
   page,
   pageCount,
   onPage,
@@ -72,11 +102,14 @@ export function SharedContentWidget({
 }: {
   /** 이 쪽에 놓을 메이플 ID */
   readonly mapleIds: readonly SharedMapleIdContentsView[]
+  /** 묶음에 메이플 ID 이름을 적는가. 이 쪽의 수가 아니라 전체 수로 정한다 */
+  readonly named: boolean
   readonly page: number
   readonly pageCount: number
   readonly onPage: (page: number) => void
   readonly className?: string
 }) {
+  const wide = useFrame() === 'wide'
   return (
     <WidgetPanel
       title={TITLE}
@@ -84,13 +117,17 @@ export function SharedContentWidget({
       className={className}
       trailing={<PageButtons page={page} pageCount={pageCount} onPage={onPage} />}
     >
-      {mapleIds.map((mapleId) => (
-        <MapleIdBlock key={mapleId.accountId ?? 'all'} name={mapleId.name}>
-          {mapleId.groups.map((group) => (
-            <GroupCard key={group.category} group={group} epicColumns={2} />
+      {mapleIds.length === 0 ? null : (
+        <div className={`flex flex-col ${wide ? 'gap-2' : 'gap-[13px]'}`}>
+          {mapleIds.map((mapleId) => (
+            <MapleIdBlock key={mapleId.accountId ?? 'all'} name={named ? mapleId.name : null}>
+              {mapleId.groups.map((group) =>
+                wide ? <WideGroupCard key={group.category} group={group} /> : <GroupCard key={group.category} group={group} epicColumns={2} />,
+              )}
+            </MapleIdBlock>
           ))}
-        </MapleIdBlock>
-      ))}
+        </div>
+      )}
       {/* 한 쪽뿐이면 점이 없다. 빈 칸을 남기면 칸 사이 간격이 한 번 더 붙어 판이 길어진다 */}
       <PageDots className="mt-auto" count={pageCount} current={page} />
     </WidgetPanel>
