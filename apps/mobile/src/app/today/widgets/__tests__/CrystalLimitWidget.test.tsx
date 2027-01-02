@@ -1,7 +1,7 @@
 // 주간 결정석 판매 한도 위젯. 이 파일이 지키는 것 넷.
 // ① **분모가 참조 데이터에서 온다**(리터럴이 아니다. 값을 바꾸면 화면이 따라 바뀐다)
 // ② **한도 줄을 합치지 않는다**(한도는 한도 줄마다 각각이다)
-// ③ **넘치는 한도 줄은 첫 줄 이름 옆의 외 N 으로 접힌다**(타일 안에서 스크롤하지 않는다)
+// ③ **한도 줄을 접지 않는다**(메이플 ID 가 하나여도 줄마다 링이 선다)
 // ④ **집계할 것이 없어도 타일은 자기 자리에서 말한다**(위젯은 사라지지 않는다)
 
 import { readFileSync } from 'node:fs'
@@ -11,12 +11,16 @@ import { within } from '@testing-library/react-native'
 
 import { WEEKLY_CRYSTAL_SALE_LIMIT } from '@maple-routine/core/lib/boss/boss-matching'
 
-import { renderAtom } from '../../../../components/__tests__/render-atom'
+import { flattenStyle, renderAtom, type AtomElement } from '../../../../components/__tests__/render-atom'
 import { CrystalLimitWidget } from '../CrystalLimitWidget'
 import { 태블릿_창, 폰_창으로 } from './tablet-window'
 import { 뷰모델, 빈_뷰모델, 메이플ID한도, 한도줄, 한도줄목록 } from './widget-fixture'
 import type { TodayViewModel } from '@maple-routine/core/features/today/view-model'
-import { flattenStyle } from '../../../../components/__tests__/render-atom'
+
+/** 안쪽 `Text` 까지 이은 글자 */
+function textOf(node: AtomElement): string {
+  return node.children.map((child) => (typeof child === 'string' ? child : textOf(child as AtomElement))).join('')
+}
 
 const 한줄 = 뷰모델({ crystalLimits: [메이플ID한도([한도줄()])] })
 
@@ -70,54 +74,56 @@ describe('남은 개수 (이월되지 않는다)', () => {
 // 줄 이름은 같은 메이플 ID 에 한도 줄이 둘 이상일 때만 적는다(사용자 선택 2026-11-12). 줄이 하나면 가를 것이 없다.
 describe('줄 이름', () => {
   it('한도 줄이 하나면 줄 이름을 적지 않는다', async () => {
-    const { queryByTestId, queryByText } = await 위젯()
+    const { queryByText } = await 위젯()
 
-    expect(queryByTestId('crystal-line')).toBeNull()
     expect(queryByText('일반 월드')).toBeNull()
   })
 
-  it('한도 줄이 둘이면 첫 줄 이름을 적는다', async () => {
-    const { getByTestId } = await 위젯(뷰모델({ crystalLimits: [메이플ID한도(한도줄목록(2))] }))
+  it('한도 줄이 둘이면 링마다 줄 이름과 남은 개수를 적는다', async () => {
+    const { getByText, getAllByTestId } = await 위젯(뷰모델({ crystalLimits: [메이플ID한도(한도줄목록(2))] }))
 
-    expect(getByTestId('crystal-line-name')).toHaveTextContent('일반 월드')
+    expect(getByText('일반 월드')).toBeTruthy()
+    expect(getByText('챌린저스')).toBeTruthy()
+    expect(getAllByTestId('crystal-remaining').map((node) => textOf(node))).toEqual([
+      `${WEEKLY_CRYSTAL_SALE_LIMIT - 10}개 남음`,
+      `${WEEKLY_CRYSTAL_SALE_LIMIT - 20}개 남음`,
+    ])
   })
 })
 
-describe('넘치는 한도 줄 (합치지 않고 첫 줄 이름 옆에 접는다)', () => {
-  it('첫 줄의 링 하나만 그린다. 줄끼리 분모를 더하지 않는다', async () => {
+describe('메이플 ID 가 하나', () => {
+  afterEach(() => 폰_창으로())
+
+  // 줄끼리 더한 수는 어느 줄에서도 팔 수 있는 양이 아니다.
+  it('한도 줄마다 링을 그리고 분모를 더하지 않는다', async () => {
     const { getAllByTestId, queryByText } = await 위젯(뷰모델({ crystalLimits: [메이플ID한도(한도줄목록(2))] }))
 
-    expect(getAllByTestId('crystal-ring')).toHaveLength(1)
+    expect(getAllByTestId('crystal-ring')).toHaveLength(2)
     expect(queryByText(`/${WEEKLY_CRYSTAL_SALE_LIMIT * 2}`)).toBeNull()
   })
 
-  it('나머지는 첫 줄 이름 옆에 **외 N** 으로 붙는다', async () => {
-    const { getByTestId } = await 위젯(뷰모델({ crystalLimits: [메이플ID한도(한도줄목록(4))] }))
-    const line = within(getByTestId('crystal-line'))
+  it.each([1, 2])('한도 줄이 %i개여도 칸 하나가 위젯 폭을 다 쓴다', async (줄_수) => {
+    const { getAllByTestId } = await 위젯(뷰모델({ crystalLimits: [메이플ID한도(한도줄목록(줄_수))] }))
+    const 줄 = getAllByTestId('crystal-cell-row')
 
-    expect(line.getByText('일반 월드')).toBeTruthy()
-    expect(line.getByText('외 3')).toBeTruthy()
+    expect(줄).toHaveLength(1)
+    // 옆에 빈 상자를 세우면 자식이 둘이 된다.
+    expect(줄[0].children).toHaveLength(1)
   })
 
-  it('나머지가 하나여도 **외 1** 이고 그 줄의 이름과 남은 개수는 적지 않는다', async () => {
-    const { getByTestId, queryByText } = await 위젯(뷰모델({ crystalLimits: [메이플ID한도(한도줄목록(2))] }))
+  // 가를 메이플 ID 가 없어 이름이 알려 줄 것이 없다.
+  it.each(['폰', '세로', '가로'] as const)('%s. 메이플 ID 이름을 적지 않는다', async (창) => {
+    if (창 !== '폰') await 태블릿_창(창)
+    const { queryByText } = await 위젯()
 
-    expect(getByTestId('crystal-rest')).toHaveTextContent('외 1')
-    expect(queryByText(/챌린저스/)).toBeNull()
-  })
-
-  // 말줄임 대신 줄을 나눈다. 줄 이름과 한 글자 덩어리로 합치면 줄 끝이 잘려 `외 N` 이 사라진다.
-  it('줄에 안 들어가면 **외 N** 이 다음 줄로 내려간다', async () => {
-    const { getByTestId } = await 위젯(뷰모델({ crystalLimits: [메이플ID한도(한도줄목록(2))] }))
-
-    expect(flattenStyle(getByTestId('crystal-line').props.style).flexWrap).toBe('wrap')
+    expect(queryByText('메이플ID-da9b2f21')).toBeNull()
   })
 })
 
 describe('링', () => {
   it('접근성 이름이 진행을 말하고, 줄 이름이 있으면 함께 말한다', async () => {
     const 한줄_링 = (await 위젯()).getByTestId('crystal-ring')
-    const 두줄_링 = (await 위젯(뷰모델({ crystalLimits: [메이플ID한도(한도줄목록(2))] }))).getByTestId('crystal-ring')
+    const 두줄_링 = (await 위젯(뷰모델({ crystalLimits: [메이플ID한도(한도줄목록(2))] }))).getAllByTestId('crystal-ring')[0]
 
     expect(한줄_링.props['aria-label']).toBe(`주간 결정석 판매 34 / ${WEEKLY_CRYSTAL_SALE_LIMIT}`)
     expect(두줄_링.props['aria-label']).toBe(`일반 월드 주간 결정석 판매 10 / ${WEEKLY_CRYSTAL_SALE_LIMIT}`)
@@ -167,7 +173,7 @@ describe('집계할 것이 없을 때', () => {
   })
 })
 
-// 메이플 ID 가 둘 이상이면 격자가 이 위젯을 4칸으로 넓힌다. 칸은 메이플 ID 마다 하나이고, 한도 줄마다 링 하나다.
+// 칸은 메이플 ID 마다 하나이고, 한도 줄마다 링 하나다.
 // 막대는 쓰지 않는다. 메이플 ID 하나의 한도 줄이 많아야 둘이다(사용자 지정 2026-11-12).
 describe('메이플 ID 가 둘 이상', () => {
   const 메이플ID_셋 = 뷰모델({
@@ -186,40 +192,42 @@ describe('메이플 ID 가 둘 이상', () => {
     }
   })
 
-  it('한도 줄이 하나면 반 폭 칸, 둘 이상이면 넓은 칸이고 한도 줄마다 링이 선다', async () => {
-    const { getByTestId, getAllByTestId, queryByTestId } = await 위젯(메이플ID_셋)
+  // 반 폭으로 두고 옆을 비우면, 주계정이 한 줄이고 부계정이 두 줄일 때 첫 줄의 오른쪽이 빈다.
+  it('받은 차례로 서고, 짝 없는 칸은 옆을 비우지 않고 한 줄을 다 쓴다', async () => {
+    const 줄 = (await 위젯(메이플ID_셋)).getAllByTestId('crystal-cell-row')
 
-    expect(getByTestId('crystal-cell-half-4f1c08ab-sub')).toBeTruthy()
-    expect(getByTestId('crystal-cell-wide-da9b2f21-main')).toBeTruthy()
-    expect(getAllByTestId('crystal-ring')).toHaveLength(4)
-    expect(queryByTestId('crystal-bar')).toBeNull()
+    expect(줄.map((row) => row.children.map((cell) => (cell as AtomElement).props.testID))).toEqual([
+      ['crystal-cell-4f1c08ab-sub'],
+      ['crystal-cell-da9b2f21-main'],
+      ['crystal-cell-0c5a7e6f-sub2'],
+    ])
   })
 
   // 반 폭 칸에 링 둘을 넣으면 위아래로 쌓여 칸이 높아지거나 링 옆 글자 자리가 좁아진다(시안 4칸 C).
-  it('넓은 칸은 링을 옆으로 나란히 두고 링마다 줄 이름을 적는다', async () => {
+  it('한도 줄이 둘인 칸은 링을 옆으로 나란히 두고 링마다 줄 이름을 적는다', async () => {
     const { getByTestId } = await 위젯(메이플ID_셋)
-    const 넓은칸 = getByTestId('crystal-cell-wide-da9b2f21-main')
+    const 넓은칸 = getByTestId('crystal-cell-da9b2f21-main')
 
     expect(flattenStyle(within(넓은칸).getByTestId('crystal-cell-rings').props.style).flexDirection).toBe('row')
     expect(within(넓은칸).getByText('일반 월드')).toBeTruthy()
     expect(within(넓은칸).getByText('챌린저스')).toBeTruthy()
   })
 
-  it('반 폭 칸은 줄 이름 없이 `N개 남음` 만 둔다', async () => {
+  it('한도 줄이 하나인 칸은 줄 이름 없이 `N개 남음` 만 둔다', async () => {
     const { getByTestId } = await 위젯(메이플ID_셋)
-    const 반칸 = within(getByTestId('crystal-cell-half-4f1c08ab-sub'))
+    const 한줄칸 = within(getByTestId('crystal-cell-4f1c08ab-sub'))
 
-    expect(반칸.queryByText('일반 월드')).toBeNull()
-    expect(반칸.getByText(/개 남음/)).toHaveTextContent(`${WEEKLY_CRYSTAL_SALE_LIMIT - 45}개 남음`)
+    expect(한줄칸.queryByText('일반 월드')).toBeNull()
+    expect(한줄칸.getByText(/개 남음/)).toHaveTextContent(`${WEEKLY_CRYSTAL_SALE_LIMIT - 45}개 남음`)
   })
 })
 
-// 세로는 한 줄 위젯이라 칸을 옆으로 늘어놓고, 가로는 1/3 칸이라 폰의 넓힌 배치를 그대로 쓴다.
+// 세로는 한 줄 위젯이라 칸을 옆으로 늘어놓고, 가로는 1/3 칸이라 폰의 배치를 그대로 쓴다.
 describe('태블릿', () => {
   afterEach(() => 폰_창으로())
 
   const 줄마다_칸 = (view: Awaited<ReturnType<typeof 위젯>>): number[] =>
-    view.getAllByTestId('crystal-cell-row').map((row) => within(row).getAllByTestId(/^crystal-cell-(half|wide)-/).length)
+    view.getAllByTestId('crystal-cell-row').map((row) => within(row).getAllByTestId(/^crystal-cell-maple-/).length)
 
   const 메이플ID들 = (...한도_줄_수: number[]): TodayViewModel =>
     뷰모델({ crystalLimits: 한도_줄_수.map((n, index) => 메이플ID한도(한도줄목록(n), `maple-${index}`)) })
@@ -233,19 +241,11 @@ describe('태블릿', () => {
     expect(줄마다_칸(await 위젯(메이플ID들(1, 2, 1)))).toEqual([2, 1])
   })
 
-  it('가로는 한도 줄이 둘인 칸이 한 줄을 쓰고 나머지는 둘씩 선다', async () => {
+  it('가로는 한도 줄이 둘인 칸이 한 줄을 쓰고, 하나인 칸이 잇달아 오면 둘씩 선다', async () => {
     await 태블릿_창('가로')
 
-    expect(줄마다_칸(await 위젯(메이플ID들(1, 2, 1)))).toEqual([1, 2])
-  })
-
-  // 폰의 2칸 타일은 좁아 첫 줄만 두고 `외 N` 으로 접는다.
-  it.each(['세로', '가로'] as const)('%s. 메이플 ID 가 하나여도 한도 줄을 접지 않고 모두 그린다', async (방향) => {
-    await 태블릿_창(방향)
-    const view = await 위젯(메이플ID들(2))
-
-    expect(view.getAllByTestId('crystal-ring')).toHaveLength(2)
-    expect(view.queryByTestId('crystal-rest')).toBeNull()
+    expect(줄마다_칸(await 위젯(메이플ID들(2, 1, 1)))).toEqual([1, 2])
+    expect(줄마다_칸(await 위젯(메이플ID들(1, 2, 1)))).toEqual([1, 1, 1])
   })
 
   it('집계할 것이 없으면 폰과 같은 한 줄이다', async () => {

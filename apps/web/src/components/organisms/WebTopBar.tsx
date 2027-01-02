@@ -23,6 +23,8 @@ export interface WebTopBarProps {
   readonly onSignInPress: () => void
   /** 로그인했을 때 오른쪽 끝에 두는 것(캐릭터 관리로 가는 얼굴) */
   readonly accountActions?: ReactNode
+  /** 좁은 폭의 접는 2차 메뉴를 편 채로 그리는가. 튜토리얼의 데모 화면이 준다 */
+  readonly subMenuOpened?: boolean
 }
 
 /** 오른쪽 단추의 원. 얼굴 칸과 같은 지름이라 세 칸이 한 줄로 읽힌다 */
@@ -50,6 +52,7 @@ export function WebTopBar({
   onToggleTheme,
   onSignInPress,
   accountActions,
+  subMenuOpened,
 }: WebTopBarProps) {
   const [hovered, setHovered] = useState<WebMenuGroup | null>(null)
   // 서랍을 연 페이지. 다른 페이지로 옮기면 주소가 달라져 서랍이 닫힌다.
@@ -102,7 +105,7 @@ export function WebTopBar({
                 <button
                   type="button"
                   onClick={onSignInPress}
-                  className="flex h-9 items-center rounded-full bg-accent px-4 text-xs font-bold text-on-accent"
+                  className="flex h-9 items-center rounded-full bg-accent px-4 text-xs font-semibold text-on-accent"
                 >
                   로그인
                 </button>
@@ -124,7 +127,7 @@ export function WebTopBar({
         {row === null ? null : (
           <>
             <SubTabs row={row} />
-            <SubTabsFold row={row} />
+            <SubTabsFold row={row} opened={subMenuOpened} />
           </>
         )}
       </div>

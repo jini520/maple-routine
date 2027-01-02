@@ -13,8 +13,9 @@ export const cards = {
   InventoryPage: {
     height: 620,
     width: 390,
+    // 떠 있는 ＋ 는 화면 아래에 붙는다. 카드에서는 이 상자가 화면이다.
     render: () => (
-      <div data-frame="phone" className="w-[390px] bg-bg py-4">
+      <div data-frame="phone" className="relative h-[600px] w-[390px] translate-x-0 overflow-hidden bg-bg py-4">
         <FrameScope value="phone">
           <InventoryPage
             cells={buildInventoryCells({ pendingDrops: [], hunts: [], items: DEMO_INVENTORY, faceOf: () => ADELE.ocid, dropFaceOf: (ocid) => ocid })}
@@ -25,7 +26,6 @@ export const cards = {
             onPressCell={noop}
             onAdd={noop}
             onFaq={noop}
-            onBack={noop}
           />
         </FrameScope>
       </div>

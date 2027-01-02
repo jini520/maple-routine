@@ -73,7 +73,8 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
 ├── package.json · tsconfig.json · jest.config.js · eslint.config.mjs · .oxlintrc.json
 ├── .env.example  광고 환경 변수 목록. .env.local 로 복사해 채운다(features/ads.md)
 ├── deploy/       앱 박스 nginx 가 루트에서 웹을 내는 설정(mapleroutine-web.conf). 올리기는 루트 scripts/deploy-web.sh(pnpm deploy:web)
-├── scripts/      내보낸 파일 검사(check-export.mjs. pnpm build:web 이 빌드 뒤에 돌린다) · 웹 디자인 시스템 아티팩트에 올릴 부품 묶음 · 카드 ·
+├── scripts/      빌드 · 개발 서버 앞에서 공지 · FAQ 를 서버에서 받아 .posts/posts.json 에 적기(fetch-posts.mjs) ·
+│                 내보낸 파일 검사(check-export.mjs. pnpm build:web 이 빌드 뒤에 돌린다) · 웹 디자인 시스템 아티팩트에 올릴 부품 묶음 · 카드 ·
 │                 토큰 만들기(design-system.mjs. 토큰은 design-tokens.mjs) · 올린 때의 해시 기록(design-record.json)
 ├── design-system/  웹 디자인 시스템의 미리보기 카드. previews/ 가 components/ 와 같은 경로의 카드 소스이고, demo.ts 가 카드의 데모 값,
 │                 notices.ts 가 카드의 운영 공지, setup.ts 가 카드를 그리기 전에 거는 그림 주소 · 메이플 ID 이름이다. 웹 빌드에는 들지 않는다
@@ -81,25 +82,27 @@ apps/web/         웹(Next.js). 비로그인 홈(/) · 넥슨 로그인 마무�
 └── src/
     ├── app/          페이지(App Router). 폴더 경로가 주소이고, layout.tsx 가 모든 페이지의 틀 · 테마 스크립트 · 색을 건다.
     │                 web-shell.tsx 가 부팅 · 잠금 창 · 토스트 · 주소 막기를 맡고, onboarding/ 은 온보딩 창을, mvp-grade/ 는 MVP 등급
-    │                 묻는 창을, resumable-task/ 는 작업 진행 · 이어서 하기 창을, inventory/ 는 인벤토리(떠 있는 창, 좁은 폭은 본문 대신 여는 페이지) · 가방 단추와 상단 바의 얼굴을 세운다.
+    │                 묻는 창을, resumable-task/ 는 작업 진행 · 이어서 하기 창을, inventory/ 는 인벤토리(넓은 폭은 떠 있는 창과 가방 단추, 1024 미만은 `/inventory` 페이지)와 상단 바의 얼굴을 세운다.
     │                 site-ads.tsx 가 광고 스크립트와 광고 자리를 놓고, ads.txt/ 가 빌드할 때 ads.txt 를 만든다
     ├── components/   공용 UI. 앱처럼 atoms · molecules · organisms · templates 네 단계
     ├── navigation/   상단 바의 메뉴 표와 주소로 지금 칸을 찾는 함수(menu.ts) · 로그인 상태로 주소를 막는 함수(access.ts) ·
     │                 넥슨 연동에서 돌아와 계정 관리 창을 여는 주소(settings-links.ts) · 그 주소의 꼬리를 읽고 지우는 훅(location-hash.ts) ·
     │                 좁은 폭에서 연 페이지와 창을 뒤로 가기로 닫는 훅(back-closes-page.ts · phone-pages.ts) ·
-    │                 사용 로그에 적을 앱 화면 이름(usage-screens.ts) · 주소마다의 화면 종류(screen-kinds.ts)
+    │                 사용 로그에 적을 앱 화면 이름(usage-screens.ts) · 주소마다의 화면 종류(screen-kinds.ts) ·
+    │                 공지 · 개발 노트 · 자주 묻는 질문 페이지의 주소(post-paths.ts)와 `[id]` 칸이 든 라우트 맞추기(route-pattern.ts)
     ├── theme/        첫 그림 전에 라이트 · 다크를 거는 스크립트
     ├── frame/        페이지 틀의 폭 구간(좁음 · 중간 · 넓음)과, 첫 그림 전에 그 구간을 `<html data-frame>` 에 거는 스크립트(frame-boot.ts) ·
-    │                 지금 구간을 읽는 훅(use-frame.ts)
+    │                 지금 구간을 읽는 훅(use-frame.ts) · 구간마다의 튜토리얼 배치(use-tutorial-layout.ts)
     ├── features/     웹만 쓰는 기능. notices/(서버에서 받은 공지를 나눠 주는 자리 · 소식 창의 상태 · 그릴 글을 고르는 함수) ·
     │                 auth/(넥슨 로그인으로 탭을 보냈다 돌아오는 왕복) · session/(로그인 창 · 캐릭터 관리 창의 열림과 로그인 창의 단계 ·
     │                 브라우저가 저장소를 막았는지) ·
     │                 cashbook/(거래 내역의 `거래로 이동` 이 가계부에 넘기는 기록) · inventory/(인벤토리 창의 열림 · 접힘 · 옮긴 자리와
     │                 화면 안에 가둔 창의 자리) · ads/(광고 환경 변수 · 광고를 띄우는 페이지 · 여백 광고와 폭 구간마다의 맨 위 · 본문 끝 광고 크기) ·
-    │                 usage-log/(웹의 방문 · 화면을 사용 로그에 적는 훅)
+    │                 usage-log/(웹의 방문 · 화면을 사용 로그에 적는 훅) · posts/(빌드할 때 받아 둔 공지 · FAQ 를 읽는 곳과 FAQ 페이지에 둘
+    │                 묶음 고르기. 읽는 파일은 기기 저장소가 아니라 빌드 앞에서 scripts/fetch-posts.mjs 가 적은 것이고, 빌드할 때만 읽는다)
     ├── lib/          범용 함수와 훅. 꺾은선 경로(spark-path.ts) · 게임 데이터 그림의 주소(image-ref.ts) · 그림 자르기(image-crop.ts) ·
     │                 남은 시간 숫자(countdown.ts) · 쪽 나누기(paging.ts) · 일정 간격으로 도는 시계(use-now.ts) · 팝오버를 붙일 자리(use-popover-anchor.ts) ·
-    │                 이름 칸 줄 나누기(name-lines.ts) · 화면 크기(use-viewport-size.ts)
+    │                 이름 칸 줄 나누기(name-lines.ts) · 스케줄러 판 목록 줄 나누기(schedule-lines.ts) · 화면 크기(use-viewport-size.ts)
     ├── storage/      기기 저장소의 웹 어댑터(adapters/). SQLite 는 전용 워커에서 OPFS 에 연다. 넥슨 로그인의 짝을 탭에 두는 곳(nexon-sign-in.ts) ·
     │                 이 사이트가 마지막으로 보인 시각을 탭끼리 함께 보는 곳(usage-seen-at.ts) · 브라우저가 저장소를 막았는지 보는 함수(storage-access.ts)
     ├── native/       네이티브 포트의 웹 어댑터(adapters/). 브라우저에 없는 기능은 아무 일도 하지 않는 포트(web-absent.ts)다
@@ -165,7 +168,7 @@ packages/tokens/  앱과 웹이 함께 쓰는 디자인 값. @maple-routine/toke
 | 무엇 | 어디 |
 |---|---|
 | 화면과 기능의 클라이언트 상태(선택 캐릭터 · 테마 · 인증 · 탭 · 필터) | `features/*/store.ts` 의 zustand 스토어 |
-| 넥슨 · 우리 서버에서 받은 값(스케줄 · 캐릭터 기본 정보 · 캐릭터 목록 · 공지 · 결산 · 직접 완료)과 기기에서 읽은 값(보스 수익 기간 · 가계부 줄 · 드롭 히스토리 · 직접 적은 완료 · 파티 약속) | `features/query/` 의 TanStack Query 캐시 하나. 스케줄 · 기본 정보 · 회차 · 공지는 SQLite `query_cache` 에 저장하고, DB 읽기 쿼리는 표의 판이 오르면 무효화된다(`features/query/invalidation.ts`, [[ADR-142]]). 같은 작업 안에서 오른 표는 한 번에 무효화하고, 안 보이는 화면의 쿼리는 구독을 끊어 다시 보일 때 읽는다. 스토어에는 화면 상태와 결산 · 직접 완료 · 공지 배너를 닫은 기록만 남는다 |
+| 넥슨 · 우리 서버에서 받은 값(스케줄 · 캐릭터 기본 정보 · 캐릭터 목록 · 공지 · 시세 · 결산 · 직접 완료)과 기기에서 읽은 값(보스 수익 기간 · 가계부 줄 · 드롭 히스토리 · 직접 적은 완료 · 파티 약속) | `features/query/` 의 TanStack Query 캐시 하나. 결산과 직접 완료를 뺀 받은 값은 SQLite `query_cache` 에 저장하고, 데이터 모양을 바꾸면 그 종류의 번호(`features/query/persist.ts` 의 `QUERY_SHAPES`)를 올린다. DB 읽기 쿼리는 표의 판이 오르면 무효화된다(`features/query/invalidation.ts`, [[ADR-142]]). 같은 작업 안에서 오른 표는 한 번에 무효화하고, 안 보이는 화면의 쿼리는 구독을 끊어 다시 보일 때 읽는다. 스토어에는 화면 상태와 결산 · 직접 완료 · 공지 배너를 닫은 기록만 남는다 |
 | 서버에 원본이 있는 게임 데이터 표 | `lib/game-data/` 의 표. `features/game-data/sync.ts` 가 받아 `storage/game-data-copy.ts`(SQLite)와 문서 디렉터리에 둔다([[ADR-020]]) |
 | 기기에 남는 값 | `storage/`. 키와 스키마는 `persistence/` 문서에 있다 |
 

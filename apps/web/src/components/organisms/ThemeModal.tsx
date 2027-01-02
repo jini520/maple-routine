@@ -58,7 +58,7 @@ export function ThemeModal({
           onClick={() => setOverFrameDraft(!overFrameDraft)}
           className="flex items-center gap-2 rounded-[10px] bg-field px-3.5 py-3 text-left hover:bg-hover"
         >
-          <span className="min-w-0 flex-1 text-sm font-bold text-text">오버 프레임</span>
+          <span className="min-w-0 flex-1 text-sm font-semibold text-text">오버 프레임</span>
           <Switch on={overFrameDraft} size="md" />
         </button>
         <div role="radiogroup" aria-label="테마" className="flex gap-3">

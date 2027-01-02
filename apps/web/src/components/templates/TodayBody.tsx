@@ -42,7 +42,7 @@ function staysLast(party: readonly NextPartyView[], view: TodayViewModel): boole
   return party.length === 0 && view.undecidedParties.length === 0
 }
 
-/** 좁은 폭의 결정석 판매는 메이플 ID 를 모두 위아래로 쌓아 넘길 쪽이 없다 */
+/** 좁은 폭의 결정석 판매는 메이플 ID 를 모두 놓아 넘길 쪽이 없다 */
 const NO_PAGING = () => {}
 
 /**
@@ -56,10 +56,10 @@ function PhoneTodayBody({ view, fetchedAt, party, partyNowMs, onOpenMotion, onSe
   return (
     <div className="flex flex-col gap-3 px-4">
       <PageTitleRow title="today" faq={null} caption={formatFetchedAt(fetchedAt)} />
-      <RepresentativeWidget representative={view.representative} onOpenMotion={onOpenMotion} />
+      <RepresentativeWidget representative={view.representative} awaitsInfo={view.awaitsRepresentativeInfo} onOpenMotion={onOpenMotion} />
       <MaspiWidget maspi={view.maspi} />
       <ResetCountdownWidget dailyResetAtMs={view.resets.daily.atMs} weeklyResetAtMs={view.resets.weekly.atMs} />
-      <CrystalSalesWidget mapleIds={view.crystalLimits} page={0} pageCount={1} onPage={NO_PAGING} />
+      <CrystalSalesWidget mapleIds={view.crystalLimits} named={view.crystalLimits.length >= 2} page={0} pageCount={1} onPage={NO_PAGING} />
       {partyLast ? null : partyWidget}
       <PickedSharedContentWidget
         groups={view.sharedContents}
@@ -82,7 +82,7 @@ function PhoneTodayBody({ view, fetchedAt, party, partyNowMs, onOpenMotion, onSe
  * today 본문. 줄을 고정해 놓고 폭 구간마다 놓는 법이 다르다.
  *
  * 넓은 폭은 인사 줄, 공유 컨텐츠(2/3)와 결정석 판매(1/3), 남은 스케줄, 다음 파티 스케줄, 이번 주 수입(2/3)과 이번 주 최고가 · 가격
- * 미입력(1/3)이다. 중간 폭은 같은 차례에서 인사 줄의 초기화 타일을 `초기화까지` 카드 한 줄로 떼고, 나란히 서던 판을 한 줄에 하나씩 쌓고,
+ * 미입력(1/3)이다. 중간 폭은 같은 차례에서 인사 줄의 초기화 타일을 초기화까지 카드 한 줄로 떼고, 나란히 서던 판을 한 줄에 하나씩 쌓고,
  * 최고가 · 가격 미입력을 수입 아래에 반씩 둔다. 좁은 폭은 앱 폰 배치다(`PhoneTodayBody`). 그릴 파티 회차도 이번 주 시간을 정할 파티도
  * 없으면 다음 파티 스케줄이 맨 아래 줄로 간다. 넓음 · 중간 폭의 줄 사이와 위젯 사이는 16 이다.
  *
@@ -106,6 +106,7 @@ export function TodayBody(props: TodayBodyProps) {
     <div className="flex flex-col gap-4">
       <TodayGreeting
         representative={view.representative}
+        awaitsInfo={view.awaitsRepresentativeInfo}
         fetchedAt={fetchedAt}
         dailyResetAtMs={view.resets.daily.atMs}
         weeklyResetAtMs={view.resets.weekly.atMs}
@@ -115,12 +116,14 @@ export function TodayBody(props: TodayBodyProps) {
       <div className={mid ? 'flex flex-col gap-4' : TWO_THIRDS_ROW}>
         <SharedContentWidget
           mapleIds={pageItems(view.sharedContentsByMapleId, shownPage, MAPLE_IDS_PER_PAGE)}
+          named={total >= 2}
           page={shownPage}
           pageCount={pageCount}
           onPage={setPage}
         />
         <CrystalSalesWidget
           mapleIds={pageItems(view.crystalLimits, shownPage, MAPLE_IDS_PER_PAGE)}
+          named={total >= 2}
           page={shownPage}
           pageCount={pageCount}
           onPage={setPage}

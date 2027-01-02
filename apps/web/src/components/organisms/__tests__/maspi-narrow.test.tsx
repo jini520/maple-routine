@@ -1,8 +1,9 @@
 /**
  * @jest-environment jsdom
  */
-// 좁은 폭의 웹 MASPI. 목록만 서고 줄을 누르면 그 아이템의 상세 페이지가 서는지, 그 페이지가 더한 방문 기록과 뒤로 가기 · 제목 줄의 뒤로
-// 단추, 중간 폭은 페이지를 옮기지 않는지, 지수 카드의 꺾은선이 카드 안쪽 폭을 따르는지 본다. 넓은 폭의 두 열은 `maspi.test.tsx` 가 본다.
+// 좁음 · 중간 폭의 웹 MASPI. 목록만 서고 줄을 누르면 그 아이템의 상세 페이지가 서는지, 그 페이지가 더한 방문 기록과 뒤로 가기 · 제목 줄의
+// 뒤로 단추, 중간 폭이 본문 폭 651(창 폭 699)을 사이에 두고 두 열과 목록만으로 갈리는지, 지수 카드의 꺾은선이 카드 안쪽 폭을 따르는지 본다.
+// 넓은 폭의 두 열은 `maspi.test.tsx` 가 본다.
 import { marketItemFace } from '@maple-routine/core/features/market/catalog'
 import type { MarketBoard } from '@maple-routine/core/features/market/use-market-board'
 import type { MarketEntry, MarketItemResponse } from '@maple-routine/core/server/market'
@@ -53,22 +54,36 @@ function mockDetailOf(itemKey: string): MarketItemResponse {
   }
 }
 
-describe('MASPI 의 좁은 폭', () => {
+describe('MASPI 의 좁음 · 중간 폭', () => {
   let container: HTMLDivElement
   let root: Root
+  /** 모든 요소의 폭. jsdom 은 늘 0 으로 재서 본문과 카드의 폭을 이 값으로 준다 */
+  let width = 0
+  let resized: (() => void)[] = []
 
   beforeAll(() => {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-    // jsdom 에 없다. 그래프가 폭을 재는 데 쓴다.
+    // jsdom 에 없다. 본문과 그래프가 폭을 재는 데 쓴다.
     ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
-      observe() {}
-      disconnect() {}
+      constructor(private readonly callback: () => void) {}
+      observe() {
+        resized.push(this.callback)
+      }
+      disconnect() {
+        resized = resized.filter((each) => each !== this.callback)
+      }
     }
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width })
+  })
+
+  afterAll(() => {
+    delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth
   })
 
   beforeEach(() => {
     window.history.replaceState({ at: 'maspi' }, '', '/utility/maspi')
     window.scrollTo = jest.fn()
+    resized = []
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -77,10 +92,10 @@ describe('MASPI 의 좁은 폭', () => {
   afterEach(() => {
     act(() => root.unmount())
     container.remove()
-    jest.restoreAllMocks()
   })
 
-  const show = (frame: FrameKind) =>
+  const show = (frame: FrameKind, bodyWidth: number) => {
+    width = bodyWidth
     act(() =>
       root.render(
         <FrameScope value={frame}>
@@ -88,17 +103,19 @@ describe('MASPI 의 좁은 폭', () => {
         </FrameScope>,
       ),
     )
+    act(() => resized.forEach((notify) => notify()))
+  }
   const rows = () => [...container.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')]
   const press = (index: number) => act(() => rows()[index].click())
   const backButton = () => container.querySelector<HTMLButtonElement>('button[aria-label="뒤로"]')
-  const detailColumn = () => (container.querySelector('section[aria-label="시세 그래프"]')?.parentElement?.getAttribute('class') ?? '').split(/\s+/)
+  const chart = () => container.querySelector('section[aria-label="시세 그래프"]')
   const nextPop = () => new Promise<void>((resolve) => window.addEventListener('popstate', () => resolve(), { once: true }))
 
   // 앱은 줄을 누르면 상세 화면을 민다. 폭 358 에 두 열을 두면 상세 열이 들어가지 않는다.
   it('목록만 서고, 줄을 누르면 그 아이템의 상세 페이지가 서며 방문 기록이 하나 늘어난다', () => {
-    show('phone')
+    show('phone', 358)
     expect(rows()).toHaveLength(2)
-    expect(detailColumn()).toContain('phone:hidden')
+    expect(chart()).toBeNull()
 
     const visits = window.history.length
     press(1)
@@ -111,7 +128,7 @@ describe('MASPI 의 좁은 폭', () => {
 
   // 기록을 더하지 않으면 휴대폰의 뒤로 가기가 MASPI 를 떠난다.
   it('휴대폰의 뒤로 가기는 목록으로 돌아가고, 상세를 연 때의 스크롤 위치에서 보인다', async () => {
-    show('phone')
+    show('phone', 358)
     Object.defineProperty(window, 'scrollY', { value: 640, configurable: true })
     press(1)
     expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0)
@@ -130,7 +147,7 @@ describe('MASPI 의 좁은 폭', () => {
 
   // 남기면 목록으로 돌아온 뒤의 뒤로 가기 한 번이 아무 일도 하지 않는다.
   it('제목 줄의 뒤로 단추는 더한 방문 기록을 걷고 목록으로 돌아간다', async () => {
-    show('phone')
+    show('phone', 358)
     press(0)
 
     const popped = nextPop()
@@ -144,17 +161,18 @@ describe('MASPI 의 좁은 폭', () => {
   })
 
   // 폰을 가로로 돌리면 중간 폭이 된다. 그때 뒤로 가기가 더한 칸만 걷으면, 다시 세로로 돌렸을 때 닫은 줄 안 상세가 다시 선다.
-  it('상세를 연 뒤 중간 폭으로 바뀌어도 휴대폰의 뒤로 가기가 상세 페이지를 닫는다', async () => {
-    show('phone')
+  it('상세를 연 뒤 두 열이 서는 폭으로 바뀌어도 휴대폰의 뒤로 가기가 상세 페이지를 닫는다', async () => {
+    show('phone', 358)
     press(1)
-    show('mid')
+    show('mid', 772)
+    expect(rows()).toHaveLength(2)
 
     const popped = nextPop()
     await act(async () => {
       window.history.back()
       await popped
     })
-    show('phone')
+    show('phone', 358)
 
     expect(rows()).toHaveLength(2)
     expect(backButton()).toBeNull()
@@ -162,20 +180,40 @@ describe('MASPI 의 좁은 폭', () => {
 
   // 폭 372 로 그리면 폭 358 목록 열의 카드 밖으로 선이 넘친다.
   it('지수 카드의 꺾은선은 카드 안쪽 폭으로 그린다', () => {
-    jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(330)
-    show('phone')
+    show('phone', 330)
 
     expect(container.querySelector('section[aria-label="MASPI 지수"] svg')?.getAttribute('width')).toBe('330')
   })
 
-  it('중간 폭에서 줄을 누르면 페이지를 옮기지 않고 오른쪽 상세만 바꾼다', () => {
-    show('mid')
+  it('본문 폭 651 부터는 두 열이라, 줄을 누르면 페이지를 옮기지 않고 오른쪽 상세만 바꾼다', () => {
+    show('mid', 651)
     const visits = window.history.length
+    expect(chart()).not.toBeNull()
     press(1)
 
     expect(rows()).toHaveLength(2)
     expect(rows()[1].getAttribute('aria-pressed')).toBe('true')
     expect(backButton()).toBeNull()
     expect(window.history.length).toBe(visits)
+  })
+
+  // 두 열로 두면 상세 열이 315 보다 좁아, 기간 세그먼트의 `1년` 이 그래프 카드 밖으로 나간다.
+  it('본문 폭 651 보다 좁은 중간 폭은 목록만 서고, 줄을 누르면 상세 페이지가 선다', async () => {
+    show('mid', 650)
+    expect(rows()).toHaveLength(2)
+    expect(chart()).toBeNull()
+
+    press(1)
+    expect(rows()).toHaveLength(0)
+    expect(chart()).not.toBeNull()
+    expect(container.textContent).toContain(marketItemFace('magic_eyepatch').name)
+
+    const popped = nextPop()
+    await act(async () => {
+      backButton()?.click()
+      await popped
+    })
+    expect(rows()).toHaveLength(2)
+    expect(chart()).toBeNull()
   })
 })

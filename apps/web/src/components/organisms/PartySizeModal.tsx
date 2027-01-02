@@ -260,7 +260,7 @@ export function PartySizeModal({
             label={
               <>
                 파티 인원
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 font-bold text-accent-ink tabular-nums">{`최대 ${maxPartySize}명`}</span>
+                <span className="rounded-full bg-accent-soft px-2 py-0.5 font-semibold text-accent-ink tabular-nums">{`최대 ${maxPartySize}명`}</span>
               </>
             }
           >

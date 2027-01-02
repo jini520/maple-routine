@@ -223,7 +223,7 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
                   key={chip.label}
                   type="button"
                   onClick={() => add(chip.value, chip.set)}
-                  className="h-7 rounded-full bg-panel px-2 text-xs font-bold text-text-muted tabular-nums hover:text-text"
+                  className="h-7 rounded-full bg-panel px-2 text-xs font-semibold text-text-muted tabular-nums hover:text-text"
                 >
                   {chip.label}
                 </button>
@@ -261,7 +261,7 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
               <div className="flex h-[34px] items-center gap-2 whitespace-nowrap phone:gap-1.5">
                 <span className="text-xs text-text-muted">파티 인원</span>
                 {/* 상한은 보스 · 난이도마다 다르다. 스테퍼는 그 수를 못 말해 배지가 옆에서 말한다 */}
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent-ink tabular-nums">{`최대 ${maxPartySize}명`}</span>
+                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-ink tabular-nums">{`최대 ${maxPartySize}명`}</span>
                 <span className="flex-1 phone:-mr-1.5" />
                 <NumberStepper label={`${request.share.label} 파티원 수`} value={partySize} max={maxPartySize} onChange={setPartySize} />
               </div>
@@ -273,7 +273,7 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
                   {`판매 ${feeSummaryOf(saleFee, autoFee)} · 분배 ${feeSummaryOf(splitFee, autoFee)}`}
                 </span>
                 {/* 두 줄을 늘 펼쳐 두면 단계가 길어지고, 수수료는 한 번 정하면 잘 바꾸지 않는다. 한 줄로 접고 `변경` 이 편다 */}
-                <button ref={feeRef} type="button" aria-label="수수료 변경" onClick={toggleFees} className="font-bold text-accent-ink hover:brightness-90">
+                <button ref={feeRef} type="button" aria-label="수수료 변경" onClick={toggleFees} className="font-semibold text-accent-ink hover:brightness-90">
                   변경
                 </button>
               </div>
@@ -302,7 +302,7 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
             disabled={locked}
             aria-busy={waiting === 'exclude'}
             onClick={() => pressed('exclude', request.exclude?.onPress ?? (() => undefined))}
-            className={`relative h-[43px] shrink-0 rounded-full bg-field px-[19px] text-xs font-bold text-text-muted hover:text-text ${locked && waiting !== 'exclude' ? 'opacity-50' : ''}`}
+            className={`relative h-[43px] shrink-0 rounded-full bg-field px-[19px] text-xs font-semibold text-text-muted hover:text-text ${locked && waiting !== 'exclude' ? 'opacity-50' : ''}`}
           >
             {/* 글자를 지우면 버튼 폭이 바뀐다. 숨기기만 하고 자리를 둔다 */}
             <span className={waiting === 'exclude' ? 'invisible' : undefined}>{request.exclude.label}</span>
@@ -319,7 +319,7 @@ export function PriceEntryStep({ request }: { readonly request: InputCardRequest
             disabled={locked}
             aria-busy={waiting === 'prev'}
             onClick={() => pressed('prev', () => give(request.prev?.onPress))}
-            className={`relative h-[43px] flex-1 rounded-full bg-field px-3 text-xs font-bold text-text-muted tabular-nums hover:text-text ${locked && waiting !== 'prev' ? 'opacity-50' : ''}`}
+            className={`relative h-[43px] flex-1 rounded-full bg-field px-3 text-xs font-semibold text-text-muted tabular-nums hover:text-text ${locked && waiting !== 'prev' ? 'opacity-50' : ''}`}
           >
             <span className={waiting === 'prev' ? 'invisible' : undefined}>{request.prev.label}</span>
             {waiting === 'prev' ? (

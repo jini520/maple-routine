@@ -20,7 +20,8 @@ export function NoticeRow({
   readonly icon: LucideIcon | ComponentType<{ size?: number | string; strokeWidth?: number | string }>
   readonly tone: IconBadgeTone
   readonly title: string
-  readonly description: string
+  /** 제목 아래 흐린 한 줄. 제목이 할 말을 다 하면 주지 않는다 */
+  readonly description?: string
   readonly action?: ReactNode
 }) {
   return (
@@ -28,7 +29,7 @@ export function NoticeRow({
       <IconBadge icon={icon} tone={tone} size={48} />
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="text-sm font-bold text-text">{title}</p>
-        <p className="text-xs text-text-muted">{description}</p>
+        {description === undefined ? null : <p className="text-xs text-text-muted">{description}</p>}
       </div>
       {action}
     </div>
@@ -48,7 +49,7 @@ export function FailedNotice({ title, onRetry }: { readonly title: string; reado
       title={title}
       description="네트워크 상태를 확인해주세요"
       action={
-        <button type="button" onClick={onRetry} className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-bold text-on-accent">
+        <button type="button" onClick={onRetry} className="flex h-9 shrink-0 items-center rounded-full bg-accent px-3.5 text-sm font-semibold text-on-accent">
           다시 시도
         </button>
       }

@@ -4,6 +4,9 @@ import type { Notice } from '@maple-routine/core/types/notice'
 
 import { NoticeLink } from './NoticeLink'
 
+/** 목록 줄의 틀. 바탕은 쓰는 쪽이 고른다. 공지 · 개발 노트 · 자주 묻는 질문 페이지의 목록이 고른 줄을 다른 바탕으로 칠한다 */
+export const NOTICE_LINE_CLASS = 'flex w-full flex-col gap-0.5 rounded-[10px] px-3.5 py-2.5'
+
 /**
  * 목록 창의 글 줄. 제목 한 줄과 발행일이다.
  *
@@ -14,7 +17,7 @@ export function NoticeLine({ notice, onOpenDetail }: { readonly notice: Notice; 
     <NoticeLink
       notice={notice}
       onOpenDetail={onOpenDetail}
-      className="flex w-full flex-col gap-0.5 rounded-[10px] bg-field px-3.5 py-2.5 hover:bg-hover"
+      className={`${NOTICE_LINE_CLASS} bg-field hover:bg-hover`}
     >
       <span className="w-full truncate text-sm font-bold text-text">{noticeDisplayTitle(notice)}</span>
       <span className="text-xs text-text-subtle">{formatNoticeDate(notice.publishedAt)}</span>

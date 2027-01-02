@@ -120,7 +120,7 @@ export function ClearDataModal({
             </span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="flex items-center gap-2">
-                <span className="text-sm font-bold text-text">{group.label}</span>
+                <span className="text-sm font-semibold text-text">{group.label}</span>
                 {group.count === undefined ? null : (
                   <span className="shrink-0 text-xs font-bold text-text tabular-nums">{group.count}</span>
                 )}

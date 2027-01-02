@@ -121,22 +121,22 @@ export function restoreTrackedCharacters(ocids: string[]): Promise<void> {
 }
 
 /**
- * 월드 이전 안내의 주 버튼. 추적 목록의 ocid 바꾸기 · 두 ocid 의 연결 · 수동 모드에서 옮겨간 캐릭터의 목록을 한 요청으로 저장하고,
- * 서버가 받으면 옮겨간 캐릭터를 넥슨에서 받는다.
+ * 월드 이전 안내의 주 버튼. 안내에 선 모든 캐릭터의 추적 목록 바꾸기 · 두 ocid 의 연결 · 수동 모드에서 옮겨간 캐릭터의 목록을 한
+ * 요청으로 저장하고, 서버가 받으면 옮겨간 캐릭터를 넥슨에서 받는다.
  *
  * 던지지 않는다. 서버가 받지 않으면 실패 문구를 띄우고 안내를 그대로 둔다. 다른 기기 때문에 거절되면 안내를 닫는다.
  *
  * 넥슨에서 읽는 일과 앱 상태 전파를 리프 스토어에 두지 않는 것은 모듈 순환 때문이다(`schedule-sync.ts` → `character-roster.ts` → 리프 스토어).
  */
 export async function confirmWorldLeap(): Promise<void> {
-  const { notice, confirm, dismiss } = useWorldLeapStore.getState()
-  if (notice === null || notice.kind === 'unknown') return
+  const { notices, confirm, dismiss } = useWorldLeapStore.getState()
+  if (notices.length === 0) return
   const previous = (await readTrackedOcids()) ?? []
-  // 옮겨간 캐릭터를 이미 관리 중이면 새로 추적하는 캐릭터가 없다.
-  const seeds = notice.kind === 'confirmed' && !previous.includes(notice.to.ocid) ? await manualSeedsOf([notice.to.ocid]) : []
+  const added = notices.map((notice) => notice.to.ocid).filter((ocid) => !previous.includes(ocid))
+  const seeds = added.length === 0 ? [] : await manualSeedsOf(added)
   let saved: string[] | null
   try {
-    saved = await confirm(seeds)
+    saved = await confirm(notices, seeds)
   } catch (error) {
     if (isSaveRejected(error)) dismiss()
     else useToastStore.getState().showError(SAVE_FAILED)

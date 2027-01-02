@@ -13,8 +13,8 @@ import { refreshSchedulesInBackground } from '../schedule-sync/schedule-query'
 export const BACKGROUND_REFRESH_INTERVAL_MINUTES = 120
 
 /**
- * 태스크 몸통. 저장된 캐시를 다 올린 뒤 회차를 받는다. 복원 전에 읽으면 추적 캐릭터가 없는 것으로 보여 계획이 빈다. 이 회차는 서버
- * 동기화를 깨우지 않는다. OS 가 주는 시간이 짧다.
+ * 태스크 몸통. 저장된 캐시를 다 올린 뒤 회차를 받는다. 복원 전에 읽으면 추적 캐릭터가 없는 것으로 보여 계획이 빈다. 이 회차는 받음
+ * 알림으로 서버 동기화를 깨우지 않는다. OS 가 주는 시간이 짧다. 회차가 자동 처치를 적으면 판 알림으로 동기화가 돈다.
  * 회차가 실패해도 재조정한다. 캐시의 마지막 상태로 다시 쓰는 것이고 이미 서 있는 예약과 같으면 아무것도 안 한다.
  */
 export async function runBackgroundRefresh(): Promise<void> {

@@ -20,6 +20,7 @@ import { AppointmentBoard, startedOn } from '../organisms/AppointmentBoard'
 import { OccurrenceCard } from '../organisms/OccurrenceCard'
 import { PageTitleRow } from '../organisms/PageTitleRow'
 import { ScheduleTimeline } from '../organisms/ScheduleTimeline'
+import { SpeedDial } from '../organisms/SpeedDial'
 
 const VIEWS: readonly PartyScheduleView[] = ['list', 'board']
 const VIEW_LABELS: Record<PartyScheduleView, string> = { list: '목록', board: '보드' }
@@ -44,7 +45,7 @@ export interface PartyWeekStepper {
 }
 
 function Empty({ weekLabel }: { readonly weekLabel: string }) {
-  // 버튼이 없다. ＋ 가 같은 페이지 제목 줄에 있다.
+  // 버튼이 없다. ＋ 가 같은 페이지에 있다.
   return <EmptyState icon={CalendarClock} title={`${weekLabel} 파티 스케줄이 없어요`} description="파티 보스 스케줄을 적어 두면 시작 전에 알려 드려요" />
 }
 
@@ -60,12 +61,13 @@ function DayHeader({ dateKey }: { readonly dateKey: string }) {
 }
 
 /**
- * 파티 스케줄 본문. 앱의 `AppointmentsScreen` 과 같은 차례다. 제목 줄(제목 · 물음표 · `목록|보드` · 시간 미정 · ＋), 주 스테퍼, 그 아래가 보기다.
+ * 파티 스케줄 본문. 앱의 `AppointmentsScreen` 과 같은 차례다. 제목 줄(제목 · 물음표 · `목록|보드`), 주 스테퍼, 그 아래가 보기다. 파티 시간
+ * 정하기와 ＋ 는 넓은 폭에서 제목 줄에 서고, 1024 미만에서 앱처럼 오른쪽 아래에 떠 있다.
  *
  * 목록 보기는 시간표 판과 요일별 카드 목록이고, 보드 보기는 요일 일곱 열이다. 시간표 막대를 누르면 그 카드로 내려가 잠깐 주황 바탕을 준다.
  * 보기는 저장해 둔 값을 읽은 뒤에만 그린다. 읽기 전에 그리면 보드를 고른 사람에게 목록이 한 번 스친다.
  *
- * 좁은 폭은 제목 줄 오른쪽의 셋을 제목 아래 줄로 내리고 주 스테퍼를 가운데에 둔다. 한 줄에 두면 제목이 잘린다.
+ * 좁은 폭은 주 스테퍼를 가운데에 둔다.
  *
  * @example <PartyScheduleBody view={view} … onPressOccurrence={openDetail} onCreate={openCreate} />
  */
@@ -99,12 +101,12 @@ export function PartyScheduleBody({
   readonly characters: ReadonlyMap<string, AppointmentCharacter>
   readonly onPressOccurrence: (occurrence: PartyAppointmentOccurrence) => void
   readonly onCreate: (kind: PartyAppointmentCreateKind) => void
-  /** ＋ 왼쪽의 파티 시간 정하기 버튼(`PartyTimeButton`) 자리. 등록한 파티가 없으면 비운다 */
-  readonly partyTime?: ReactNode
+  /** 파티 시간 정하기 버튼(`PartyTimeButton`) */
+  readonly partyTime: ReactNode
   /** ＋ 메뉴를 연 채로 그리는가. 튜토리얼의 데모 화면이 준다 */
   readonly menuOpened?: boolean
 }) {
-  const phone = useFrame() === 'phone'
+  const wide = useFrame() === 'wide'
   const agendaRef = useRef<HTMLDivElement>(null)
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null)
   useEffect(() => {
@@ -122,26 +124,17 @@ export function PartyScheduleBody({
 
   const empty = timeline.every((day) => startedOn(day).length === 0)
 
-  const actions = (
-    <>
-      {view === null ? null : <Segment label="보기" size="lg" options={VIEWS} selected={view} onSelect={onSelectView} labelOf={(value) => VIEW_LABELS[value]} />}
-      {partyTime}
-      <AddMenu label="스케줄 추가" items={CREATE_ITEMS} onSelect={onCreate} opened={menuOpened} />
-    </>
-  )
-
   return (
     <div className={`flex flex-col phone:gap-4 phone:px-4 ${view === 'board' ? 'gap-5' : 'gap-4'}`}>
-      {phone ? (
-        <div className="flex flex-col gap-3">
-          <PageTitleRow title="파티 스케줄" faq={faq} />
-          <div className="flex items-center justify-end gap-2.5">{actions}</div>
-        </div>
-      ) : (
-        <PageTitleRow title="파티 스케줄" faq={faq}>
-          {actions}
-        </PageTitleRow>
-      )}
+      <PageTitleRow title="파티 스케줄" faq={faq}>
+        {view === null ? null : <Segment label="보기" size="lg" options={VIEWS} selected={view} onSelect={onSelectView} labelOf={(value) => VIEW_LABELS[value]} />}
+        {wide ? (
+          <>
+            {partyTime}
+            <AddMenu label="스케줄 추가" items={CREATE_ITEMS} onSelect={onCreate} opened={menuOpened} />
+          </>
+        ) : null}
+      </PageTitleRow>
       <div className="flex phone:justify-center">
         <PeriodStepper {...stepper} />
       </div>
@@ -185,6 +178,12 @@ export function PartyScheduleBody({
           <AppointmentBoard days={timeline} todayKey={todayKey} nowMs={nowMs} characters={characters} onPressOccurrence={onPressOccurrence} />
         )
       ) : null}
+      {wide ? null : (
+        <>
+          {partyTime}
+          <SpeedDial label="스케줄 추가" items={CREATE_ITEMS} onSelect={onCreate} opened={menuOpened} />
+        </>
+      )}
     </div>
   )
 }

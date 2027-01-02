@@ -58,9 +58,14 @@
   --color-media-ink-muted: #a4a4ab;
   /* 스케줄러 타일의 완료 `CLEAR` */
   --color-media-clear: #9ad6b4;
-  /* 개발 노트 창의 `스토어 업데이트 필요` 배지. 앱 `third` 그대로이고 라이트 · 다크가 같다 */
+  /* 개발 노트 카드의 `스토어 업데이트 필요` 배지. 앱 `third` 그대로이고 라이트 · 다크가 같다 */
   --color-third-tint: #f7e8da;
   --color-third-ink: #ca763a;
+  /* 본문 맨 위 결산 · 점검 띠의 바탕. 띠의 색 넷은 앱 띠와 같은 값이다 */
+  --color-settlement-tint: #fcf1d8;
+  --color-settlement-ink: #5b410b;
+  --color-settlement-ink-muted: #8a6b22;
+  --color-settlement-mark: #b5800f;
 
   --font-*: initial;
   --font-sans:
@@ -200,6 +205,34 @@
 }
 
 /*
+ * 떠 있는 아이템 가격 입력 단추(`DropPriceButton`)의 태그 흔들림. 6초마다 끝의 1.8초 동안 흔들리고 나머지는 멈춰 있다. 앱
+ * `drop-price-fab-motion.ts` 와 같은 값이다. 모션 줄이기를 켜면 돌지 않는다.
+ */
+@theme {
+  --animate-tag-swing: tag-swing 6s ease-in-out infinite;
+
+  @keyframes tag-swing {
+    0%,
+    70%,
+    100% {
+      transform: rotate(0deg);
+    }
+    76% {
+      transform: rotate(-16deg);
+    }
+    83% {
+      transform: rotate(11deg);
+    }
+    90% {
+      transform: rotate(-6deg);
+    }
+    96% {
+      transform: rotate(2deg);
+    }
+  }
+}
+
+/*
  * 조회 중 막대(`Skeleton`)의 펄스. 0.9초에 0.45 까지 옅어졌다 돌아온다. 앱 `Skeleton` 과 같은 값이다. 모션 줄이기를 켜면 돌지 않는다.
  */
 @theme {
@@ -305,6 +338,10 @@
   --color-media-ink: #e4e4e8;
   --color-media-ink-muted: #a4a4ab;
   --color-media-clear: #9ad6b4;
+  --color-settlement-tint: #2a2214;
+  --color-settlement-ink: #ebd39b;
+  --color-settlement-ink-muted: #b99c5f;
+  --color-settlement-mark: #dfa93c;
   --color-stats-slice-rise-0: #c1443f;
   --color-stats-slice-rise-1: #b13532;
   --color-stats-slice-rise-2: #a22625;
@@ -348,17 +385,23 @@ body {
 }
 
 /*
- * 좁은 폭 페이지의 바닥 고정 영역(`BottomDock`)이 서 있는 동안. 문서 끝에 그 높이만큼 여백을 두어 footer 끝이 영역에 가리지 않게 하고, 떠
- * 있는 가방 단추를 영역 위 16 으로 올린다. 높이는 영역이 재서 폭 구간 상자(`<html data-frame>`)에 적는다. 화면 캔버스는 장면마다 그
- * 상자가 있어 다른 장면의 가방이 따라 오르지 않는다. 인벤토리 페이지가 본문을 가린 동안(`InventoryPageSlot`)은 영역도 보이지 않아 올리지
- * 않는다.
+ * 화면 아래에 떠 있거나 붙은 것이 footer 끝을 가리지 않게 문서 끝에 두는 여백. 떠 있는 단추(`data-fab`)는 하나면 92, 둘이면 160 이다. 좁은
+ * 폭 페이지의 바닥 고정 영역(`BottomDock`)은 그 높이이고, 영역이 재서 폭 구간 상자(`<html data-frame>`)에 적는다. 연 페이지가 본문을 가린
+ * 동안(`data-page-covered`)은 가려진 것을 세지 않는다. 튜토리얼의 데모는 문서가 아니라 데모 페이지(`data-demo-page`)가 구른다.
  */
-body:has([data-bottom-dock]) {
-  padding-bottom: var(--bottom-dock-height, 0px);
+body:has([data-fab]:not([data-page-covered] *, [data-tutorial-demo] *)),
+[data-demo-page]:has([data-fab]) {
+  padding-bottom: 92px;
 }
 
-[data-frame]:has([data-bottom-dock]:not([data-page-covered] *)) [data-inventory-toggle] {
-  bottom: calc(var(--bottom-dock-height, 0px) + 16px);
+body:has([data-fab='upper']:not([data-page-covered] *, [data-tutorial-demo] *)),
+[data-demo-page]:has([data-fab='upper']) {
+  padding-bottom: 160px;
+}
+
+body:has([data-bottom-dock]:not([data-page-covered] *, [data-tutorial-demo] *)),
+[data-demo-page]:has([data-bottom-dock]) {
+  padding-bottom: var(--bottom-dock-height, 0px);
 }
 
 /*

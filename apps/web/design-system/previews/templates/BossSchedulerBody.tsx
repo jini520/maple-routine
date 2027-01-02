@@ -53,7 +53,7 @@ export const cards = {
     width: 1200,
     render: () => <BossLoading />,
   },
-  // 넓은 폭이다. 좁은 폭의 레일 · 그림 줄은 화면 캔버스에서 본다.
+  // 넓은 폭이다. 좁은 폭의 레일 · 두 열 타일은 화면 캔버스에서 본다.
   BossSchedulerBody: {
     height: 560,
     width: 1200,

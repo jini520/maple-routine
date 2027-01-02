@@ -43,6 +43,7 @@ import type { ImageAssetRef } from '@maple-routine/core/types/image-asset'
 import { ShoppingCart } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
 
+import { EMPTY_HINT } from '../../src/app/cashbook/cashbook-view'
 import { ProfitIcon } from '../../src/components/atoms/icons'
 import { FailedNotice } from '../../src/components/molecules/NoticeRow'
 import { AddMenu, type AddMenuItem } from '../../src/components/organisms/AddMenu'
@@ -55,11 +56,12 @@ import { PeriodSummary } from '../../src/components/organisms/PeriodSummary'
 import { SpeedDial } from '../../src/components/organisms/SpeedDial'
 import { ToastList } from '../../src/components/organisms/ToastStack'
 import { CashbookBody } from '../../src/components/templates/CashbookBody'
+import { useFrame } from '../../src/frame/use-frame'
 import { imageSrc } from '../../src/lib/image-ref'
 import type { WebTheme } from '../../src/theme/theme-boot'
 import { DEMO_CHARACTERS, JINGYEOK_CANNON, KANG_EUNHO } from '../demo'
 import { noop, pending, Pressed, SCENE_NOW, WebPage, windowScene } from './frame'
-import { FRAME_SCREENS, narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
+import { narrowScene, PAGE_WIDTH, VIEWPORT_HEIGHT, type Board, type CanvasPage, type Scene } from './layout'
 import { CORE_HUNT, FRAGMENT_MOVES, HANDS_HUNT, HUNT, ITEM_SALE, LEDGER_DAYS, TODAY, TODAY_RECORDS } from './ledger'
 
 const BOTH: readonly WebTheme[] = ['light', 'dark']
@@ -69,9 +71,6 @@ const FETCHED_AT = '2026-11-26T12:34:56'
 const NOW = new Date(SCENE_NOW)
 /** 이번 달. 월간이 보는 달이자 열지도 기준의 달이다 */
 const MONTH = '2026-11'
-
-/** 빈 열 안내의 둘째 줄. 배선(`cashbook-host.tsx`)의 글 그대로다 */
-const EMPTY_HINT = '‘＋ 기록 추가’ 를 눌러 적어 보세요'
 
 /** 기록 추가 메뉴. 배선의 두 항목 그대로다 */
 const RECORD_ITEMS: readonly AddMenuItem<'income' | 'spend'>[] = [
@@ -105,6 +104,14 @@ interface CashbookView {
 export const WEEKLY: CashbookView = { weekly: true, records: TODAY_RECORDS }
 const MONTHLY: CashbookView = { weekly: false, records: TODAY_RECORDS }
 
+/** 보스가 가장 많은 결정석 줄을 편 주간 페이지 */
+const CRYSTAL_VIEW: CashbookView = {
+  ...WEEKLY,
+  expandedKey: TODAY_RECORDS.filter((record) => record.kind === 'bossCrystal')
+    .sort((a, b) => b.bosses.length - a.bosses.length)
+    .map((record) => dayRowFacts(record).key)[0],
+}
+
 /** 고치는 창이 여는 기록. 배선(`cashbook-host.tsx`)과 같은 규칙이다 */
 function editingOf(entry: ManualDayRecord): CashbookEditing {
   if (entry.kind === 'spend') return { kind: 'spend', record: entry.record }
@@ -119,7 +126,8 @@ function canOpenOnWeb(entry: ManualDayRecord): boolean {
 }
 
 /**
- * 가계부 페이지 한 장. `speedDial` 이면 오른쪽 아래 ＋ 를 함께 그리고 가방이 그 위로 비킨다. ＋ 는 머리 줄의 `기록 추가` 가 칸 밖으로 밀려야 선다
+ * 가계부 페이지 한 장. 1024 미만은 오른쪽 아래 ＋ 가 늘 선다. 넓은 폭은 `speedDial` 이면 ＋ 를 함께 그리고 가방이 그 위로 비킨다. 그 ＋ 는 머리
+ * 줄의 `기록 추가` 가 칸 밖으로 밀려야 선다
  */
 export function CashbookPage({
   theme,
@@ -136,6 +144,7 @@ export function CashbookPage({
 }): React.JSX.Element {
   const faq = useFaqSheet('cashbook')
   const addRef = useRef<HTMLSpanElement>(null)
+  const wide = useFrame() === 'wide'
   const selected = view.selectedDateKey ?? TODAY
   const weekStart = resetWeekStartOf(selected)
   // 배선의 `useCashbookPeriod` 처럼 시작 주 목요일 앞의 칸을 앞뒤 달 칸처럼 접고, 이전 화살표를 그 주 · 달에서 멈춘다.
@@ -157,7 +166,7 @@ export function CashbookPage({
         faq={faq}
         caption={formatFetchedAt(FETCHED_AT)}
         actions={
-          view.failed === true ? undefined : (
+          !wide || view.failed === true ? undefined : (
             <span ref={addRef} className="flex">
               <AddMenu label="기록 추가" triggerLabel="기록 추가" items={RECORD_ITEMS} onSelect={noop} />
             </span>
@@ -196,7 +205,7 @@ export function CashbookPage({
             rows={mergeDayRows(view.records)}
             totals={dayTotalsOf(view.records)}
             expandedKey={view.expandedKey ?? null}
-            emptyHint={EMPTY_HINT}
+            emptyHint={wide ? EMPTY_HINT.wide : EMPTY_HINT.narrow}
             onToggle={noop}
             onOpenRecord={noop}
             canOpenRecord={canOpenOnWeb}
@@ -204,7 +213,8 @@ export function CashbookPage({
           />
         }
       />
-      {speedDial ? <SpeedDial label="기록 추가" items={RECORD_ITEMS} watch={addRef} onSelect={noop} /> : null}
+      {wide && speedDial ? <SpeedDial label="기록 추가" items={RECORD_ITEMS} watch={addRef} onSelect={noop} /> : null}
+      {wide || view.failed === true ? null : <SpeedDial label="기록 추가" items={RECORD_ITEMS} onSelect={noop} />}
       {children}
     </WebPage>
   )
@@ -568,29 +578,34 @@ const START_WEEKLY: CashbookView = {
 export const page: CanvasPage = {
   name: 'Web/가계부',
   rows: [
-    [board('web-cashbook-weekly', '가계부 · 주간', [pageScene('이번 주 · 11월 26일 고름', 1429, WEEKLY)])],
-    [board('web-cashbook-monthly', '가계부 · 월간', [pageScene('이번 달 · 11월 26일 고름', 1653, MONTHLY)])],
+    [
+      board('web-cashbook-weekly', '가계부 · 주간', [
+        pageScene('이번 주 · 11월 26일 고름', 1493, WEEKLY),
+        pageScene('보스 결정석 줄을 펴면', 1573, CRYSTAL_VIEW),
+      ]),
+    ],
+    [board('web-cashbook-monthly', '가계부 · 월간', [pageScene('이번 달 · 11월 26일 고름', 1717, MONTHLY)])],
     [
       board('web-cashbook-start', '가계부 · 기록 시작일 11월 24일(화) · 시작 주 목요일 11월 19일', [
-        pageScene('월간 · 19일 앞은 흐린 칸 · 이전 달 잠김', 1653, START_MONTHLY),
+        pageScene('월간 · 19일 앞은 흐린 칸 · 이전 달 잠김', 1717, START_MONTHLY),
         pageScene(`주간 · 시작 주 · ${formatDayLabel(BOSS_ONLY_DAY)} 고름 · 보스 기록만`, 1429, START_WEEKLY),
       ]),
     ],
     [
       board('web-cashbook-enhancement', '가계부 · 강화 줄 펼침 · 보정', [
-        pageScene('스타포스 줄을 펴면', 1429, ENHANCEMENT_VIEW),
+        pageScene('스타포스 줄을 펴면', 1493, ENHANCEMENT_VIEW),
         modalScene('장비 칸을 누르면', CORRECTION_FIRST),
         modalScene('보정한 칸을 누르면', CORRECTION_EDIT),
       ]),
     ],
     [
       board('web-cashbook-empty-day', '가계부 · 수입이나 지출이 없는 날', [
-        pageScene('지출 없는 날', 1429, { weekly: true, records: TODAY_RECORDS.filter((record) => record.kind !== 'spend') }),
-        pageScene('수입 없는 날', 1051, { weekly: true, records: TODAY_RECORDS.filter((record) => record.kind === 'spend') }),
+        pageScene('지출 없는 날', 1493, { weekly: true, records: TODAY_RECORDS.filter((record) => record.kind !== 'spend') }),
+        pageScene('수입 없는 날', 1115, { weekly: true, records: TODAY_RECORDS.filter((record) => record.kind === 'spend') }),
       ]),
     ],
-    [board('web-cashbook-failed', '가계부 · 불러오기 실패', [pageScene('이 기간을 불러오지 못했을 때', 750, { ...WEEKLY, failed: true })])],
-    [board('web-cashbook-add-menu', '가계부 · 기록 추가 · 머리 버튼 메뉴 열림', [pageScene('머리 줄의 기록 추가를 누르면', 1429, WEEKLY, ['기록 추가'])])],
+    [board('web-cashbook-failed', '가계부 · 불러오기 실패', [pageScene('이 기간을 불러오지 못했을 때', 814, { ...WEEKLY, failed: true })])],
+    [board('web-cashbook-add-menu', '가계부 · 기록 추가 · 머리 버튼 메뉴 열림', [pageScene('머리 줄의 기록 추가를 누르면', 1493, WEEKLY, ['기록 추가'])])],
     [board('web-cashbook-speed-dial', '가계부 · 기록 추가 · 내린 뒤 ＋ 열림', [SPEED_DIAL_SCENE])],
     [board('web-cashbook-income-category', '가계부 · 수입 추가 · 분류', [modalScene('메뉴의 수입을 누르면', STEP.incomeCategory)])],
     [board('web-cashbook-spend-category', '가계부 · 지출 추가 · 분류', [modalScene('메뉴의 지출을 누르면', STEP.spendCategory)])],
@@ -663,16 +678,20 @@ export const page: CanvasPage = {
     ],
     [
       board('web-cashbook-phone', '가계부 · 좁은 폭', [
-        narrowScene('phone', '주간', (theme) => <CashbookPage theme={theme} view={WEEKLY} />, { height: 1765 }),
-        narrowScene('phone', '월간', (theme) => <CashbookPage theme={theme} view={MONTHLY} />, { height: 1989 }),
-        { ...SPEED_DIAL_SCENE, ...FRAME_SCREENS.phone, frame: 'phone' },
+        narrowScene('phone', '주간', (theme) => <CashbookPage theme={theme} view={WEEKLY} />, { height: 1878 }),
+        narrowScene('phone', '월간', (theme) => <CashbookPage theme={theme} view={MONTHLY} />, { height: 2102 }),
+        narrowScene('phone', '떠 있는 ＋ 를 누르면', (theme) => (
+          <Pressed names={['기록 추가']}>
+            <CashbookPage theme={theme} view={WEEKLY} />
+          </Pressed>
+        )),
         phoneModal('지출 추가 · 분류', STEP.spendCategory),
         phoneModal('수입 추가 · 사냥 · 핸즈', STEP.huntHands),
         phoneModal('지출 추가 · 컨텐츠 · 항목', STEP.contentCatalog),
       ]),
       board('web-cashbook-mid', '가계부 · 중간 폭', [
-        narrowScene('mid', '주간', (theme) => <CashbookPage theme={theme} view={WEEKLY} />, { height: 1549 }),
-        narrowScene('mid', '월간', (theme) => <CashbookPage theme={theme} view={MONTHLY} />, { height: 1853 }),
+        narrowScene('mid', '주간', (theme) => <CashbookPage theme={theme} view={WEEKLY} />, { height: 1705 }),
+        narrowScene('mid', '월간', (theme) => <CashbookPage theme={theme} view={MONTHLY} />, { height: 2009 }),
       ]),
     ],
   ],

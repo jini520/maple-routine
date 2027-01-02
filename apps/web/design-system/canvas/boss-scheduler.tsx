@@ -375,8 +375,8 @@ function board(id: string, title: string, items: readonly Scene[]): Board {
 export const page: CanvasPage = {
   name: 'Web/보스 스케줄러',
   rows: [
-    [board('web-boss-page', '보스 스케줄러 · 페이지', [pageScene('전체', 1323, (theme) => <BossPage theme={theme} state={cards(MANUAL)} />)])],
-    [board('web-boss-manage-page', '보스 관리 · 페이지', [pageScene('수동 모드 · 아델 고름', 1690, (theme) => <ManagePage theme={theme} schedule={MANUAL} />)])],
+    [board('web-boss-page', '보스 스케줄러 · 페이지', [pageScene('전체', 1463, (theme) => <BossPage theme={theme} state={cards(MANUAL)} />)])],
+    [board('web-boss-manage-page', '보스 관리 · 페이지', [pageScene('수동 모드 · 아델 고름', 1754, (theme) => <ManagePage theme={theme} schedule={MANUAL} />)])],
     [
       board('web-boss-windows', '보스 스케줄러 · 창 · 토스트', [
         overlayScene('보스 관리 · 수동 모드에서 주간 12개를 다 고른 뒤', <Manage schedule={MANUAL} />),
@@ -398,21 +398,21 @@ export const page: CanvasPage = {
     ],
     [
       board('web-boss-empty', '보스 스케줄러 · 빈 상태', [
-        pageScene('캐릭터 없음 · 고른 캐릭터가 하나도 없을 때', 731, (theme) => <BossPage theme={theme} state={{ kind: 'no-characters' }} caption="" />),
-        pageScene('캐릭터 카드 · 수동 모드에서 추적할 보스를 고르지 않았을 때', 779, (theme) => <BossPage theme={theme} state={cards(adeleOnly())} />),
-        pageScene('조회 불가 · 넥슨 API 가 고른 캐릭터를 더 이상 조회하지 못할 때', 779, (theme) => (
+        pageScene('캐릭터 없음 · 고른 캐릭터가 하나도 없을 때', 795, (theme) => <BossPage theme={theme} state={{ kind: 'no-characters' }} caption="" />),
+        pageScene('캐릭터 카드 · 수동 모드에서 추적할 보스를 고르지 않았을 때', 882, (theme) => <BossPage theme={theme} state={cards(adeleOnly())} />),
+        pageScene('조회 불가 · 넥슨 API 가 고른 캐릭터를 더 이상 조회하지 못할 때', 882, (theme) => (
           <BossPage theme={theme} state={cards(adeleOnly({ kind: 'characterUnavailable' }))} />
         )),
       ]),
     ],
     [
       board('web-boss-phone', '보스 스케줄러 · 좁은 폭', [
-        narrowScene('phone', '보스 스케줄러', (theme) => <BossPage theme={theme} state={cards(MANUAL)} />, { height: 1771 }),
-        narrowScene('phone', '보스 관리 페이지 · 카드의 보스 관리를 누르면', (theme) => <ManagePage theme={theme} schedule={MANUAL} />, { height: 2605 }),
+        narrowScene('phone', '보스 스케줄러', (theme) => <BossPage theme={theme} state={cards(MANUAL)} />, { height: 1607 }),
+        narrowScene('phone', '보스 관리 페이지 · 카드의 보스 관리를 누르면', (theme) => <ManagePage theme={theme} schedule={MANUAL} />, { height: 2669 }),
       ]),
       board('web-boss-mid', '보스 스케줄러 · 중간 폭', [
-        narrowScene('mid', '보스 스케줄러', (theme) => <BossPage theme={theme} state={cards(MANUAL)} />, { height: 1841 }),
-        narrowScene('mid', '보스 관리', (theme) => <ManagePage theme={theme} schedule={MANUAL} />, { height: 1830 }),
+        narrowScene('mid', '보스 스케줄러', (theme) => <BossPage theme={theme} state={cards(MANUAL)} />, { height: 1905 }),
+        narrowScene('mid', '보스 관리', (theme) => <ManagePage theme={theme} schedule={MANUAL} />, { height: 1894 }),
       ]),
     ],
   ],

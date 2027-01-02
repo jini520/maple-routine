@@ -11,13 +11,13 @@ import type { IncomeRecord } from '@maple-routine/core/storage/income'
 import { AmountFigure } from '../molecules/AmountFigure'
 import {
   AmountRow,
+  CharacterSelectRow,
   FeeFieldRow,
   FieldCard,
   ItemNameRow,
   MemoField,
   SaveFooter,
   SegmentRow,
-  SelectRow,
   characterSelectOptions,
   type CashbookCharacter,
 } from './CashbookFields'
@@ -46,7 +46,7 @@ export function ItemSaleForm(props: {
     <>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[22px] pb-0.5">
         <FieldCard>
-          <SelectRow label="캐릭터" placeholder="캐릭터 선택" options={characterSelectOptions(props.characters)} selected={form.ocid} onSelect={form.setOcid} />
+          <CharacterSelectRow optionCount={props.characters.length} options={characterSelectOptions(props.characters)} selected={form.ocid} onSelect={form.setOcid} />
           <ItemNameRow label="판매 아이템" placeholder="아이템 명" picked={item.picked} name={item.name} onPick={item.pick} onType={item.type} />
           {/* 목록에서 고른 아이템은 종류가 정해져 있어 칸이 없고, 목록에 없는 이름을 쳤을 때만 선다 */}
           {form.showsKind ? (

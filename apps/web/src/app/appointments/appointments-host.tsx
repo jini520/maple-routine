@@ -22,6 +22,7 @@ import { PartyTimeButton } from '../../components/molecules/PartyTimeButton'
 import { AppointmentModal, type AppointmentModalParty, type AppointmentModalTarget } from '../../components/organisms/AppointmentModal'
 import { PartyTimeModal } from '../../components/organisms/PartyTimeModal'
 import { useFrame } from '../../frame/use-frame'
+import { useTutorialLayout } from '../../frame/use-tutorial-layout'
 import { useNowMs } from '../../lib/use-now'
 import { usePhonePages } from '../../navigation/phone-pages'
 import { useWebSession } from '../web-shell'
@@ -52,7 +53,7 @@ function AppointmentModalWiring(props: Omit<ComponentProps<typeof AppointmentMod
 function AppointmentsContent() {
   const faq = useFaqSheet('appointments')
   const { appointments, stored, loaded } = usePartyAppointments()
-  const { parties } = useParties()
+  const { parties, loaded: partiesLoaded } = useParties()
   const { characters } = useBossSchedule()
   const [modal, setModal] = useState<OpenModal | null>(null)
   /** 파티 시간 정하기 창이 보는 주. 닫혀 있으면 `null` */
@@ -67,6 +68,7 @@ function AppointmentsContent() {
   const phone = useFrame() === 'phone'
   /** 겹쳐 연 창의 수. 파티 시간 정하기 위에 시간 정하기가 선다 */
   const opened = (partyWeek === null ? 0 : 1) + (timeTarget === null && modal === null ? 0 : 1)
+  const covered = phone && opened > 0
   const closeDownTo = useCallback((left: number) => {
     setModal(null)
     setTimeTarget(null)
@@ -124,7 +126,7 @@ function AppointmentsContent() {
   useTutorialPage('party-schedule', {
     visible: true,
     ready: viewLoaded && loaded && arrived && pendingPartyId === null && opened === 0,
-    layout: phone ? 'narrow' : 'wide',
+    layout: useTutorialLayout(),
   })
   useEffect(() => {
     if (!viewLoaded) void usePartyScheduleViewStore.getState().load()
@@ -149,13 +151,11 @@ function AppointmentsContent() {
     setPartyWeek(thisWeek)
     setTimeTarget({ party: pendingParty, occurrence: row?.occurrence ?? null, weekStart: thisWeek })
   }
-  // 마지막 파티가 사라지면 창을 여는 버튼도 없으므로 창을 닫는다. 숨기기만 하면 다음에 파티를 등록할 때 창이 저절로 열린다.
-  if (partyWeek !== null && parties.length === 0) setPartyWeek(null)
 
   return (
     <>
-      {/* 페이지가 서 있는 동안 본문을 숨긴다. 지우면 닫았을 때 보드를 넘긴 위치와 펼친 시간표가 처음으로 돌아간다. */}
-      <div className={phone && opened > 0 ? 'hidden' : 'contents'}>
+      {/* 페이지가 서 있는 동안 본문을 숨긴다. 지우면 닫았을 때 보드를 넘긴 위치와 펼친 시간표가 처음으로 돌아간다. 표시는 숨은 떠 있는 단추를 문서 끝 여백에 세지 않게 한다. */}
+      <div data-page-covered={covered ? '' : undefined} className={covered ? 'hidden' : 'contents'}>
         <AppointmentsView
           faq={faq}
           appointments={appointments}
@@ -175,21 +175,19 @@ function AppointmentsContent() {
             setModal(kind)
           }}
           partyTime={
-            parties.length === 0 ? null : (
-              <PartyTimeButton
-                undecided={undecidedPartyCount(parties, stored, buttonWeek)}
-                onClick={() => {
-                  rememberScroll()
-                  setPartyWeek(buttonWeek)
-                }}
-              />
-            )
+            <PartyTimeButton
+              undecided={undecidedPartyCount(parties, stored, buttonWeek)}
+              onClick={() => {
+                rememberScroll()
+                setPartyWeek(buttonWeek)
+              }}
+            />
           }
         />
       </div>
       {partyWeek === null || timeTarget !== null ? null : (
         <PartyTimeModal
-          parties={parties}
+          parties={partiesLoaded ? parties : null}
           stored={stored}
           characters={cardCharacters}
           weekStart={partyWeek}

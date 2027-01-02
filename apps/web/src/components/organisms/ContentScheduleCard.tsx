@@ -1,17 +1,15 @@
-import { contentArtOf, contentTileArtOf } from '@maple-routine/core/features/content-scheduler/content-art'
+import { contentTileArtOf } from '@maple-routine/core/features/content-scheduler/content-art'
 import type { ScheduledContent } from '@maple-routine/core/features/content-scheduler/content-groups'
 import type { ContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
 import { contentTileOf } from '@maple-routine/core/features/content-scheduler/content-tile'
 
 import { imageSrc } from '../../lib/image-ref'
-import { ScheduleTile, TileNameLine, TileNumber, TileWord, useScheduleRows } from '../molecules/ScheduleTile'
+import { ScheduleTile, TileNameLine, TileNumber, TileWord } from '../molecules/ScheduleTile'
 import { TileGroup, TileGroups, type CharacterCardHeadView } from './ScheduleCard'
 
 function ContentTile({ item, list }: { readonly item: ScheduledContent; readonly list: ContentList }) {
   const tile = contentTileOf(item, list)
-  // 줄은 관리 창 줄과 같은 카드 그림이다. 타일 그림은 타일 모양으로 자른 것이라 넓은 줄에 맞지 않는다.
-  const rows = useScheduleRows()
-  const art = tile.illustrated ? (rows ? contentArtOf(item.content.contentKey) : contentTileArtOf(item.content.contentKey)) : null
+  const art = tile.illustrated ? contentTileArtOf(item.content.contentKey) : null
   const icon =
     art?.iconUrl == null ? null : <img src={imageSrc(art.iconUrl)} alt="" aria-hidden="true" className="size-4 shrink-0 rounded-[3.2px] object-contain" />
   return (
@@ -35,7 +33,7 @@ function ContentTile({ item, list }: { readonly item: ScheduledContent; readonly
 }
 
 /**
- * 한 판의 묶음 줄. 묶음마다 제목 줄과 한 줄이나 두 줄로 놓은 컨텐츠 타일이다.
+ * 한 판의 묶음 줄. 묶음마다 제목 줄과 그 아래 컨텐츠 타일이다.
  *
  * @example <ContentGroups list={list} />
  */

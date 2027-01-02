@@ -1,6 +1,6 @@
 import type { PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
 
-import { OccurrenceGroup } from '../../../src/components/molecules/OccurrenceGroup'
+import { OccurrenceGroup, OccurrenceGroupHead } from '../../../src/components/molecules/OccurrenceGroup'
 import type { Cards } from '../../card'
 import { ADELE, CHEONGMYO, KANG_EUNHO, SENA, type DemoCharacter } from '../../demo'
 
@@ -29,6 +29,17 @@ const WEEK: readonly Group[] = [
 const PAIR: readonly Group[] = [group(ADELE, [['guardian_kalos', 'extreme']]), group(SENA, [['radiant_malefic_star', 'hard']])]
 
 export const cards = {
+  OccurrenceGroupHead: {
+    height: 90,
+    render: () => (
+      <div className="flex w-fit items-start gap-4 rounded-2xl bg-field px-2.5 py-2">
+        {[ADELE, KANG_EUNHO].map((character) => (
+          <OccurrenceGroupHead key={character.ocid} name={character.name} imageUrl={character.imageUrl} worldKey={character.worldKey} />
+        ))}
+        <OccurrenceGroupHead name="여섯글자이름" imageUrl={null} worldKey={null} />
+      </div>
+    ),
+  },
   OccurrenceGroup: {
     height: 190,
     width: 1000,

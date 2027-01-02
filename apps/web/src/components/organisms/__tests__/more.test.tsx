@@ -1,28 +1,41 @@
 // 웹 더보기. 소식 블록은 비로그인 홈과 같은 부품이라 그쪽 시험이 본다. 여기서는 더보기가 정한 것을 본다. 제목 줄의 톱니가 설정
-// 페이지로 가는지, `가이드 및 문의` 행의 오른쪽 표시, 개발 노트 창의 묶음 차례와 배지, 문의 창이 어디로 내보내는지다.
+// 페이지로 가는지, 튜토리얼 · 개발 노트 · 문의 세 칸에 무엇이 서는지, 개발 노트 카드의 묶음 차례와 배지다. 누르면 하는 일은 `more-host.test.tsx`
+// 가 본다.
 import { OPEN_CHAT_WEB_URL } from '@maple-routine/core/constants/links'
 import type { ReleaseNote } from '@maple-routine/core/types/release-notes'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { LOADING_FEED } from '../../../features/notices/notice-feed'
+import { latestReleaseNotes } from '../../../features/notices/release-note-heads'
+import { ReleaseNoteCard } from '../../molecules/ReleaseNoteCard'
 import { MoreBody } from '../../templates/MoreBody'
-import { ContactModal } from '../ContactModal'
-import { ReleaseNotesModal } from '../ReleaseNotesModal'
 
 const noop = () => {}
 
-function more(): string {
+const NOTES: ReleaseNote[] = ['1.0.9', '1.0.8', '1.0.7', '1.0.6'].map((version, index) => ({
+  version,
+  date: `2026-09-0${4 - index}`,
+  items: [{ category: 'fix', text: `${version} 에서 고친 것` }],
+}))
+
+function more({ onPlayTutorial }: { onPlayTutorial?: () => void } = {}): string {
   return renderToStaticMarkup(
-    <MoreBody faq={null} feed={LOADING_FEED} onOpenDetail={noop} onOpenList={noop} onOpenReleaseNotes={noop} onOpenContact={noop} />,
+    <MoreBody
+      faq={null}
+      feed={LOADING_FEED}
+      releaseNotes={latestReleaseNotes(NOTES)}
+      contactDeviceLine="웹 / 테스트 브라우저"
+      onOpenDetail={noop}
+      onOpenList={noop}
+      onPlayTutorial={onPlayTutorial}
+    />,
   )
 }
 
-/** 글자 `label` 이 든 단추 하나의 HTML */
-function buttonWith(html: string, label: string): string {
-  const end = html.indexOf(label)
-  if (end < 0) throw new Error(`${label} 이 없다`)
-  const start = html.lastIndexOf('<button', end)
-  return html.slice(start, html.indexOf('</button>', end))
+/** 이름이 `label` 인 칸 하나의 HTML. 없으면 `null` 이다 */
+function column(html: string, label: string): string | null {
+  const start = html.indexOf(`<section aria-label="${label}"`)
+  return start < 0 ? null : html.slice(start, html.indexOf('</section>', start))
 }
 
 describe('더보기', () => {
@@ -30,17 +43,27 @@ describe('더보기', () => {
     expect(more()).toMatch(/<a [^>]*href="\/settings\/app"[^>]*aria-label="설정"|<a [^>]*aria-label="설정"[^>]*href="\/settings\/app"/)
   })
 
-  // 창을 여는 행은 셰브런, 사이트를 떠나는 행은 바깥 링크다. 문의는 창을 거쳐 메일이나 오픈채팅으로 나간다.
-  it('개발 노트는 셰브런 행이고 문의 · 버그 제보는 바깥 링크 행이다', () => {
-    const html = more()
+  // 노트의 글은 버전마다 그 버전의 페이지에만 굽는다. 모든 페이지가 받는 줄에 본문이 섞이면 모든 페이지가 그만큼 무거워진다.
+  it('개발 노트 칸은 최근 세 버전의 버전과 날짜를 새 것부터 적고 본문은 싣지 않는다', () => {
+    const notes = column(more(), '개발 노트')!
 
-    expect(buttonWith(html, '개발 노트')).toContain('lucide-chevron-right')
-    expect(buttonWith(html, '개발 노트')).not.toContain('lucide-external-link')
-    expect(buttonWith(html, '문의 · 버그 제보')).toContain('lucide-external-link')
+    expect([...notes.matchAll(/>(1\.0\.\d)</g)].map(([, version]) => version)).toEqual(['1.0.9', '1.0.8', '1.0.7'])
+    expect(notes).toContain('2026. 9. 4.')
+    expect(JSON.stringify(latestReleaseNotes(NOTES))).not.toContain('고친 것')
+  })
+
+  // 세 칸 폭을 그대로 두면 로그인 전에 오른쪽이 빈다.
+  it('로그인하기 전에는 튜토리얼 칸이 없고 남은 두 칸이 폭을 나눈다', () => {
+    const columnsOf = (html: string) => /<div class="([^"]*)"><section aria-label="(?:튜토리얼 다시 보기|개발 노트)"/.exec(html)![1].split(' ')
+
+    expect(column(more({ onPlayTutorial: noop }), '튜토리얼 다시 보기')).toContain('주간 보스 수입 계산기')
+    expect(columnsOf(more({ onPlayTutorial: noop }))).toContain('grid-cols-3')
+    expect(column(more(), '튜토리얼 다시 보기')).toBeNull()
+    expect(columnsOf(more())).toContain('grid-cols-2')
   })
 })
 
-describe('개발 노트 창', () => {
+describe('개발 노트 카드', () => {
   const notes: ReleaseNote[] = [
     {
       version: '1.0.9',
@@ -54,9 +77,9 @@ describe('개발 노트 창', () => {
     },
     { version: '1.0.8', date: '2026-08-20', items: [{ category: 'fix', text: '지난 고침' }], highlights: ['지난 고침'] },
   ]
-  const html = renderToStaticMarkup(<ReleaseNotesModal notes={notes} onClose={noop} />)
+  const html = notes.map((note) => renderToStaticMarkup(<ReleaseNoteCard note={note} />)).join('')
 
-  // 노트를 쓰는 사람이 어떤 차례로 적든 창은 같은 차례여야 한다. 비어 있는 묶음은 제목째 감춘다.
+  // 노트를 쓰는 사람이 어떤 차례로 적든 카드는 같은 차례여야 한다. 비어 있는 묶음은 제목째 감춘다.
   it('데이터의 차례와 상관없이 기능 · 개선 · 버그 차례로 묶고 빈 묶음은 감춘다', () => {
     const first = html.slice(html.indexOf('1.0.9'), html.indexOf('1.0.8'))
 
@@ -75,8 +98,8 @@ describe('개발 노트 창', () => {
   })
 })
 
-describe('문의 · 버그 제보 창', () => {
-  const html = renderToStaticMarkup(<ContactModal deviceLine="웹 / 테스트 브라우저" onClose={noop} />)
+describe('문의 · 버그 제보 칸', () => {
+  const html = column(more(), '문의 · 버그 제보')!
 
   it('메일은 앱과 같은 제목 · 본문에 웹 줄을 단 mailto 다', () => {
     const href = /href="(mailto:[^"]+)"/.exec(html)?.[1].replaceAll('&amp;', '&')

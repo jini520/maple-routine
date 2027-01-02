@@ -68,7 +68,7 @@ export function OnboardingWindow({
           {title}
         </h2>
         {onOpenFaq === null ? null : (
-          <button type="button" onClick={onOpenFaq} className="shrink-0 py-1 text-sm font-bold text-text-muted hover:text-text">
+          <button type="button" onClick={onOpenFaq} className="shrink-0 py-1 text-sm font-semibold text-text-muted hover:text-text">
             자주 묻는 질문
           </button>
         )}

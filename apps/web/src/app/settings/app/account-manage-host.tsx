@@ -20,7 +20,7 @@ import {
 import { ApiKeyForm } from '../../../components/organisms/ApiKeyForm'
 import { ApiKeyWindow } from '../../../components/organisms/ApiKeyWindow'
 import { startNexonRedirect } from '../../../features/auth/nexon-redirect'
-import { useFrame } from '../../../frame/use-frame'
+import { useTutorialLayout } from '../../../frame/use-tutorial-layout'
 import { ACCOUNT_MANAGE_HREF } from '../../../navigation/settings-links'
 
 /** 지금 선 창. 계정 설정 · 키 변경 · 키 삭제 확인은 그 계정을 든다 */
@@ -100,7 +100,7 @@ export function AccountManageHost({
     void useAccountManageStore.getState().load()
   }, [])
 
-  useTutorialPage('accounts', { visible: step.kind === 'list', ready: view !== null, layout: useFrame() === 'phone' ? 'narrow' : 'wide' })
+  useTutorialPage('accounts', { visible: step.kind === 'list', ready: view !== null, layout: useTutorialLayout() })
 
   const accountOf = (accountKey: string) => view?.accounts.find((one) => one.key === accountKey)
 

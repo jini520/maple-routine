@@ -1,8 +1,5 @@
 import type { ReactNode } from 'react'
 
-/** 판의 왼쪽 · 오른쪽 안쪽 여백. 판의 `px-[19px]` 와 같아야 판 안의 띠에서 판 끝을 잴 수 있다 */
-export const WIDGET_PANEL_PADDING_X = 19
-
 /** 제목과 오른쪽 칸 사이. 제목 줄의 `gap-2` 와 같아야 오른쪽 칸에 남길 폭을 맞게 뺀다 */
 const TITLE_GAP_PX = 8
 

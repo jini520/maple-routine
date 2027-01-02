@@ -21,26 +21,32 @@ const FACE = (
  * 실제 페이지는 문서가 구르지만 데모는 이 상자가 구른다.
  *
  * @param props.pathname 상단 바가 지금 페이지로 보는 주소
- * @param props.inventoryOpen 오른쪽 아래의 가방 단추가 열린 모양인가
+ * @param props.inventoryOpen 넓은 폭의 오른쪽 아래에 있는 가방 단추가 열린 모양인가
+ * @param props.subMenuOpened 좁은 폭의 접는 2차 메뉴를 편 모양인가
  * @example <DemoPage pathname="/profit"><ProfitView … /></DemoPage>
  */
 export function DemoPage({
   pathname,
   inventoryOpen = false,
+  subMenuOpened,
   children,
 }: {
   readonly pathname: string
   readonly inventoryOpen?: boolean
+  readonly subMenuOpened?: boolean
   readonly children: ReactNode
 }) {
   const theme = useDocumentTheme()
   return (
     <>
-      <div className="absolute inset-0 overflow-y-auto pb-[var(--bottom-dock-height,0px)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* 표시를 보고 `globals.css` 가 떠 있는 단추와 바닥 고정 영역만큼 끝에 여백을 둔다. */}
+      <div data-demo-page className="absolute inset-0 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <PageFrame
-          topBar={<WebTopBar pathname={pathname} signedIn theme={theme} onToggleTheme={noop} onSignInPress={noop} accountActions={FACE} />}
+          topBar={
+            <WebTopBar pathname={pathname} signedIn theme={theme} onToggleTheme={noop} onSignInPress={noop} accountActions={FACE} subMenuOpened={subMenuOpened} />
+          }
           noticeBar={null}
-          footer={<WebFooter onOpenReleaseNotes={noop} />}
+          footer={<WebFooter />}
         >
           {children}
         </PageFrame>

@@ -6,11 +6,13 @@ import { resetWeekStartOf, shiftDateKey } from '@maple-routine/core/lib/calendar
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { Party } from '@maple-routine/core/types/party'
 import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
+import { Users } from 'lucide-react'
 import { useId } from 'react'
 
 import { useFrame } from '../../frame/use-frame'
 import { useNowMs } from '../../lib/use-now'
 import { IconButton } from '../atoms/IconButton'
+import { EmptyState } from '../molecules/EmptyState'
 import { PartyTimeRow } from '../molecules/PartyTimeRow'
 import { PeriodStepper } from '../molecules/PeriodStepper'
 import type { AppointmentCharacter } from './AppointmentBossList'
@@ -25,7 +27,8 @@ const NOW_TICK_MS = 60_000
 
 /**
  * 파티 시간 정하기 창(480). 앱의 `PartyTimeScreen` 을 창에 옮긴 것이다. 매주 시간을 정하는 파티를 한 줄씩 늘어놓고, 누르면 부르는 쪽이 그
- * 파티의 시간 정하기 창을 연다. 지난 주의 시간은 고칠 수 없어 이번 주보다 앞으로는 가지 않는다.
+ * 파티의 시간 정하기 창을 연다. 지난 주의 시간은 고칠 수 없어 이번 주보다 앞으로는 가지 않는다. 파티가 없으면 빈 상태를
+ * 보인다.
  *
  * 보는 주는 부르는 쪽이 든다. 시간 정하기 창을 여는 동안 이 창이 내려가도 돌아왔을 때 보던 주다.
  *
@@ -42,8 +45,8 @@ export function PartyTimeModal({
   onSelect,
   onClose,
 }: {
-  /** 화면이 보는 파티 */
-  readonly parties: readonly Party[]
+  /** 화면이 보는 파티. 읽기 전이면 `null`. 빈 목록으로 그리면 파티가 있는 사람에게 빈 상태가 잠깐 보인다 */
+  readonly parties: readonly Party[] | null
   /** 저장된 그대로의 스케줄 */
   readonly stored: readonly PartyAppointment[]
   readonly characters: ReadonlyMap<string, AppointmentCharacter>
@@ -76,15 +79,25 @@ export function PartyTimeModal({
       />
     </div>
   )
-  const rows = partyRowsInWeek(parties, stored, weekStart, nameOf).map(({ party, occurrence }) => (
-    <PartyTimeRow
-      key={party.id}
-      party={party}
-      characterNames={partyCharacterNames(party, nameOf)}
-      occurrence={occurrence}
-      onClick={() => onSelect({ party, occurrence, weekStart })}
-    />
-  ))
+  const rows =
+    parties?.length === 0 ? (
+      <EmptyState
+        icon={Users}
+        title="매주 시간을 정하는 파티가 없어요"
+        description="매주 반복에서 ‘매주 시간 정하기’를 켜 보세요"
+        surface={page ? 'panel' : 'field'}
+      />
+    ) : (
+      partyRowsInWeek(parties ?? [], stored, weekStart, nameOf).map(({ party, occurrence }) => (
+        <PartyTimeRow
+          key={party.id}
+          party={party}
+          characterNames={partyCharacterNames(party, nameOf)}
+          occurrence={occurrence}
+          onClick={() => onSelect({ party, occurrence, weekStart })}
+        />
+      ))
+    )
 
   if (page) {
     return (

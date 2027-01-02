@@ -14,10 +14,7 @@ jest.mock('next/navigation', () => ({ usePathname: () => '/cashbook/trades', use
 jest.mock('../../../app/web-shell', () => ({ useWebSession: () => ({ access: 'ready' }) }))
 jest.mock('@maple-routine/core/features/faq/use-faq-sheet', () => ({ useFaqSheet: () => null }))
 jest.mock('@maple-routine/core/features/refresh/freshness', () => ({ useRealtimeFetchedAt: () => null }))
-jest.mock('@maple-routine/core/features/cashbook/records', () => ({
-  ...jest.requireActual<object>('@maple-routine/core/features/cashbook/records'),
-  loadTrackedCharacters: async () => [],
-}))
+jest.mock('@maple-routine/core/features/cashbook/use-tracked-characters', () => ({ useTrackedCharacters: () => [] }))
 jest.mock('@maple-routine/core/features/trade-history/query', () => ({
   useTradeHistory: () => ({ data: { rows: [], owners: [], floorDateKey: '2025-06-01' }, failed: false, retry: () => {} }),
 }))
@@ -93,7 +90,7 @@ describe('필터의 자리', () => {
     expect(filter().textContent).toContain('캐릭터')
   })
 
-  // 가려 둔 본문은 폭이 0 으로 재진다. 좁은 폭의 인벤토리가 열린 동안이 그렇다.
+  // `display: none` 으로 가린 본문은 폭이 0 으로 재진다.
   it('가려진 동안의 폭 0 은 세지 않아, 다시 보일 때 필터의 자리가 흔들리지 않는다', async () => {
     await show('mid', 772)
     await show('mid', 0)

@@ -18,6 +18,7 @@ import { LevelRangeGrid } from '../molecules/LevelRangeGrid'
 import {
   AmountInput,
   AmountRow,
+  CharacterSelectRow,
   CheckLine,
   FieldCard,
   INPUT_CLASS,
@@ -92,9 +93,8 @@ export function HexaMatrixForm(props: {
     <>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-[22px] pb-0.5">
         <FieldCard>
-          <SelectRow
-            label="캐릭터"
-            placeholder="캐릭터 선택"
+          <CharacterSelectRow
+            optionCount={props.characters.length}
             options={characterSelectOptions(props.characters)}
             selected={form.ocid}
             onSelect={form.selectCharacter}

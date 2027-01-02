@@ -47,7 +47,7 @@ export function ItemSplitSaleCard({ split }: { readonly split: ItemSplit }) {
         {/* 단위는 값 상자 바로 위 오른쪽이다. `초기화` 는 그 왼쪽에 붙어 서서 세그먼트가 움직이지 않는다. */}
         <div className="flex items-center gap-3">
           {split.salePriceMeso > 0 ? (
-            <button type="button" onClick={split.clearSale} className="text-xs font-bold text-text-muted hover:text-text">
+            <button type="button" onClick={split.clearSale} className="text-xs font-semibold text-text-muted hover:text-text">
               초기화
             </button>
           ) : null}
@@ -89,7 +89,7 @@ export function ItemSplitSaleCard({ split }: { readonly split: ItemSplit }) {
             type="button"
             // 칩은 메소를 더한다. 억 단위에서 `+1억` 은 칸의 수를 1 올린다.
             onClick={() => split.addSale(chip.value)}
-            className="h-6 rounded-full bg-field px-2 text-11 font-bold text-text-muted tabular-nums hover:text-text"
+            className="h-6 rounded-full bg-field px-2 text-11 font-semibold text-text-muted tabular-nums hover:text-text"
           >
             {chip.label}
           </button>
@@ -115,7 +115,7 @@ export function ItemSplitShareCard({ split }: { readonly split: ItemSplit }) {
       {split.mode === '기본' ? (
         <div className="flex h-9 items-center gap-2">
           <span className="text-xs tracking-[.04em] text-text-muted">파티 인원</span>
-          <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip-xs font-bold text-accent-ink tabular-nums">{`최대 ${MAX_PARTY_SIZE}명`}</span>
+          <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip-xs font-semibold text-accent-ink tabular-nums">{`최대 ${MAX_PARTY_SIZE}명`}</span>
           <span className="flex-1" />
           <NumberStepper size="md" label="분배 파티원 수" value={split.partySize} max={MAX_PARTY_SIZE} onChange={split.setPartySize} />
         </div>

@@ -25,13 +25,16 @@ const mockEdit = jest.fn<Promise<void>, [string, number]>(async () => {})
 // 같은 월드의 캐릭터다.
 jest.mock('@maple-routine/core/features/cashbook/records', () => ({
   ...jest.requireActual<typeof import('@maple-routine/core/features/cashbook/records')>('@maple-routine/core/features/cashbook/records'),
-  loadTrackedCharacters: async () => [
-    { ocid: 'ocid-a', name: '낮잠곰', level: 280, worldKey: 'scania' },
-    { ocid: 'ocid-b', name: '단풍줍기', level: 281, worldKey: 'luna' },
-  ],
   loadFragmentStorage: async (ocid: string) => (ocid === 'ocid-gone' ? 8 : 42),
   loadHuntCoreStorage: async () => ({}),
 }))
+jest.mock('@maple-routine/core/features/cashbook/use-tracked-characters', () => {
+  const characters = [
+    { ocid: 'ocid-a', name: '낮잠곰', level: 280, worldKey: 'scania' },
+    { ocid: 'ocid-b', name: '단풍줍기', level: 281, worldKey: 'luna' },
+  ]
+  return { useTrackedCharacters: () => characters }
+})
 
 jest.mock('@maple-routine/core/features/inventory/actions', () => ({
   skipDrop: (drop: BossDropRecord) => mockSkipDrop(drop),
@@ -78,7 +81,7 @@ jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () 
   useTrackedOcids: () => ['ocid-a'],
   useCharacterProfiles: () => ({ 'ocid-a': { name: '낮잠곰', level: 280, imageUrl: 'https://example.com/a.png', accessFlag: true } }),
 }))
-jest.mock('next/navigation', () => ({ usePathname: () => '/today' }))
+jest.mock('next/navigation', () => ({ usePathname: () => '/today', useRouter: () => ({ replace: () => {} }) }))
 
 describe('웹 인벤토리 창의 배선', () => {
   let host: HTMLDivElement
@@ -100,6 +103,10 @@ describe('웹 인벤토리 창의 배선', () => {
 
   beforeAll(() => {
     ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    ;(globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
+      observe() {}
+      disconnect() {}
+    }
   })
 
   beforeEach(() => {

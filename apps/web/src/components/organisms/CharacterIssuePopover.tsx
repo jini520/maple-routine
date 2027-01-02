@@ -36,7 +36,7 @@ export function CharacterIssuePopover({
               onClose()
               openCharacterManage()
             }}
-            className="flex h-7 items-center rounded-full bg-accent-soft px-[11px] text-xs font-bold text-accent-ink hover:brightness-95"
+            className="flex h-7 items-center rounded-full bg-accent-soft px-[11px] text-xs font-semibold text-accent-ink hover:brightness-95"
           >
             캐릭터 관리로 이동
           </button>

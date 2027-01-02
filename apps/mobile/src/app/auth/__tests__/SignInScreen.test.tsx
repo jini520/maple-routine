@@ -6,6 +6,7 @@
 // 스토어 목이 **셀렉터를 받는다**. 같은 훅을 셀렉터와 함께 부르는 자리가 있어 목 하나가 두
 // 쓰임을 다 받아야 한다.
 import { act, fireEvent } from '@testing-library/react-native'
+import { Linking } from 'react-native'
 
 import { useAuthStore } from '@maple-routine/core/features/auth/store'
 import {
@@ -79,6 +80,20 @@ jest.mock('@maple-routine/core/features/auth/nexon-login-enabled', () => ({
   },
 }))
 
+// 서버에 이 화면의 문항이 없으면 `null` 이다. 나머지 테스트는 fixture 의 묶음을 쓴다.
+jest.mock('@maple-routine/core/features/faq/use-faq-sheet', () => {
+  const actual = jest.requireActual<typeof import('@maple-routine/core/features/faq/use-faq-sheet')>(
+    '@maple-routine/core/features/faq/use-faq-sheet',
+  )
+  return {
+    useFaqSheet: (key: Parameters<typeof actual.useFaqSheet>[0]) => {
+      const sheet = actual.useFaqSheet(key)
+      return mockFaqEmpty ? null : sheet
+    },
+  }
+})
+
+var mockFaqEmpty = false
 var mockNexonLoginEnabled = true
 var mockGuideAnswer: PhoneFirstSyncGuideState['view'] = 'characterSetup'
 var mockSavedKey: string | null = null
@@ -90,6 +105,7 @@ var mockEntry: { stage: string; resumeTo: string | null; consumeResume: jest.Moc
 }
 
 beforeEach(() => {
+  mockFaqEmpty = false
   mockNexonLoginEnabled = true
   mockGuideAnswer = 'characterSetup'
   mockSavedKey = null
@@ -396,6 +412,40 @@ describe('SignInScreen: FAQ', () => {
   })
 })
 
+// 로그인하지 못한 사람은 더보기를 열 수 없다. 이 버튼이 앱에서 문의하는 유일한 방법이다. 두 칸의 동작은 `ContactModal` 테스트가 본다.
+describe('SignInScreen: 문의', () => {
+  it('문의 · 버그 제보는 주소를 열지 않고 문의 모달을 열고, 닫으면 첫 화면으로 돌아온다', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL')
+    mockStore({ status: 'signedOut' })
+    const view = await renderOverlay(<SignInScreen />)
+    expect(view.queryByText('카카오톡 오픈채팅')).toBeNull()
+
+    await act(async () => {
+      fireEvent.press(view.getByRole('button', { name: '문의 · 버그 제보' }))
+    })
+
+    expect(view.getByText('메일')).toBeTruthy()
+    expect(view.getByText('카카오톡 오픈채팅')).toBeTruthy()
+    expect(openURL).not.toHaveBeenCalled()
+
+    await act(async () => {
+      fireEvent.press(view.getByTestId('contact-modal-close'))
+    })
+
+    expect(view.queryByText('카카오톡 오픈채팅')).toBeNull()
+  })
+
+  it('서버에 로그인 묶음의 문항이 없어 자주 묻는 질문이 사라져도 남는다', async () => {
+    mockFaqEmpty = true
+    mockStore({ status: 'signedOut' })
+
+    const view = await renderOverlay(<SignInScreen />)
+
+    expect(view.queryByText('자주 묻는 질문')).toBeNull()
+    expect(view.getByRole('button', { name: '문의 · 버그 제보' })).toBeTruthy()
+  })
+})
+
 describe('SignInScreen: 경고 모달', () => {
   // 키로 가려는 사용자에게 먼저 경고한다. 앞으로 일부 기능은 넥슨 로그인으로만 쓸 수 있다.
   it('API 키로 시작하기는 시트가 아니라 경고 모달을 먼저 연다', async () => {
@@ -554,6 +604,14 @@ describe('SignInScreen: 넥슨 로그인이 꺼져 있을 때', () => {
     expect(view.queryByLabelText('넥슨ID 로그인')).toBeNull()
     expect(view.queryByText('게임 데이터 활용 로그인이란?')).toBeNull()
     expect(view.queryByText('API 키로 시작하기')).toBeNull()
+  })
+
+  it('문의 · 버그 제보는 그대로 있다', async () => {
+    mockStore({ status: 'signedOut' })
+
+    const view = await renderOverlay(<SignInScreen />)
+
+    expect(view.getByRole('button', { name: '문의 · 버그 제보' })).toBeTruthy()
   })
 
   // 로그인을 말하면 없는 수단을 찾게 된다.

@@ -24,6 +24,9 @@ jest.mock('@maple-routine/core/features/game-data/sync', () => ({
 jest.mock('@maple-routine/core/features/server-waiting-room/store', () => ({
   startWaitingRoom: (visible: boolean) => mockBootCalls.push(`waitingRoom:${visible}`),
 }))
+jest.mock('@maple-routine/core/features/settlement/query', () => ({
+  startSettlementRecheck: () => mockBootCalls.push('settlementRecheck'),
+}))
 jest.mock('@maple-routine/core/features/screen-kind/rules', () => ({
   startScreenKindRules: () => mockBootCalls.push('screenKindRules'),
 }))
@@ -114,9 +117,11 @@ describe('bootWebOnce', () => {
       delete (globalThis as { document?: unknown }).document
     }
 
-    expect(mockBootCalls.filter((call) => call !== 'screenKindRules').slice(0, 2)).toEqual(['waitingRoom:false', 'gameData'])
+    expect(mockBootCalls.filter((call) => call === 'waitingRoom:false' || call === 'gameData')).toEqual(['waitingRoom:false', 'gameData'])
     // 기록과 상관없는 페이지로 바로 열면 대기실 묻기를 미룬다. 미룬 묻기를 하는 규칙을 걸지 않으면 그 사용자는 끝내 묻지 않는다.
     expect(mockBootCalls).toContain('screenKindRules')
+    // 0시 직후에 받은 `결산 아님` 을 든 탭은 다시 묻지 않으면 탭이 다시 보일 때까지 결산 띠가 서지 않는다.
+    expect(mockBootCalls).toContain('settlementRecheck')
   })
 })
 
@@ -136,6 +141,11 @@ describe('web-shell 의 배선', () => {
   // 브라우저에 남겨 둔 시세는 받은 시각까지 함께 돌아온다. 만료로 표시하지 않으면 새로 고쳐도 받은 지 5분 안에는 받지 않는다.
   it('저장된 캐시를 올리면 서버 데이터를 만료로 표시한 뒤에 복원이 끝났다고 알린다', () => {
     expect(inOrder(['await expireRestoredServerData()', 'markQueryCacheRestored()', 'onSuccess={handleRestored}'])).toBe(true)
+  })
+
+  // 넥슨이 점검 중이면 회차가 이름과 레벨을 채워 주지 못한다. 기다리면 게임 데이터를 받지 못한 동안 MASPI 처럼 로그인 없이 보는 페이지도 값을 받지 못한다.
+  it('저장된 캐시를 올리면 비어 있는 캐릭터 정보를 기기 표로 채우되, 복원이 그것을 기다리지 않는다', () => {
+    expect(inOrder(['void seedTrackedBasics()', 'markQueryCacheRestored()', 'onSuccess={handleRestored}'])).toBe(true)
   })
 
   // 기록과 상관없는 페이지는 기록을 보이지 않는다. 그 페이지로 바로 열었으면 켤 때의 동기화를 미룬다.

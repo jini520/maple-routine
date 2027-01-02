@@ -19,7 +19,6 @@ import {
   loadLastHunts,
   loadLastPointRate,
   loadTypedMesoRates,
-  loadTrackedCharacters,
   nextLastBossIncomeTransfers,
   nextLastEpicDungeonRewards,
   nextLastHunts,
@@ -32,6 +31,7 @@ import {
   type SpendDraft,
   type SpendSheetState,
 } from '@maple-routine/core/features/cashbook/records'
+import { useTrackedCharacters } from '@maple-routine/core/features/cashbook/use-tracked-characters'
 import { loadRememberedLevels } from '@maple-routine/core/features/cashbook/remembered-levels'
 import { useCashbookPeriod } from '@maple-routine/core/features/cashbook/use-cashbook-period'
 import { useMonthDays } from '@maple-routine/core/features/cashbook/use-month-days'
@@ -52,7 +52,6 @@ import type { LastHunts } from '@maple-routine/core/storage/last-hunts'
 import type { TypedMesoRates } from '@maple-routine/core/storage/typed-meso-rates'
 import { useEffect, useRef, useState } from 'react'
 
-import type { CashbookCharacter } from '../../components/organisms/CashbookFields'
 import { CashbookModal, isWebIncomeKey, isWebSpendRecord, type CashbookEditing } from '../../components/organisms/CashbookModal'
 import { DropPriceEntryModal } from '../../components/organisms/DropPriceEntryModal'
 import { EnhancementCorrectionModal } from '../../components/organisms/EnhancementCorrectionModal'
@@ -62,6 +61,7 @@ import { useInventoryWindowStore } from '../../features/inventory/window-store'
 import { useFrame } from '../../frame/use-frame'
 import { useBackClosesWindow } from '../../navigation/phone-pages'
 import { LedgerLoading } from '../ledger-loading'
+import { StatusStripsHost } from '../status-strips-host'
 import { useWebSession } from '../web-shell'
 import { CashbookView, RECORD_ITEMS } from './cashbook-view'
 
@@ -122,11 +122,12 @@ function CashbookContent() {
   const [recordWindow, setRecordWindow] = useState<RecordWindow | null>(() =>
     arrival?.kind === 'entry' && canOpenOnWeb(arrival.entry) ? { kind: 'edit', entry: arrival.entry } : null,
   )
+  const frame = useFrame()
   // 받는 중이라 창이 아직 서지 않은 동안은 뒤로 가기가 페이지를 떠난다.
-  useBackClosesWindow(recordWindow !== null && canEnter, useFrame() === 'phone', () => setRecordWindow(null))
+  useBackClosesWindow(recordWindow !== null && canEnter, frame === 'phone', () => setRecordWindow(null))
   const [priceDrop, setPriceDrop] = useState(() => (arrival?.kind === 'drop' ? arrival : null))
   /** 창의 캐릭터 고르개 · 메이플 ID 보기 · 메포 시세 기본값. 들어올 때 한 번 읽는다. 추적 목록이 창을 여는 사이에 바뀌지 않는다 */
-  const [characters, setCharacters] = useState<readonly CashbookCharacter[]>([])
+  const characters = useTrackedCharacters()
   const [accounts, setAccounts] = useState<readonly SheetAccount[]>([])
   const [lastPointRate, setLastPointRate] = useState<number | null>(null)
   /** 캐릭터별 마지막 사냥. 저장한 사냥이 다음 새 사냥의 기본값이라 저장할 때 다시 읽지 않고 저장과 같은 규칙으로 든다 */
@@ -138,7 +139,7 @@ function CashbookContent() {
   const [lastEpicDungeonRewards, setLastEpicDungeonRewards] = useState<LastEpicDungeonRewards>({})
   /** 새 헥사 폼의 두 체크(보관 사용 · 보관 몫도 지출). 사냥과 같은 까닭으로 저장한 값을 든다 */
   const [hexaStorageChecks, setHexaStorageChecks] = useState<HexaStorageChecks>({ useStorage: false, storageAsSpend: false })
-  /** 제목 줄의 `＋ 기록 추가`. 이것이 화면 밖으로 굴러 나가면 오른쪽 아래 ＋ 가 선다 */
+  /** 넓은 폭의 제목 줄에 있는 `＋ 기록 추가`. 이것이 화면 밖으로 굴러 나가면 오른쪽 아래 ＋ 가 선다 */
   const addRef = useRef<HTMLSpanElement>(null)
 
   // 넘긴 기록의 날짜가 든 기간으로 옮겨 그 날을 고르고, 받은 기록은 곧바로 지운다.
@@ -151,7 +152,6 @@ function CashbookContent() {
   }, [])
 
   useEffect(() => {
-    void loadTrackedCharacters().then(setCharacters)
     void loadSheetAccounts().then(setAccounts, () => undefined)
     void loadLastPointRate().then(setLastPointRate)
     void loadLastHunts().then(setLastHunts)
@@ -217,6 +217,7 @@ function CashbookContent() {
 
   return (
     <>
+      <StatusStripsHost page="cashbook" />
       <CashbookView
         faq={faq}
         fetchedAt={fetchedAt}
@@ -237,7 +238,8 @@ function CashbookContent() {
         canOpenRecord={canOpenOnWeb}
         onOpenEnhancedItem={setCorrectingItem}
       />
-      {records.state === 'failed' ? null : (
+      {/* 1024 미만의 ＋ 는 늘 떠 있어 `CashbookView` 가 그린다. */}
+      {frame !== 'wide' || records.state === 'failed' ? null : (
         <SpeedDial
           label="기록 추가"
           items={RECORD_ITEMS}

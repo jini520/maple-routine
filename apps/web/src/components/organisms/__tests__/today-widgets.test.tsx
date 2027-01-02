@@ -1,6 +1,7 @@
-// 웹 today 위젯. 앱과 같은 값을 넓은 폭에 펼칠 때 갈리는 자리를 본다. 남은 스케줄의 열 · 줄과 열 폭 · 넘기는 화살표 · 보스 한 줄, 끝낸 것,
-// 실패한 캐릭터, 공유 컨텐츠의 CLEAR,
-// 결정석 링의 크기, 다음 파티 스케줄의 빈 상태와 자리, 이번 주 수입의 읽는 중, 가격 미입력 0건, 불러오는 창의 모르는 분모다.
+// 웹 today 위젯. 앱과 같은 값을 넓은 폭에 펼칠 때 갈리는 곳을 본다. 남은 스케줄의 칸 수 · 이름표 · 고리 초상, 끝낸 것, 실패한 캐릭터, 공유
+// 컨텐츠의 CLEAR,
+// 결정석 판매의 줄과 이름, 다음 파티 스케줄의 빈 상태와 자리, 이번 주 수입의 읽는 중, 가격 미입력 0건, 불러오는 창의 모르는 분모다.
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
 import { remainingOfChecklist, type ScheduleChecklist } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
 import type {
   CrystalMapleIdView,
@@ -11,10 +12,11 @@ import type {
   UndecidedPartyView,
   WeeklyIncomeView,
 } from '@maple-routine/core/features/today/view-model'
+import { DIFFICULTY_BADGE_COLORS } from '@maple-routine/tokens/difficulty-badge'
+import { questColorsOf } from '@maple-routine/tokens/quest-color'
+import type { BossDifficulty } from '@maple-routine/core/types'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import { SideScroller } from '../../molecules/SideScroller'
-import { WIDGET_PANEL_PADDING_X } from '../../molecules/WidgetPanel'
 import { TodayBody } from '../../templates/TodayBody'
 import { CrystalSalesWidget } from '../CrystalSalesWidget'
 import { LoadingWindow } from '../LoadingWindow'
@@ -45,11 +47,20 @@ function article(html: string, label: string): string {
   return html.slice(start, html.indexOf('</article>', start))
 }
 
+/** 결정석 판매의 줄마다 그 줄에 선 메이플 ID 이름 */
+function crystalRowsOf(html: string): string[][] {
+  return html
+    .split('<div class="flex gap-2">')
+    .slice(1)
+    .map((row) => [...row.matchAll(/aria-label="(\S+) 결정석 판매 보스 수입에서 보기"/g)].map((match) => match[1] ?? ''))
+}
+
 function articleOrder(html: string): string[] {
   return [...html.matchAll(/<article aria-label="([^"]*)"/g)].map((match) => match[1] ?? '')
 }
 
-const quest = (name: string, done: boolean) => ({ contentKey: null, name, done, score: null })
+const quest = (name: string, done: boolean, contentKey: string | null = null) => ({ contentKey, name, done, score: null })
+const boss = (name: string, done = false, difficulty: BossDifficulty = 'hard') => ({ bossKey: null, name, difficulty, done })
 
 describe('남은 스케줄', () => {
   const rows = [
@@ -60,69 +71,98 @@ describe('남은 스케줄', () => {
   ]
 
   // 실패한 캐릭터는 남은 것을 모른다. 위로 올리면 가장 밀린 캐릭터의 자리를 모르는 값이 차지한다.
-  it('셋 이상이면 세로 열이고, 남은 수가 많은 순 · 실패는 맨 뒤다', () => {
+  it('남은 수가 많은 순이고 실패는 맨 뒤다', () => {
     const html = renderToStaticMarkup(<RemainingScheduleWidget rows={rows} />)
     expect(articleOrder(html)).toEqual(['넷', '하나', '둘', '셋'])
   })
 
   /** `count` 명의 캐릭터. 모두 일일 퀘스트 하나가 남았다 */
   const many = (count: number) => Array.from({ length: count }, (_, index) => row(`캐릭${index}`, { daily: [quest('가', false)] }))
-  const openTagOf = (html: string) => /^<article[^>]*>/.exec(article(html, '캐릭0'))?.[0] ?? ''
-  const styleOf = (html: string) => /style="([^"]*)"/.exec(openTagOf(html))?.[1] ?? ''
 
-  // 열이 판 폭을 캐릭터 수로 나눠 가지면 캐릭터가 늘 때마다 열이 좁아지고, 같은 보스 줄이 계정마다 다른 자리에서 꺾인다.
-  it('세로 열의 폭은 캐릭터 수와 상관없이 여섯 명일 때의 폭이다', () => {
-    const three = renderToStaticMarkup(<RemainingScheduleWidget rows={many(3)} />)
-    expect(styleOf(three)).toContain('/ 6)')
-    expect(openTagOf(three)).not.toContain('flex-1')
-    for (const count of [6, 8]) expect(styleOf(renderToStaticMarkup(<RemainingScheduleWidget rows={many(count)} />))).toBe(styleOf(three))
-  })
-
-  // 여섯 명이면 열이 모두 보여 넘길 것이 없다.
-  it('일곱 명부터 판 양옆에 화살표가 서고, 처음 자리에서는 이전 화살표가 막혀 있다', () => {
-    const tagOf = (html: string, label: string) => new RegExp(`<button(?=[^>]*aria-label="${label}")[^>]*>`).exec(html)?.[0] ?? null
-    expect(tagOf(renderToStaticMarkup(<RemainingScheduleWidget rows={many(6)} />), '다음 캐릭터')).toBeNull()
+  // 옆으로 넘기면 넘긴 뒤의 캐릭터를 놓친다. 몇 명이든 다음 줄로 내려 한 번에 보인다.
+  it('한 줄에 세 칸이고, 일곱 명이어도 화살표 없이 모두 보인다. 둘이면 반씩 쓴다', () => {
     const seven = renderToStaticMarkup(<RemainingScheduleWidget rows={many(7)} />)
-    expect(tagOf(seven, '이전 캐릭터')).toContain('disabled=""')
-    expect(tagOf(seven, '다음 캐릭터')).not.toContain('disabled=""')
+    expect(seven).toContain('grid-cols-3')
+    expect(articleOrder(seven)).toHaveLength(7)
+    expect(seven).not.toContain('overflow-x-auto')
+    expect(seven).not.toContain('다음 캐릭터')
+    expect(renderToStaticMarkup(<RemainingScheduleWidget rows={many(2)} />)).toContain('grid-cols-2')
   })
 
-  // 남은 스케줄의 띠는 위젯 판 안쪽 여백 안에 있다. 띠 끝에서 재면 파티 스케줄 보드의 화살표보다 그 여백만큼 안쪽에 선다.
-  it('화살표는 위젯 판 안쪽 여백만큼 더 바깥에 서 파티 스케줄 보드와 같은 자리다', () => {
-    const leftOf = (html: string) => Number(/left:(-?\d+)px/.exec(new RegExp('<button(?=[^>]*aria-label="이전 캐릭터")[^>]*>').exec(html)?.[0] ?? '')?.[1])
-    const board = renderToStaticMarkup(
-      <SideScroller labels={{ prev: '이전 캐릭터', next: '다음 캐릭터' }} stepOf={() => 1} className="flex">
-        <span />
-      </SideScroller>,
-    )
-    expect(leftOf(renderToStaticMarkup(<RemainingScheduleWidget rows={many(7)} />)) - leftOf(board)).toBe(-WIDGET_PANEL_PADDING_X)
+  it('캐릭터가 하나면 폭을 다 쓰는 가로 한 줄이다', () => {
+    const html = renderToStaticMarkup(<RemainingScheduleWidget rows={many(1)} />)
+    expect(html).not.toContain('grid-cols')
+    expect(article(html, '캐릭0')).toContain('>가<')
   })
 
-  // 가로로 넘기는 상자는 그 밖으로 나온 그림을 자른다. 오버 프레임 얼굴은 머리를 원 위로 지름만큼 그려, 상자가 그대로면 머리 위가 잘린다.
-  it('여섯 명까지는 띠가 넘기는 상자가 아니고, 일곱 명부터는 띠를 얼굴 머리가 나오는 높이만큼 위로 넓힌다', () => {
-    expect(renderToStaticMarkup(<RemainingScheduleWidget rows={many(6)} />)).not.toContain('overflow-x-auto')
-    const seven = renderToStaticMarkup(<RemainingScheduleWidget rows={many(7)} />)
-    expect(seven).toContain('overflow-x-auto')
-    // 머리는 원(지름 32) 위로 32 까지 나오고, 원은 열 위끝에서 10 아래다.
-    expect(seven).toMatch(/margin-top:-22px[^>]*>(<div[^>]*>)?<div[^>]*padding-top:22px/)
+  it.each([
+    ['칸', ['하나', '둘']],
+    ['가로 한 줄', ['하나']],
+  ])('%s 은 퀘스트 묶음이 보스 묶음보다 먼저이고, 묶음마다 `남은 수/전체` 나 `CLEAR` 를 단다', (_, names) => {
+    const checklist = { weekly: [quest('가', false), quest('나', true)], weeklyBosses: [boss('스우', true)] }
+    const html = renderToStaticMarkup(<RemainingScheduleWidget rows={names.map((name) => row(name, checklist))} initialCycle="weekly" />)
+    const cell = article(html, '하나')
+    expect(cell.indexOf('>퀘스트<')).toBeGreaterThan(-1)
+    expect(cell.indexOf('>퀘스트<')).toBeLessThan(cell.indexOf('>보스<'))
+    expect(cell).toMatch(/>1<\/span><span class="text-text-muted">\/2</)
+    expect(cell.indexOf('>보스<')).toBeLessThan(cell.indexOf('CLEAR'))
   })
 
-  // 배지와 이름을 초상 옆에 두 줄로 쌓으면 보스가 열 왼쪽에 몰리고, 보스가 많은 캐릭터의 열이 길어진다.
-  it('세로 열의 남은 보스는 초상 24 · 난이도 배지 · 이름이 한 줄이다', () => {
-    const boss = { bossKey: null, name: '스우', difficulty: 'hard' as const, done: false }
+  // 이름 글자를 두지 않는 곳이라, 읽어 주는 이름에 난이도가 없으면 무엇이 남았는지 색으로만 알 수 있다.
+  it('남은 보스는 이름 글자 없이 난이도 고리를 두른 초상이다', () => {
+    const html = renderToStaticMarkup(<RemainingScheduleWidget rows={[row('하나', { weeklyBosses: [boss('스우')] })]} initialCycle="weekly" />)
+    const cell = article(html, '하나')
+    expect(cell).toContain('aria-label="하드 스우"')
+    expect(cell).toContain(`stroke="${DIFFICULTY_BADGE_COLORS.hard.border}"`)
+    expect(cell).toContain('>하드<')
+    expect(cell).not.toContain('>스우<')
+  })
+
+  it('끝낸 보스는 배지 없이 난이도 고리만 두르고 체크를 놓은 초상이다', () => {
     const html = renderToStaticMarkup(
-      <RemainingScheduleWidget rows={['하나', '둘', '셋'].map((name) => row(name, { weeklyBosses: [boss] }))} initialCycle="weekly" />,
+      <RemainingScheduleWidget rows={[row('하나', { weeklyBosses: [boss('스우', true, 'normal')] })]} initialCycle="weekly" />,
     )
-    expect(article(html, '하나')).toMatch(/width:24px[^<]*<\/span><\/span><span[^>]*>하드<\/span><span[^>]*>스우<\/span><\/div>/)
+    const cell = article(html, '하나')
+    expect(cell).toContain('aria-label="노멀 스우 완료"')
+    expect(cell).toContain(`stroke="${DIFFICULTY_BADGE_COLORS.normal.border}"`)
+    expect(cell).toContain('lucide-check')
+    expect(cell).not.toContain('>노멀<')
+    expect(cell).not.toContain('>스우<')
   })
 
-  it('끝낸 퀘스트는 남은 것 뒤에 취소선으로 남고, 다 끝낸 캐릭터는 옅은 초록 열에 체크다', () => {
-    const html = renderToStaticMarkup(<RemainingScheduleWidget rows={rows} />)
-    const first = article(html, '하나')
-    expect(first.indexOf('>나<')).toBeLessThan(first.indexOf('>가<'))
-    expect(first).toMatch(/line-through[^>]*>가</)
+  it('남은 퀘스트는 아이콘 색의 이름표이고, 색을 모르면 판 색의 이름표다', () => {
+    const daily = [quest('레헬른', false, 'daily_quest_lacheln'), quest('지어낸 퀘스트', false)]
+    const cell = article(renderToStaticMarkup(<RemainingScheduleWidget rows={[row('하나', { daily })]} />), '하나')
+    const { light, dark } = questColorsOf('daily_quest_lacheln')!
+    const chip = (name: string) => new RegExp(`<span[^>]*rounded-\\[7px\\][^>]*>(?:(?!rounded-\\[7px\\]).)*>${name}<`).exec(cell)?.[0] ?? ''
+    for (const color of [light.background, light.ink, dark.background, dark.ink]) expect(chip('레헬른')).toContain(color)
+    expect(chip('지어낸 퀘스트')).toMatch(/^<span[^>]*bg-panel/)
+  })
+
+  it('끝낸 퀘스트는 이름 글자 없이 체크를 놓은 아이콘이고 남은 것 뒤에 온다', () => {
+    const daily = [quest('아르카나', true, 'daily_quest_arcana'), quest('레헬른', false, 'daily_quest_lacheln')]
+    const cell = article(renderToStaticMarkup(<RemainingScheduleWidget rows={[row('하나', { daily })]} />), '하나')
+    expect(cell).toContain('aria-label="아르카나 완료"')
+    expect(cell).not.toContain('>아르카나<')
+    expect(cell.indexOf('>레헬른<')).toBeLessThan(cell.indexOf('aria-label="아르카나 완료"'))
+    expect(cell).toContain('lucide-check')
+  })
+
+  // 웹 테마는 Tailwind 기본 색을 비워 `bg-black` 같은 클래스가 CSS 로 만들어지지 않는다. 덮지 않으면 밝은 그림 위의 흰 체크가 보이지 않는다.
+  it('끝낸 보스와 퀘스트의 그림을 검정 42% 로 덮는다', () => {
+    const checklist = { weekly: [quest('에르다 스펙트럼', true, 'erda_spectrum')], weeklyBosses: [boss('스우', true)] }
+    const cell = article(renderToStaticMarkup(<RemainingScheduleWidget rows={[row('하나', checklist)]} initialCycle="weekly" />), '하나')
+    expect(cell.split('background-color:rgb(0 0 0 / 0.42)').length - 1).toBe(2)
+  })
+
+  // 담긴 것이 없는 캐릭터는 묶음이 없어 `CLEAR` 를 달 곳이 없다.
+  it('다 끝낸 캐릭터의 칸은 옅은 초록이고, 그 탭에 담긴 것이 없는 캐릭터는 머리에 체크를 단다', () => {
+    const html = renderToStaticMarkup(<RemainingScheduleWidget rows={[...rows, row('다섯', {})]} />)
     expect(article(html, '둘')).toContain('bg-success-soft')
-    expect(article(html, '둘')).toContain('aria-label="모두 끝냄"')
+    expect(article(html, '둘')).toContain('CLEAR')
+    expect(article(html, '둘')).not.toContain('aria-label="모두 끝냄"')
+    expect(article(html, '다섯')).toContain('bg-success-soft')
+    expect(article(html, '다섯')).toContain('aria-label="모두 끝냄"')
   })
 
   it('실패한 캐릭터는 배지만 달고 본문이 없다', () => {
@@ -139,19 +179,17 @@ describe('남은 스케줄', () => {
   })
 
   // 일일 탭에 보스 묶음이 서면 그 탭에 없는 일이 `CLEAR` 로 읽힌다.
-  it('그 탭에 없는 묶음은 그리지 않고, 하나 · 둘이면 가로 줄이다', () => {
-    const boss = { bossKey: null, name: '스우', difficulty: 'hard' as const, done: false }
-    const html = renderToStaticMarkup(<RemainingScheduleWidget rows={[row('하나', { daily: [quest('가', false)], weeklyBosses: [boss] })]} />)
+  it('그 탭에 없는 묶음은 그리지 않는다', () => {
+    const html = renderToStaticMarkup(<RemainingScheduleWidget rows={[row('하나', { daily: [quest('가', false)], weeklyBosses: [boss('스우')] })]} />)
     const only = article(html, '하나')
     expect(only).toContain('퀘스트')
     expect(only).not.toContain('보스')
-    expect(only).not.toContain('flex-1 flex-col gap-[11px]')
   })
 
-  // 등록 밖 처치로 주간 보스가 열셋이어도 그 주에 더 잡을 수 있는 것은 열한 마리다. 어느 보스를 거를지 모르므로 이름은 열둘을 둔다.
-  it('주간 보스 묶음은 주간 한도로 자른 `남은 수/전체` 이고 이름은 후보를 모두 둔다', () => {
-    const candidates = Array.from({ length: 12 }, (_, index) => ({ bossKey: null, name: `보스${index}`, difficulty: 'hard' as const, done: false }))
-    const offList = { bossKey: null, name: '데미안', difficulty: 'hard' as const, done: true }
+  // 등록 밖 처치로 주간 보스가 열셋이어도 그 주에 더 잡을 수 있는 것은 열한 마리다. 어느 보스를 거를지 모르므로 초상은 열둘을 둔다.
+  it('주간 보스 묶음은 주간 한도로 자른 `남은 수/전체` 이고 초상은 후보를 모두 둔다', () => {
+    const candidates = Array.from({ length: 12 }, (_, index) => boss(`보스${index}`))
+    const offList = boss('데미안', true)
     const html = renderToStaticMarkup(
       <RemainingScheduleWidget
         rows={[row('하나', { weeklyBosses: [...candidates, offList], weeklyBossTally: { remaining: 11, total: 12 } })]}
@@ -160,40 +198,24 @@ describe('남은 스케줄', () => {
     )
     const line = article(html, '하나')
     expect(line).toMatch(/>11<\/span><span class="text-text-muted">\/12</)
-    for (const boss of candidates) expect(line).toContain(`>${boss.name}<`)
+    for (const { name } of candidates) expect(line).toContain(`aria-label="하드 ${name}"`)
   })
 
   // 빈 상자로는 무엇을 끝냈는지 알 수 없다. 지하 수로는 점수에 상한이 없어 끝냈는지보다 몇 점인지가 볼 값이다.
-  describe('그림이 없는 퀘스트와 지하 수로는 글자다', () => {
+  it('그림이 없는 퀘스트와 지하 수로는 `[길드]` 를 뗀 이름 글자이고, 끝냈으면 앞에 체크를 놓는다', () => {
     const weekly = [
-      { contentKey: 'erda_spectrum', name: '에르다 스펙트럼', done: false, score: null },
-      { contentKey: 'guild_flag_race', name: '[길드] 플래그 레이스', done: false, score: null },
+      quest('에르다 스펙트럼', false, 'erda_spectrum'),
+      quest('[길드] 플래그 레이스', false, 'guild_flag_race'),
+      quest('[길드] 주간 미션 포인트', true, 'guild_weekly_mission_points'),
       { contentKey: 'guild_underground_waterway', name: '[길드] 지하 수로', done: true, score: 52480 },
     ]
-    /** 지역 아이콘 상자 수 */
-    const icons = (html: string) => html.split('rounded-[4px] bg-panel').length - 1
-
-    it('세로 열은 그림이 있는 것만 아이콘이고, 끝낸 지하수로는 이름에만 취소선을 긋는다', () => {
-      const html = renderToStaticMarkup(
-        <RemainingScheduleWidget rows={[row('하나', { weekly }), row('둘', { weekly }), row('셋', { weekly })]} initialCycle="weekly" />,
-      )
-      const column = article(html, '하나')
-      expect(icons(column)).toBe(1)
-      expect(column).toContain('>플래그 레이스<')
-      expect(column).not.toContain('[길드] 지하 수로')
-      expect(column).toMatch(/line-through[^>]*>지하수로</)
-      expect(column).toMatch(/class="[^"]*"[^>]*>52480점</)
-      expect(column).not.toMatch(/line-through[^>]*>52480점</)
-    })
-
-    it('가로 줄은 남은 것에 이름 글자, `완료 n` 줄에 흐린 `지하수로 n점` 이다', () => {
-      const html = renderToStaticMarkup(<RemainingScheduleWidget rows={[row('하나', { weekly })]} initialCycle="weekly" />)
-      const line = article(html, '하나')
-      expect(icons(line)).toBe(1)
-      expect(line).toContain('>플래그 레이스<')
-      expect(line).toContain('완료 1')
-      expect(line).toMatch(/opacity-45[^>]*><span[^>]*>지하수로<\/span><span[^>]*>52480점</)
-    })
+    const cell = article(renderToStaticMarkup(<RemainingScheduleWidget rows={[row('하나', { weekly })]} initialCycle="weekly" />), '하나')
+    expect(cell.split('background-image').length - 1).toBe(1)
+    expect(cell).not.toContain('[길드]')
+    expect(cell).toContain('>플래그 레이스<')
+    expect(cell).toMatch(/lucide-check[^]*?<span[^>]*>주간 미션 포인트</)
+    expect(cell).toMatch(/lucide-check[^]*?<span[^>]*>지하수로<\/span><span[^>]*>52480점</)
+    expect(cell).toContain('aria-label="지하수로 52480점 완료"')
   })
 })
 
@@ -212,6 +234,7 @@ describe('공유 컨텐츠', () => {
     const html = renderToStaticMarkup(
       <SharedContentWidget
         mapleIds={mapleId([{ category: 'epic_dungeon', label: '에픽 던전', items: [item('a', true), item('b', false, true)], weeklyLimit: { now: 1, max: 3 } }])}
+        named
         page={0}
         pageCount={1}
         onPage={noop}
@@ -225,6 +248,7 @@ describe('공유 컨텐츠', () => {
     const html = renderToStaticMarkup(
       <SharedContentWidget
         mapleIds={mapleId([{ category: 'epic_dungeon', label: '에픽 던전', items: [item('a', false)], weeklyLimit: { now: 1, max: 3 } }])}
+        named
         page={0}
         pageCount={1}
         onPage={noop}
@@ -234,38 +258,85 @@ describe('공유 컨텐츠', () => {
     expect(html).toContain('/3')
   })
 
+  // 이름을 칸의 세로 가운데에 두면 `CLEAR` 가 붙고 떨어질 때마다 이름의 자리가 움직인다.
+  it('이름은 `CLEAR` 와 상관없이 늘 칸의 첫 줄이고, `CLEAR` 나 주간 한도는 그 아래 줄이다', () => {
+    const shown = (done: boolean) =>
+      renderToStaticMarkup(
+        <SharedContentWidget
+          mapleIds={mapleId([{ category: 'epic_dungeon', label: '에픽 던전', items: [item('a', done)], weeklyLimit: { now: 1, max: 3 } }])}
+          named
+          page={0}
+          pageCount={1}
+          onPage={noop}
+        />,
+      )
+    const beforeName = [true, false].map((done) => shown(done).split('>에픽 던전<')[0].replace(/bg-(success-soft|field)/g, ''))
+    expect(beforeName[0]).toBe(beforeName[1])
+    expect(shown(true).split('>에픽 던전<')[1]).toMatch(/^\/span><span[^>]*><span[^>]*>CLEAR</)
+    expect(shown(false).split('>에픽 던전<')[1]).toMatch(/^\/span><span[^>]*><span[^>]*><span[^>]*>1</)
+  })
+
+  it('몬스터파크와 에픽 던전 칸은 폭이 같다', () => {
+    const groups: SharedMapleIdContentsView['groups'] = [
+      { category: 'monster_park', label: '몬스터파크', items: [item('a', false)], weeklyLimit: null },
+      { category: 'epic_dungeon', label: '에픽 던전', items: [item('b', false)], weeklyLimit: { now: 0, max: 3 } },
+    ]
+    const html = renderToStaticMarkup(<SharedContentWidget mapleIds={mapleId(groups)} named page={0} pageCount={1} onPage={noop} />)
+    const cells = [...html.matchAll(/<div class="([^"]*bg-field[^"]*)"/g)].map((match) => match[1])
+    expect(cells).toHaveLength(2)
+    expect(cells[0]).toBe(cells[1])
+    expect(cells[0]).toContain('flex-1')
+  })
+
+  // 막힌 줄은 끝낸 것이 아니라 더 할 수 없는 것이라 체크를 놓지 않는다.
+  it('완료한 줄은 아이콘에 체크를 놓고, 한도로 막힌 줄은 체크 없이 흐린 아이콘이며, 취소선이 없다', () => {
+    const shown = (one: ReturnType<typeof item>) =>
+      renderToStaticMarkup(
+        <SharedContentWidget
+          mapleIds={mapleId([{ category: 'epic_dungeon', label: '에픽 던전', items: [one], weeklyLimit: { now: 3, max: 3 } }])}
+          named
+          page={0}
+          pageCount={1}
+          onPage={noop}
+        />,
+      )
+    const marks = [item('a', true), item('a', false, true), item('a', false)].map((one) => {
+      const html = shown(one)
+      return { check: html.includes('lucide-check'), faded: html.includes('opacity-45'), read: html.includes('aria-label="완료"'), struck: html.includes('line-through') }
+    })
+    expect(marks).toEqual([
+      { check: true, faded: false, read: true, struck: false },
+      { check: false, faded: true, read: false, struck: false },
+      { check: false, faded: false, read: false, struck: false },
+    ])
+  })
+
   it('한 쪽뿐이면 쪽 단추와 점이 없다', () => {
-    const html = renderToStaticMarkup(<SharedContentWidget mapleIds={mapleId([])} page={0} pageCount={1} onPage={noop} />)
+    const html = renderToStaticMarkup(<SharedContentWidget mapleIds={mapleId([])} named page={0} pageCount={1} onPage={noop} />)
     expect(html).not.toContain('다음 메이플 ID')
   })
 })
 
 describe('결정석 판매', () => {
-  const group = (lines: CrystalMapleIdView['lines']): CrystalMapleIdView[] => [{ accountId: 'a', name: '주계정', lines }]
+  const line = (key: string, name: string, cleared: number) => ({ key, name, cleared, limit: 90 })
+  const crystal = (lines: CrystalMapleIdView['lines']) =>
+    renderToStaticMarkup(<CrystalSalesWidget mapleIds={[{ accountId: 'a', name: '주계정', lines }]} named={false} page={0} pageCount={1} onPage={noop} />)
 
-  it('한도 줄이 하나면 큰 링, 둘이면 작은 링 둘이고, 남은 수는 0 아래로 가지 않는다', () => {
-    const one = renderToStaticMarkup(
-      <CrystalSalesWidget mapleIds={group([{ key: 'n', name: '일반 월드', cleared: 95, limit: 90 }])} page={0} pageCount={1} onPage={noop} />,
-    )
-    expect(one).toContain('width:60px')
-    expect(one).toContain('>0</span><span class="text-text-muted">개 남음')
+  it('한도 줄이 하나면 줄 이름을 적지 않고, 둘이면 링마다 줄 이름을 적는다', () => {
+    expect(crystal([line('n', '일반 월드', 9)])).not.toContain('일반 월드')
 
-    const two = renderToStaticMarkup(
-      <CrystalSalesWidget
-        mapleIds={group([
-          { key: 'n', name: '일반 월드', cleared: 9, limit: 90 },
-          { key: 'c', name: '챌린저스', cleared: 0, limit: 90 },
-        ])}
-        page={0}
-        pageCount={1}
-        onPage={noop}
-      />,
-    )
-    expect(two.match(/width:46px/g)).toHaveLength(2)
+    const two = crystal([line('n', '일반 월드', 9), line('c', '챌린저스', 0)])
+    expect(two).toContain('일반 월드')
+    expect(two).toContain('챌린저스')
+    expect(two.match(/role="img"/g)).toHaveLength(2)
+  })
+
+  it('남은 수는 0 아래로 가지 않는다', () => {
+    expect(crystal([line('n', '일반 월드', 95)])).toContain('>0</span>개 남음')
   })
 
   it('메이플 ID 가 없으면 집계할 기록이 없다고 한다', () => {
-    expect(renderToStaticMarkup(<CrystalSalesWidget mapleIds={[]} page={0} pageCount={1} onPage={noop} />)).toContain('집계할 기록이 없습니다')
+    expect(renderToStaticMarkup(<CrystalSalesWidget mapleIds={[]} named={false} page={0} pageCount={1} onPage={noop} />)).toContain('집계할 기록이 없습니다')
   })
 })
 
@@ -344,12 +415,37 @@ describe('인사 줄', () => {
 
   it('EXP 를 소수 셋째 자리까지 적고, 조회할 수 없으면 EXP 대신 조회 불가다', () => {
     const resets = { dailyResetAtMs: 0, weeklyResetAtMs: 0 }
-    const known = renderToStaticMarkup(<TodayGreeting representative={representative as never} fetchedAt={null} {...resets} onOpenMotion={noop} />)
+    const known = renderToStaticMarkup(<TodayGreeting representative={representative as never} awaitsInfo={false} fetchedAt={null} {...resets} onOpenMotion={noop} />)
     expect(known).toContain('37.265%')
 
-    const unknown = renderToStaticMarkup(<TodayGreeting representative={{ ...representative, unavailable: true } as never} fetchedAt={null} {...resets} onOpenMotion={noop} />)
+    const unknown = renderToStaticMarkup(<TodayGreeting representative={{ ...representative, unavailable: true } as never} awaitsInfo={false} fetchedAt={null} {...resets} onOpenMotion={noop} />)
     expect(unknown).toContain('조회 불가')
     expect(unknown).not.toContain('EXP')
+  })
+
+  describe('넥슨이 점검 중이라 받지 못한 캐릭터', () => {
+    const greeting = (view: object | null, awaitsInfo = true) =>
+      renderToStaticMarkup(
+        <TodayGreeting representative={view as never} awaitsInfo={awaitsInfo} fetchedAt={null} dailyResetAtMs={0} weeklyResetAtMs={0} onOpenMotion={noop} />,
+      )
+
+    it('EXP 를 모르면 EXP 알약 자리에 언제 채워지는지 적는다', () => {
+      const html = greeting({ ...representative, expRate: undefined })
+      expect(html).toContain('>아델</p>')
+      expect(html).toContain(MAINTENANCE_CHARACTER_TEXT)
+      expect(html).not.toContain('role="progressbar"')
+    })
+
+    it('이름을 모르면 추적 캐릭터가 없다고 하지 않고 그 문구만 적는다', () => {
+      const html = greeting(null)
+      expect(html).toContain(MAINTENANCE_CHARACTER_TEXT)
+      expect(html).not.toContain('추적 중인 캐릭터가 없습니다')
+    })
+
+    it('기다리는 것이 아니면 EXP 를 몰라도 문구가 없다', () => {
+      expect(greeting({ ...representative, expRate: undefined }, false)).not.toContain(MAINTENANCE_CHARACTER_TEXT)
+      expect(greeting(null, false)).toContain('추적 중인 캐릭터가 없습니다')
+    })
   })
 })
 
@@ -384,6 +480,27 @@ describe('today 본문', () => {
   it('그릴 회차가 없어도 이번 주 시간 미정인 파티가 있으면 다음 파티 스케줄이 제자리다', () => {
     const html = body([], { undecidedParties: UNDECIDED })
     expect(html.indexOf('aria-label="다음 파티 스케줄"')).toBeLessThan(html.indexOf('aria-label="이번 주 수입"'))
+  })
+
+  const crystalOf = (name: string, lineCount = 1): CrystalMapleIdView => ({
+    accountId: name,
+    name,
+    lines: ['일반 월드', '챌린저스'].slice(0, lineCount).map((lineName) => ({ key: lineName, name: lineName, cleared: 0, limit: 90 })),
+  })
+  const sharedOf = (name: string): SharedMapleIdContentsView => ({ accountId: name, name, groups: [] })
+
+  // 칸 둘을 나란히 놓으면 옆의 공유 컨텐츠가 메이플 ID 둘을 그 높이에 담을 수 없어 이 위젯의 아래가 빈다.
+  it('넓은 폭의 결정석 판매는 한도 줄 수와 상관없이 메이플 ID 마다 한 줄이고 받은 차례다', () => {
+    const html = body([], { crystalLimits: [crystalOf('가'), crystalOf('나', 2), crystalOf('다')] })
+    expect(crystalRowsOf(html)).toEqual([['가'], ['나'], ['다']])
+  })
+
+  it('메이플 ID 가 하나면 공유 컨텐츠와 결정석 판매에 메이플 ID 이름을 적지 않는다', () => {
+    const one = body([], { sharedContentsByMapleId: [sharedOf('주계정')], crystalLimits: [crystalOf('주계정')] })
+    expect(one).not.toContain('>주계정<')
+
+    const two = body([], { sharedContentsByMapleId: ['주계정', '부계정'].map(sharedOf), crystalLimits: [crystalOf('주계정'), crystalOf('부계정')] })
+    expect(two.match(/>주계정</g)).toHaveLength(2)
   })
 
   // 판 높이를 정해 두면 메이플 ID 가 그보다 적은 계정에서 판 아래가 빈다.

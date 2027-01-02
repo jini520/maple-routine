@@ -410,7 +410,7 @@ function board(id: string, title: string, items: readonly Scene[]): Board {
 export const page: CanvasPage = {
   name: 'Web/컨텐츠 스케줄러',
   rows: [
-    [board('web-content-page', '컨텐츠 스케줄러 · 페이지', [tabScene('일일', 'daily', 1159), tabScene('주간', 'weekly', 1295), tabScene('공유', 'shared', 1041)])],
+    [board('web-content-page', '컨텐츠 스케줄러 · 페이지', [tabScene('일일', 'daily', 1153), tabScene('주간', 'weekly', 1207), tabScene('공유', 'shared', 1118)])],
     [
       board('web-content-manage', '컨텐츠 스케줄러 · 컨텐츠 관리', [
         manageScene('컨텐츠 관리 · 일일', 'daily'),
@@ -425,31 +425,31 @@ export const page: CanvasPage = {
     ],
     [
       board('web-content-empty', '컨텐츠 스케줄러 · 빈 상태', [
-        emptyScene('캐릭터 없음 · 고른 캐릭터가 하나도 없을 때', 731, (theme) => (
+        emptyScene('캐릭터 없음 · 고른 캐릭터가 하나도 없을 때', 795, (theme) => (
           <ContentPage theme={theme} tab="daily" state={{ kind: 'no-characters' }} caption="" />
         )),
-        emptyScene('수동 모드 · 추적할 컨텐츠를 고르지 않았을 때', 779, (theme) => (
+        emptyScene('수동 모드 · 추적할 컨텐츠를 고르지 않았을 때', 882, (theme) => (
           <ContentPage theme={theme} tab="daily" state={cards(adeleOnly('manual'), 'daily')} />
         )),
-        emptyScene('자동 모드 · 게임 스케줄러에 등록한 컨텐츠가 없을 때', 762, (theme) => (
+        emptyScene('자동 모드 · 게임 스케줄러에 등록한 컨텐츠가 없을 때', 882, (theme) => (
           <ContentPage theme={theme} tab="daily" mode="auto" state={cards(adeleOnly('auto'), 'daily')} />
         )),
       ]),
     ],
     [
       board('web-content-phone', '컨텐츠 스케줄러 · 좁은 폭', [
-        narrowScene('phone', '일일', (theme) => <ContentPage theme={theme} tab="daily" state={cards(MANUAL, 'daily')} />, { height: 1432 }),
-        narrowScene('phone', '주간', (theme) => <ContentPage theme={theme} tab="weekly" state={cards(MANUAL, 'weekly')} />, { height: 1767 }),
-        narrowScene('phone', '공유', (theme) => <ContentPage theme={theme} tab="shared" state={cards(MANUAL, 'shared')} />, { height: 1490 }),
+        narrowScene('phone', '일일', (theme) => <ContentPage theme={theme} tab="daily" state={cards(MANUAL, 'daily')} />, { height: 1328 }),
+        narrowScene('phone', '주간', (theme) => <ContentPage theme={theme} tab="weekly" state={cards(MANUAL, 'weekly')} />, { height: 1755 }),
+        narrowScene('phone', '공유', (theme) => <ContentPage theme={theme} tab="shared" state={cards(MANUAL, 'shared')} />, { height: 1394 }),
       ]),
       board('web-content-manage-phone', '컨텐츠 스케줄러 · 좁은 폭 · 컨텐츠 관리 페이지', [
         narrowScene('phone', '컨텐츠 관리 · 일일', (theme) => <ManagePage theme={theme} tab="daily" />, { height: 2003 }),
-        narrowScene('phone', '컨텐츠 관리 · 공유', (theme) => <ManagePage theme={theme} tab="shared" />, { height: 1533 }),
+        narrowScene('phone', '컨텐츠 관리 · 공유', (theme) => <ManagePage theme={theme} tab="shared" />, { height: 1597 }),
       ]),
       board('web-content-mid', '컨텐츠 스케줄러 · 중간 폭', [
-        narrowScene('mid', '일일', (theme) => <ContentPage theme={theme} tab="daily" state={cards(MANUAL, 'daily')} />, { height: 1295 }),
-        narrowScene('mid', '주간', (theme) => <ContentPage theme={theme} tab="weekly" state={cards(MANUAL, 'weekly')} />, { height: 1431 }),
-        narrowScene('mid', '공유', (theme) => <ContentPage theme={theme} tab="shared" state={cards(MANUAL, 'shared')} />, { height: 1204 }),
+        narrowScene('mid', '일일', (theme) => <ContentPage theme={theme} tab="daily" state={cards(MANUAL, 'daily')} />, { height: 1359 }),
+        narrowScene('mid', '주간', (theme) => <ContentPage theme={theme} tab="weekly" state={cards(MANUAL, 'weekly')} />, { height: 1495 }),
+        narrowScene('mid', '공유', (theme) => <ContentPage theme={theme} tab="shared" state={cards(MANUAL, 'shared')} />, { height: 1268 }),
       ]),
     ],
   ],

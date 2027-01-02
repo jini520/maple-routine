@@ -2,12 +2,13 @@
  * @jest-environment jsdom
  */
 // 좁음 · 중간 폭의 웹 보스 스케줄러와 보스 관리 페이지. 좁은 폭에서 판 대신 앱 화면의 짜임(제목 줄 아래 줄 · 주간 링 레일 · 고른 캐릭터의
-// 그림 줄)이 서는지, 줄을 누르면 파티 인원 창이 열리는지, `관리` 가 창 대신 연 관리 페이지와 그 뒤로 가기, 보스 수입의 `보스 관리` 가 연
+// 두 열 타일)이 서는지, 타일을 누르면 파티 인원 창이 열리는지, `관리` 가 창 대신 연 관리 페이지와 그 뒤로 가기, 보스 수입의 `보스 관리` 가 연
 // 같은 페이지, `/boss/manage` 의 좁음 · 중간 폭 배치를 본다. 넓은 폭은 `boss-scheduler.test.tsx` 가 본다.
 import { useBossProfitStore } from '@maple-routine/core/features/boss-profit/store'
 import { useBossSchedulerStore } from '@maple-routine/core/features/boss-scheduler/store'
 import type { BossCharacterView } from '@maple-routine/core/features/boss-scheduler/views'
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
+import { nexonMaintenanceReporter, resetNexonMaintenanceForTest } from '@maple-routine/core/features/nexon-maintenance/store'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { matchBossContent } from '@maple-routine/core/lib/boss/boss-matching'
 import type { ManualTrackedItem } from '@maple-routine/core/types/scheduler'
@@ -67,6 +68,7 @@ jest.mock('@maple-routine/core/features/boss-profit/round-view', () => ({
 jest.mock('@maple-routine/core/features/schedule-sync/use-schedule-queries', () => ({
   ...jest.requireActual('@maple-routine/core/features/schedule-sync/use-schedule-queries'),
   useTrackedOcids: () => ['a', 'b'],
+  useCharacterProfiles: () => ({}),
 }))
 jest.mock('@maple-routine/core/features/boss-profit/monthly-crystals', () => ({ useMonthlyCrystalsUpToWeek: () => null }))
 jest.mock('@maple-routine/core/features/maple-id/use-maple-id-owners', () => ({ useMapleIdOwners: () => null }))
@@ -117,6 +119,7 @@ describe('좁음 · 중간 폭의 보스 스케줄러', () => {
   })
 
   beforeEach(() => {
+    resetNexonMaintenanceForTest()
     window.history.replaceState({ at: 'boss' }, '', '/boss')
     window.scrollTo = jest.fn()
     saved.length = 0
@@ -145,13 +148,14 @@ describe('좁음 · 중간 폭의 보스 스케줄러', () => {
   const show = (frame: FrameKind, element: ReactElement) => act(() => root.render(<FrameScope value={frame}>{element}</FrameScope>))
   const rail = () => container.querySelector('ul[aria-label="캐릭터"]')
   const slots = () => [...(rail()?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]') ?? [])]
-  const rows = () => [...container.querySelectorAll('.h-14')]
+  /** 한 줄에 둘씩 놓인 타일 */
+  const tiles = () => [...container.querySelectorAll('section > .grid-cols-2 > *')]
   const button = (label: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
   const dialogButton = (text: string) =>
     [...(container.querySelector('[role="dialog"]')?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find((candidate) => candidate.textContent === text)
   const nextPop = () => new Promise<void>((resolve) => window.addEventListener('popstate', () => resolve(), { once: true }))
 
-  it('좁은 폭은 판 대신 제목 줄 아래 줄의 관리 · 필터, 주간 링 하나의 레일, 고른 캐릭터의 그림 줄이다', () => {
+  it('좁은 폭은 판 대신 제목 줄 아래 줄의 관리 · 필터, 주간 링 하나의 레일, 고른 캐릭터의 두 열 타일이다', () => {
     show('phone', <BossHost />)
 
     expect(container.querySelector('article')).toBeNull()
@@ -162,17 +166,17 @@ describe('좁음 · 중간 폭의 보스 스케줄러', () => {
     expect(slots().map((slot) => slot.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
     expect(slots()[0].getAttribute('aria-label')).toBe('Lv.298 아델, 주간 1/2')
     expect(rail()?.querySelectorAll('[data-ring="track"]')).toHaveLength(2)
-    expect(rows()).toHaveLength(2)
+    expect(tiles()).toHaveLength(2)
 
     act(() => slots()[1].click())
     expect(slots().map((slot) => slot.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
-    expect(rows()).toHaveLength(1)
+    expect(tiles()).toHaveLength(1)
   })
 
-  it('끝난 줄은 흐리고 `CLEAR` 를 달며, 줄을 누르면 파티 인원 창이 열린다', () => {
+  it('끝난 타일은 흐리고 `CLEAR` 를 달며, 타일을 누르면 파티 인원 창이 열린다', () => {
     show('phone', <BossHost />)
-    const done = rows().find((row) => row.querySelector('[aria-label="완료"]') !== null)
-    const open = rows().find((row) => row !== done)
+    const done = tiles().find((tile) => tile.querySelector('[aria-label="완료"]') !== null)
+    const open = tiles().find((tile) => tile !== done)
 
     expect(done?.querySelector('[aria-label="완료"]')?.textContent).toBe('CLEAR')
     expect(done?.innerHTML).toContain('opacity-45')
@@ -205,6 +209,19 @@ describe('좁음 · 중간 폭의 보스 스케줄러', () => {
       await popped
     })
     expect(container.querySelector('h1')?.textContent).toBe('보스 스케줄러')
+  })
+
+  // 앱에서도 보스 관리에는 띠가 없고, 관리를 누르기 전 페이지에 이미 서 있다.
+  it('점검 띠는 스케줄러의 제목 위에 서고, 관리 페이지에는 없다', () => {
+    nexonMaintenanceReporter.maintenance('game', '/character/basic')
+    show('phone', <BossHost />)
+    const strip = button('점검 안내 닫기')
+    expect(strip).not.toBeNull()
+    expect(strip!.compareDocumentPosition(container.querySelector('h1')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+    act(() => button('보스 관리')?.click())
+    expect(container.querySelector('h1')?.textContent).toBe('보스 관리')
+    expect(button('점검 안내 닫기')).toBeNull()
   })
 
   it('보스 수입의 보스 관리도 좁은 폭에서는 창 대신 그 캐릭터로 연 보스 관리 페이지이고, 뒤로 단추가 보스 수입으로 닫는다', async () => {

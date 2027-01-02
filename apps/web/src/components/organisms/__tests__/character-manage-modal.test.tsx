@@ -3,9 +3,12 @@
  */
 /**
  * 캐릭터 관리 창과 온보딩 캐릭터 설정 창의 높이와 스크롤. 두 창은 같은 두 열 본문이다. 메이플 ID 를 바꿔 후보 수가 달라져도 창 높이가
- * 그대로이고, 두 칸이 따로 구르며, 메이플 ID 고르개가 어느 스크롤 상자에도 들지 않아 고르개 얼굴의 머리가 칸 위로 나오는지 본다.
+ * 그대로이고, 두 칸이 따로 구르며, 메이플 ID 고르개가 어느 스크롤 상자에도 들지 않아 고르개 얼굴의 머리가 칸 위로 나오는지 본다. 후보가
+ * 없는 칸의 문구와 점검 중에 얼굴이 빈 캐릭터의 문구도 본다.
  */
 import type { CharacterManageController } from '@maple-routine/core/features/character-manage/use-character-manage'
+import { MAINTENANCE_CHARACTER_TEXT } from '@maple-routine/core/features/nexon-maintenance/copy'
+import { nexonMaintenanceReporter, resetNexonMaintenanceForTest } from '@maple-routine/core/features/nexon-maintenance/store'
 import { act, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
@@ -65,6 +68,7 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
+  resetNexonMaintenanceForTest()
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -130,5 +134,51 @@ describe.each([
     expect(selectedBoxes).toHaveLength(1)
     expect(candidateBoxes).toHaveLength(1)
     expect(selectedBoxes[0]).not.toBe(candidateBoxes[0])
+  })
+})
+
+const draws = (over: Partial<CharacterManageController>) =>
+  draw(<CharacterManageModal manage={{ ...LOADED, ...over }} faq={null} onSave={noop} onClose={noop} />).textContent
+
+describe('후보 줄을 그릴 수 없는 때', () => {
+  // 받아 둔 후보를 모두 고른 사용자가 새 캐릭터를 만들고 열면, 조회가 실패해도 `표시할 캐릭터가 없어요` 만 보였다.
+  const PICKED_ALL = { candidates: [], selectableCount: 1 }
+
+  it('받아 둔 후보를 모두 골랐어도 조회 중 · 실패를 먼저 말하고, 조회가 끝난 뒤에만 표시할 캐릭터가 없다고 한다', () => {
+    expect(draws({ ...PICKED_ALL, isRosterLoading: true })).toContain('캐릭터 목록을 불러오고 있어요')
+
+    const failed = draws({ ...PICKED_ALL, rosterError: { kind: 'network' } })
+    expect(failed).toContain('캐릭터 목록을 불러오지 못했습니다')
+    expect(failed).toContain('다시 시도')
+    expect(failed).not.toContain('표시할 캐릭터가 없어요')
+
+    expect(draws(PICKED_ALL)).toContain('표시할 캐릭터가 없어요')
+  })
+
+  it('보이는 후보가 있으면 실패해도 후보를 지우지 않고 목록이 최신이 아니라고만 한다', () => {
+    const text = draws({ rosterError: { kind: 'network' } })
+    expect(text).toContain('목록이 최신이 아닙니다')
+    expect(text).toContain('세나')
+  })
+})
+
+describe('점검 중에 얼굴이 빈 캐릭터', () => {
+  const [known] = LOADED.selectedViews
+  const FACE = 'https://example.invalid/a.png'
+
+  it('선택된 캐릭터 머리 아래에 언제 채워지는지 적는다', () => {
+    nexonMaintenanceReporter.maintenance('game', '/character/basic')
+    expect(draws({})).toContain(MAINTENANCE_CHARACTER_TEXT)
+  })
+
+  // 조회 불가 캐릭터는 점검이 끝나도 얼굴이 채워지지 않는다.
+  it('얼굴을 모두 알거나 조회 불가 캐릭터의 얼굴만 비었으면 적지 않는다', () => {
+    nexonMaintenanceReporter.maintenance('game', '/character/basic')
+    expect(draws({ selectedViews: [{ ...known!, imageUrl: FACE }] })).not.toContain(MAINTENANCE_CHARACTER_TEXT)
+    expect(draws({ selectedViews: [{ ...known!, unavailable: true }] })).not.toContain(MAINTENANCE_CHARACTER_TEXT)
+  })
+
+  it('점검이 아니면 얼굴이 비어도 적지 않는다', () => {
+    expect(draws({})).not.toContain(MAINTENANCE_CHARACTER_TEXT)
   })
 })

@@ -1,19 +1,23 @@
 // 웹 파티 스케줄. 앱과 같은 값을 넓은 폭에 펼칠 때 웹에서 새로 정한 자리를 본다. 팝오버가 놓이는 자리, 보드를 여는 자리, 시간표의 접힘,
-// 회차 카드의 끝남 · 남은 시간, 본문의 빈 상태 · 보드 열, 창의 첫 단계와 처음 값이다.
+// 회차 카드의 끝남 · 남은 시간, 본문의 빈 상태 · 보드 열, 창의 첫 단계와 처음 값, 창의 보스 목록 · 고른 타일 · 선택 줄이다.
 import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
 import { agendaDays } from '@maple-routine/core/features/party-appointments/agenda'
 import { weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
 import { resetWeekStartOf } from '@maple-routine/core/lib/calendar'
 import { getCurrentKstDateKey } from '@maple-routine/core/lib/scheduler/reset-clock'
 import type { BossPickerSource } from '@maple-routine/core/features/party-appointments/picker-source'
-import type { PartyAppointment } from '@maple-routine/core/types/party-appointment'
+import type { BossDifficulty } from '@maple-routine/core/types'
+import type { PartyAppointment, PartyAppointmentBoss } from '@maple-routine/core/types/party-appointment'
+import { DIFFICULTY_BADGE_COLORS } from '@maple-routine/tokens/difficulty-badge'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { placePopover } from '../../molecules/AnchoredPopover'
 import { PartyScheduleBody, type PartyWeekStepper } from '../../templates/PartyScheduleBody'
 import { AppointmentBoard, boardStartScroll, LANE_STEP } from '../AppointmentBoard'
+import { AppointmentBossList } from '../AppointmentBossList'
 import { AppointmentModal } from '../AppointmentModal'
+import { BossPickerBody, BossPickerTray } from '../BossPicker'
 import { OccurrenceCard } from '../OccurrenceCard'
 import { ScheduleTimeline } from '../ScheduleTimeline'
 
@@ -70,6 +74,7 @@ function body(view: 'list' | 'board' | null, appointments: readonly PartyAppoint
       characters={CHARACTERS}
       onPressOccurrence={noop}
       onCreate={noop}
+      partyTime={null}
     />,
   )
 }
@@ -237,5 +242,83 @@ describe('스케줄 창', () => {
     expect(html).toContain('>23:00<')
     expect(html).toContain('>00:30<')
     expect(html).toContain('3채널 파티 방')
+  })
+})
+
+describe('스케줄 창의 보스', () => {
+  const BOSSES: readonly PartyAppointmentBoss[] = [
+    { ocid: 'a', bossKey: 'kaling', difficulty: 'extreme' },
+    { ocid: 'b', bossKey: 'lotus', difficulty: 'hard' },
+    { ocid: 'a', bossKey: 'bellona', difficulty: 'hard' },
+  ]
+
+  function list(readOnly: boolean): string {
+    return renderToStaticMarkup(<AppointmentBossList bosses={BOSSES} characters={CHARACTERS} readOnly={readOnly} onChange={noop} onAdd={noop} />)
+  }
+
+  it('보스 목록은 캐릭터마다 카드 하나이고, 이름 대신 난이도 고리를 두른 초상이 늘어선다', () => {
+    const cards = list(false).split('role="group"').slice(1)
+    expect(cards).toHaveLength(2)
+    expect(cards[0]).toContain('아델')
+    expect([...cards[0].matchAll(/role="img" aria-label="([^"]+ [^"]+)"/g)].map(([, label]) => label)).toEqual(['익스트림 카링', '하드 벨로나'])
+    expect(cards[1]).toContain('세나')
+    expect([...cards[1].matchAll(/role="img" aria-label="([^"]+ [^"]+)"/g)].map(([, label]) => label)).toEqual(['하드 스우'])
+    expect(list(false)).not.toMatch(/>(카링|벨로나|스우)</)
+  })
+
+  // 창과 페이지의 폭이 달라도 줄바꿈 상자가 알아서 놓는다. 카드는 반 폭보다 작아지지 않아 한 줄에 셋이 서지 않는다.
+  it('카드는 고리를 한 줄에 놓을 폭을 바라고, 반 폭보다 작아지지 않는다', () => {
+    const cards = list(false).split('role="group"').slice(1)
+    expect(cards.map((card) => /flex:1 1 (\d+)px/.exec(card)?.[1])).toEqual(['179', '129'])
+    for (const card of cards) expect(card).toContain('min-width:calc(50% - 3px)')
+  })
+
+  it('상세의 보스 목록은 같은 고리이고 `✕` · 끌기 · `보스 추가` 가 없다', () => {
+    const html = list(true)
+    expect(html.split('role="group"')).toHaveLength(3)
+    expect(html).toContain('aria-label="하드 스우"')
+    expect(html).not.toContain('draggable')
+    expect(html).not.toContain('cursor-grab')
+    expect(html).not.toContain(' 빼기"')
+    expect(html).not.toContain('보스 추가')
+  })
+
+  function tiles(difficulty: BossDifficulty | null): string {
+    return renderToStaticMarkup(
+      <BossPickerBody
+        character={null}
+        groups={[{ key: 'party', label: '파티', tiles: [{ bossKey: 'lotus', difficulty: 'hard' }] }]}
+        selectedDifficulty={() => difficulty}
+        isRegistered={() => true}
+        onPressTile={noop}
+      />,
+    )
+  }
+
+  // 선택 줄에서 난이도를 바꾸면 타일의 고리도 그 난이도를 따라야, 위와 아래가 다른 난이도로 보이지 않는다.
+  it('고른 타일은 덮인 초상에 고른 난이도의 고리를 두르고, 고르지 않은 타일에는 고리가 없다', () => {
+    expect(tiles(null)).toContain('aria-pressed="false"')
+    expect(tiles(null)).not.toContain('<circle')
+    for (const difficulty of ['normal', 'hard'] as const) {
+      const html = tiles(difficulty)
+      expect(html).toContain('aria-pressed="true"')
+      expect(html).toContain('lucide-check')
+      expect(html).toContain(`stroke="${DIFFICULTY_BADGE_COLORS[difficulty].border}"`)
+    }
+  })
+
+  // 뒤에 그리면 고리와 덮개가 알약을 가린다.
+  it('`등록됨` 은 고리보다 뒤에 그려 고리 위에 놓인다', () => {
+    const html = tiles('hard')
+    expect(html.indexOf('>등록됨<')).toBeGreaterThan(html.lastIndexOf('<circle'))
+  })
+
+  it('선택 줄의 난이도 배지는 고리를 두른 초상 안에 하나씩 걸친다', () => {
+    const html = renderToStaticMarkup(<BossPickerTray picked={BOSSES} characters={CHARACTERS} onChange={noop} onConfirm={noop} />)
+    const portraits = html.split('role="img"').slice(1).filter((part) => part.includes('<circle'))
+    expect(portraits).toHaveLength(3)
+    expect(html.match(/>(익스트림|하드)</g)).toHaveLength(3)
+    // 배지가 고리 상자 안에서 겹치는 자리다. 고리 아래에 따로 두면 이 자리가 없다.
+    for (const portrait of portraits) expect(portrait).toMatch(/absolute -inset-x-1/)
   })
 })

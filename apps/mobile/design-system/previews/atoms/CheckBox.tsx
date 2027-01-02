@@ -1,13 +1,13 @@
 import type { Cards } from '../../card'
 import { CheckBox } from '../../parts/atoms/CheckBox'
 
-const SIZES = ['md', 'sm'] as const
-
-/** 크기 둘 × 꺼짐 · 켜짐 */
+/** 꺼짐 · 켜짐 */
 function Row({ onMedia }: { onMedia: boolean }) {
   return (
     <div className="flex flex-row items-center gap-4">
-      {SIZES.flatMap((size) => [false, true].map((checked) => <CheckBox key={`${size}${checked}`} size={size} checked={checked} onMedia={onMedia} />))}
+      {[false, true].map((checked) => (
+        <CheckBox key={String(checked)} checked={checked} onMedia={onMedia} />
+      ))}
     </div>
   )
 }

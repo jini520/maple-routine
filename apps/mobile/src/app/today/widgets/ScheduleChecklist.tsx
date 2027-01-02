@@ -8,8 +8,7 @@
  * @see docs/features/today.md 남은 스케줄과 공유 컨텐츠
  */
 
-import { Image as CoverImage } from 'expo-image'
-import { Image, View } from 'react-native'
+import { View } from 'react-native'
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg'
 
 import { Badge, CheckIcon, difficultyBadgeStyle, DoneShade, Text } from '../../../components/atoms'
@@ -22,9 +21,8 @@ import { questMarkOf, type QuestMark } from '@maple-routine/core/features/remain
 import type { ChecklistBoss, ChecklistQuest } from '@maple-routine/core/features/remaining-schedule/remaining-schedule'
 import { bossPortraitAssetIdOf } from '@maple-routine/core/lib/boss/bosses'
 import { questColorsOf } from '@maple-routine/tokens/quest-color'
-import { imageNaturalSize } from '../../../lib/image-aspect'
-import { imageCropStyle, resolveImageCropLayout } from '../../../lib/image-crop-layout'
 import { useThemeMode } from '../../../theme/context'
+import { ContentIconImage } from './ContentIconImage'
 import {
   CHIP_ICON_PX,
   DONE_BOSS_PORTRAIT_PX,
@@ -37,24 +35,6 @@ import {
 
 type IconMark = Extract<QuestMark, { kind: 'icon' }>
 type TextMark = Extract<QuestMark, { kind: 'text' }>
-
-/** 지역 아이콘 그림. 크기 · 모서리 · 바탕은 감싸는 상자가 정한다 */
-function QuestImage(props: { mark: IconMark }): React.JSX.Element {
-  const { image, crop } = props.mark
-  const layout = resolveImageCropLayout(crop, imageNaturalSize(image))
-
-  return layout.kind === 'cover' ? (
-    <CoverImage
-      testID="schedule-quest-icon-image"
-      source={image}
-      contentFit="cover"
-      contentPosition={layout.position}
-      style={imageCropStyle(layout)}
-    />
-  ) : (
-    <Image testID="schedule-quest-icon-image" source={image} resizeMode="stretch" style={imageCropStyle(layout)} />
-  )
-}
 
 /** 남은 퀘스트의 이름표. 바탕과 글자는 아이콘의 색이고, 색을 모르면 테마의 색이다 */
 function QuestChip(props: { quest: ChecklistQuest; mark: IconMark }): React.JSX.Element {
@@ -74,7 +54,7 @@ function QuestChip(props: { quest: ChecklistQuest; mark: IconMark }): React.JSX.
         // RN 의 `<Image>` 는 부모의 둥근 모서리에 저절로 잘리지 않아 상자가 자른다.
         className="shrink-0 overflow-hidden rounded-[5px]"
       >
-        <QuestImage mark={mark} />
+        <ContentIconImage testID="schedule-quest-icon-image" image={mark.image} crop={mark.crop} />
       </View>
       <Text
         numberOfLines={1}
@@ -126,7 +106,7 @@ function DoneQuestIcon(props: { quest: ChecklistQuest; mark: IconMark }): React.
       style={{ width: DONE_QUEST_PX, height: DONE_QUEST_PX }}
       className="shrink-0 overflow-hidden rounded-[7px] bg-surface-2"
     >
-      <QuestImage mark={props.mark} />
+      <ContentIconImage testID="schedule-quest-icon-image" image={props.mark.image} crop={props.mark.crop} />
       <DoneShade testID="schedule-done-check" checkClassName="h-[13px] w-[13px]" />
     </View>
   )

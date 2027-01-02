@@ -39,9 +39,9 @@ docs/
 | `auth` | [features/auth.md](./features/auth.md) | API 키 · 넥슨 로그인 · 로그인 뒤 기록 받기 모달 · 웹 로그인 창 · 인증 알림 창 | [[ADR-024]] · [[ADR-025]] · [[ADR-307]] · [[ADR-335]] · [[ADR-427]] |
 | `app-entry` | [features/app-entry.md](./features/app-entry.md) | 온보딩 · 첫 화면 · 웹 비로그인 홈 · 웹 부팅 · 주소 막기 · 온보딩 창 · 휴대폰 기록 먼저 올리기 · 이전 기기 기록 먼저 올리기 | [[ADR-026]] · [[ADR-027]] · [[ADR-099]] · [[ADR-307]] · [[ADR-335]] · [[ADR-458]] · [[ADR-427]] |
 | `tutorial` | [features/tutorial.md](./features/tutorial.md) | 페이지에 처음 들어왔을 때 보여 주는 튜토리얼의 단계와 문구 · 뜨는 때 · 다시 보기 | [[ADR-564]] |
-| `settings` | [features/settings.md](./features/settings.md) | 더보기 · 설정 · 데이터 삭제 · 웹 더보기 페이지 · 개발 노트 · 문의 창 | [[ADR-052]] · [[ADR-053]] · [[ADR-335]] · [[ADR-416]] · [[ADR-523]] |
+| `settings` | [features/settings.md](./features/settings.md) | 더보기 · 설정 · 데이터 삭제 · 웹 더보기 페이지 · 개발 노트 · 문의 · 웹 공지와 개발 노트와 FAQ 페이지 | [[ADR-052]] · [[ADR-053]] · [[ADR-335]] · [[ADR-416]] · [[ADR-523]] |
 | `theme` | [features/theme.md](./features/theme.md) | 테마 · 색 토큰 · 배경 그림 | [[ADR-054]] · [[ADR-055]] |
-| `notice` | [features/notice.md](./features/notice.md) | 운영자 공지 · 넥슨 공지 · 웹 공지 줄 · 소식 창 | [[ADR-057]] · [[ADR-335]] |
+| `notice` | [features/notice.md](./features/notice.md) | 운영자 공지 · 넥슨 공지 · 웹 공지 줄 · 소식 창 · 웹 공지 페이지 | [[ADR-057]] · [[ADR-335]] · [[ADR-416]] |
 | `notifications` | [features/notifications.md](./features/notifications.md) | 로컬 알림 · 공지 푸시 | [[ADR-056]] |
 | `live-update` | [features/live-update.md](./features/live-update.md) | OTA 업데이트 | [[ADR-011]] · [[ADR-012]] |
 | `splash` | [features/splash.md](./features/splash.md) | 스플래시 · 앱 아이콘 | [[ADR-013]] |
@@ -67,7 +67,7 @@ docs/
 
 ## 작업마다 볼 문서
 
-- **작업을 시작할 때**: [[ADR-188]] 결정 11 · 12. 이슈 마일스톤으로 운영 버전 · 릴리즈 대기 버전 · 새 버전 가운데 어느 버전의 일인지 먼저 정한다. 운영 버전의 고침은 hotfix, 릴리즈 대기 버전의 고침은 `patch/x.y.z`, 새 버전의 작업은 develop 이다.
+- **작업을 시작할 때**: [[ADR-188]] 결정 11 · 12 · 21. 이슈 마일스톤으로 운영 버전 · 릴리즈 대기 버전 · 새 버전 가운데 어느 버전의 일인지 먼저 정한다. 운영 버전의 고침은 hotfix, 릴리즈 대기 버전의 고침은 `patch/x.y.z`, 새 버전의 작업은 develop 이다. 이슈 제목 앞에는 앱 · 웹 · 서버 가운데 어디의 일인지 적는다.
 - **맥에서 파일을 만드는 작업을 시작할 때와 끝낼 때**: [[ADR-188]] 결정 18. 시작하기 전에 외장 SSD(`/Volumes/MapleDev`)가 열려 있는지 보고, 없으면 어떻게 할지 사용자에게 묻는다. 끝나면 그 작업의 워크트리와 임시 파일을 지우고, 남기면 이유와 지워도 되는 때를 적는다.
 - **사용자에게 물을 것이 생겼을 때**: [[ADR-188]] 결정 10. 묻기 전에 그 주제의 ADR 결정과 문서, 지금 코드, 실제 값을 모두 확인하고, 다듬은 질문을 한 번에 낸다.
 - **작업 중에 잘못된 문서 · 주석, 린트 경고, 실패하는 테스트를 찾았을 때**: [[ADR-188]] 결정 13. 지금 작업과 관계가 없어도 같은 작업에서 고친다. 보고만 하고 넘어가지 않는다.

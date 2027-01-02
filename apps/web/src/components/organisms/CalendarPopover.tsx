@@ -160,7 +160,7 @@ export function CalendarPopover({
           disabled={busy}
           aria-busy={busy}
           onClick={() => onConfirm(pending)}
-          className="relative rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent-ink"
+          className="relative rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-ink"
         >
           {/* 글자를 지우면 알약 폭이 바뀐다. 숨기기만 하고 자리를 둔다 */}
           <span className={busy ? 'invisible' : undefined}>확인</span>

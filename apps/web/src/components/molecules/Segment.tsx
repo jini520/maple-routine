@@ -54,7 +54,7 @@ export function Segment<T extends string>({
             onClick={() => onSelect(option)}
             className={`rounded-full whitespace-nowrap ${fill ? 'flex-1' : ''} ${SIZE_CLASS[size]} ${
               on
-                ? `bg-control-thumb text-text shadow-[0_1px_3px_rgba(0,0,0,0.12)] ${size === 'sm' ? 'font-semibold' : 'font-bold'}`
+                ? 'bg-control-thumb font-semibold text-text shadow-[0_1px_3px_rgba(0,0,0,0.12)]'
                 : `${disabled ? '' : 'hover:text-text'} ${size === 'md' || size === 'lg' ? 'text-text-muted' : 'text-control-ink-off'}`
             }`}
           >

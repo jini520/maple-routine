@@ -14,10 +14,12 @@ import { AddMenu, type AddMenuItem } from '../../components/organisms/AddMenu'
 import { CalendarGrid } from '../../components/organisms/CalendarGrid'
 import { LedgerDayColumns } from '../../components/organisms/LedgerDayColumns'
 import { PeriodSummary } from '../../components/organisms/PeriodSummary'
+import { SpeedDial } from '../../components/organisms/SpeedDial'
 import { CashbookBody } from '../../components/templates/CashbookBody'
+import { useFrame } from '../../frame/use-frame'
 
-/** 빈 열 안내의 둘째 줄. 웹은 머리 줄의 버튼이 기록을 더하는 곳이다. 떠 있는 ＋ 는 머리 줄이 안 보일 때만 선다 */
-const EMPTY_HINT = '‘＋ 기록 추가’ 를 눌러 적어 보세요'
+/** 빈 열 안내의 둘째 줄. 넓은 폭은 제목 줄의 버튼이, 1024 미만은 떠 있는 ＋ 가 기록을 더하는 곳이다 */
+export const EMPTY_HINT = { wide: '‘＋ 기록 추가’ 를 눌러 적어 보세요', narrow: '아래 ＋ 를 눌러 적어 보세요' } as const
 
 /** 기록 추가 메뉴. 앱의 떠 있는 ＋ 와 같은 두 항목이다 */
 export const RECORD_ITEMS: readonly AddMenuItem<'income' | 'spend'>[] = [
@@ -37,7 +39,7 @@ export interface CashbookViewProps {
   readonly expandedKey: string | null
   /** 기록을 받지 못했으면 다시 받는 함수. 있으면 안내만 서고 `기록 추가` 도 서지 않는다 */
   readonly onRetry?: () => void
-  /** `기록 추가` 를 감싼 요소. 화면 밖으로 굴러 나갔는지 배선이 본다 */
+  /** 넓은 폭의 `기록 추가` 를 감싼 요소. 화면 밖으로 굴러 나갔는지 배선이 본다 */
   readonly addRef?: RefObject<HTMLSpanElement | null>
   /** 기록 추가 메뉴를 연 채로 그리는가. 튜토리얼의 데모 화면이 준다 */
   readonly menuOpened?: boolean
@@ -53,8 +55,8 @@ export interface CashbookViewProps {
 }
 
 /**
- * 가계부 페이지의 그리는 부분. 기간 상태와 받은 기록으로 기간 합계 · 달력 · 고른 날의 두 열을 채운다. 기록은 배선(`CashbookHost`)이 읽고,
- * 튜토리얼의 데모 화면은 지어낸 기록을 준다.
+ * 가계부 페이지의 그리는 부분. 기간 상태와 받은 기록으로 기간 합계 · 달력 · 고른 날의 두 열을 채운다. 1024 미만은 떠 있는 ＋ 도 함께 그린다.
+ * 기록은 배선(`CashbookHost`)이 읽고, 튜토리얼의 데모 화면은 지어낸 기록을 준다.
  *
  * @example <CashbookView faq={faq} fetchedAt={fetchedAt} period={period} amounts={amounts} dayRecords={dayRecords} … />
  */
@@ -62,12 +64,13 @@ export function CashbookView({ addRef, ...props }: CashbookViewProps) {
   const { period, amounts, dayRecords, onRetry } = props
   const { isWeekly, weeks } = period
   const sums = periodTotals(weeks, amounts)
-  return (
+  const wide = useFrame() === 'wide'
+  const body = (
     <CashbookBody
       faq={props.faq}
       caption={formatFetchedAt(props.fetchedAt)}
       actions={
-        onRetry !== undefined ? undefined : (
+        !wide || onRetry !== undefined ? undefined : (
           <span ref={addRef} className="flex">
             <AddMenu label="기록 추가" triggerLabel="기록 추가" items={RECORD_ITEMS} onSelect={props.onAdd} opened={props.menuOpened} />
           </span>
@@ -108,7 +111,7 @@ export function CashbookView({ addRef, ...props }: CashbookViewProps) {
             rows={mergeDayRows(dayRecords)}
             totals={dayTotalsOf(dayRecords)}
             expandedKey={props.expandedKey}
-            emptyHint={EMPTY_HINT}
+            emptyHint={wide ? EMPTY_HINT.wide : EMPTY_HINT.narrow}
             onToggle={props.onToggleRow}
             onOpenRecord={props.onOpenRecord}
             canOpenRecord={props.canOpenRecord}
@@ -117,5 +120,11 @@ export function CashbookView({ addRef, ...props }: CashbookViewProps) {
         )
       }
     />
+  )
+  return (
+    <>
+      {body}
+      {wide || onRetry !== undefined ? null : <SpeedDial label="기록 추가" items={RECORD_ITEMS} onSelect={props.onAdd} opened={props.menuOpened} />}
+    </>
   )
 }

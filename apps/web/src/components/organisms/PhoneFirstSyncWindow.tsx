@@ -62,7 +62,7 @@ export function PhoneFirstSyncWindow({
       <Button variant="primary" onClick={onRecheck} busy={checking} className="w-full">
         다시 확인
       </Button>
-      <button type="button" onClick={onStartWithoutPhone} className="self-center py-1 text-sm font-bold text-text-muted">
+      <button type="button" onClick={onStartWithoutPhone} className="self-center py-1 text-sm font-semibold text-text-muted">
         휴대폰 없이 웹에서 시작하기
       </button>
     </ModalFrame>

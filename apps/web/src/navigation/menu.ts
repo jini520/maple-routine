@@ -2,8 +2,9 @@
  * 웹 상단 바의 1차 · 2차 메뉴 표와, 주소로 지금 묶음과 칸을 찾는 함수.
  *
  * 묶음과 그 이름은 앱 하단 바(`BAR_GROUPS`)와 같다. 앱을 쓰던 사람이 같은 자리에서 찾게 하려는 것이다. 하위 칸은 웹이 다르다.
- * 인벤토리는 페이지가 아니라 떠 있는 창이라 빠지고, 거래 내역은 가계부 아래가 아니라 따로 페이지라 칸이 있다. 유틸리티 도구와 보스
- * 관리는 앱에서 도구 목록 · 보스 화면 안의 하위 화면이지만 웹은 2차 메뉴 칸으로 오간다.
+ * 거래 내역은 가계부 아래가 아니라 따로 페이지라 칸이 있다. 유틸리티 도구와 보스 관리는 앱에서 도구 목록 · 보스 화면 안의 하위
+ * 화면이지만 웹은 2차 메뉴 칸으로 오간다. 인벤토리는 폭 1024 미만에서만 페이지이고 넓은 폭에서는 떠 있는 창이라, 그 칸은 넓은 폭의
+ * 2차 메뉴에 보이지 않는다.
  *
  * 주소는 앱 경로 표(`ROUTE_TABLE`)의 `path` 를 쓴다. 저장소 루트의 `__tests__/web-routes.test.ts` 가 견준다.
  */
@@ -14,6 +15,8 @@ import type { QuickLinkId } from '@maple-routine/core/types/quick-links'
 export interface WebMenuSub {
   readonly label: string
   readonly path: string
+  /** 폭 1024 미만에서만 페이지인 칸. 넓은 폭의 2차 메뉴가 숨긴다 */
+  readonly narrowOnly?: true
 }
 
 export interface WebMenuGroup {
@@ -46,7 +49,13 @@ export const WEB_MENU: readonly WebMenuGroup[] = [
   group(
     'ledger',
     '/profit',
-    [sub('profit', '/profit'), sub('cashbook', '/cashbook'), sub('trade-history', '/cashbook/trades'), sub('stats', '/stats')],
+    [
+      sub('profit', '/profit'),
+      sub('cashbook', '/cashbook'),
+      sub('trade-history', '/cashbook/trades'),
+      sub('stats', '/stats'),
+      { ...sub('inventory', '/inventory'), narrowOnly: true },
+    ],
     true,
   ),
   group('utility', '/utility', [

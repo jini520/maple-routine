@@ -391,7 +391,8 @@
 | `apps/web/tailwind.config.cjs` | `packages/tokens/typography.cjs` 의 글자 계단을 Tailwind 에 넘긴다. `globals.css` 가 `@config` 로 읽는다 |
 | `apps/web/src/theme/theme-boot.ts` | 첫 그림 전에 `<html data-theme>` 을 거는 스크립트(`THEME_BOOT_SCRIPT`)와 고른 테마의 저장 키 |
 | `apps/web/src/components/atoms/icons.tsx` | `MapleLeaf` · `BackpackIcon` · `KakaoTalkIcon` · `ProfitIcon` · `QuestionMarkGlyph`(동그라미 없는 물음표. 드롭 기록 창의 상자 표식). 좌표는 앱과 같은 `packages/tokens/icon-paths.ts` 다 |
-| `apps/web/src/components/atoms/InventoryButton.tsx` | 오른쪽 아래에 떠 있는, 인벤토리를 여닫는 가방 단추 |
+| `apps/web/src/components/atoms/InventoryButton.tsx` | 넓은 폭의 오른쪽 아래에 떠 있는, 인벤토리를 여닫는 가방 단추 |
+| `apps/web/src/components/atoms/FloatingButton.tsx` | 1024 미만의 페이지에서 오른쪽 아래에 떠 있는 지름 56 단추. 인벤토리의 ＋ · 파티 시간 정하기 · 아이템 가격 입력이 쓴다. 같은 자리에 ＋ 가 있으면 그 위 12 에 선다(`upper`). 원과 아이콘의 모양은 `SpeedDial` 의 ＋ 도 함께 쓴다 |
 | `apps/web/src/components/molecules/BrandLogo.tsx` | 단풍잎과 `메이플 루틴` 글자. 글자는 앱 스플래시와 같은 메이플스토리 서체를 그린 그림(`Wordmark`)이다. 상단 바는 큰 것(잎 28 · 글자 18), footer 와 메뉴 서랍은 잎 24 · 글자 16 을 쓴다. 좁은 폭의 머리도 잎 24 · 글자 16 이다 |
 | `apps/web/src/components/atoms/Wordmark.tsx` | `packages/tokens/splash-wordmark.ts` 의 글자 패스로 그린 `메이플 루틴`. 높이를 받고, 윤곽선 두께는 앱 스플래시와 같다. 로고와 로그인 창의 이름 묶음이 쓴다 |
 | `apps/web/src/components/molecules/SubTabs.tsx` | 상단 바 둘째 줄의 2차 메뉴(`SubTabs`). 좁은 폭에서는 그 대신 지금 페이지 한 줄로 접고 눌러 펴는 `SubTabsFold` 가 선다 |
@@ -408,6 +409,7 @@
 | `apps/web/src/components/organisms/TutorialScene.tsx` | 튜토리얼의 그림. 가이드를 볼지 묻는 첫 화면의 말풍선(`TutorialIntroBubble`), 동작 하나의 어두운 바탕 · 밝힌 곳 · 대표 캐릭터 · 말풍선 · 손가락(`TutorialScene`), 화면 오른쪽 위의 `튜토리얼 종료하기`(`TutorialExit`)다. 가리킬 곳을 재고 키를 가로채는 일은 배선 `app/tutorial/tutorial-ask.tsx` 와 `tutorial-layer.tsx` 가 한다([[ADR-564]] 결정 5 · 11) |
 | `apps/web/src/components/organisms/WebModal.tsx` | 가운데 모달의 틀. 폭 400 · 480 · 720, 오른쪽 위 X · 창 밖 누르기 · Esc 로 닫는다([[ADR-335]] 결정 4). 버튼 줄(`footer`)은 스크롤 밖 맨 아래에 남는다. `onOpenFaq` 를 주면 제목 옆에 그 자리의 FAQ 를 여는 물음표가 선다 |
 | `apps/web/src/components/molecules/ModalActions.tsx` | 창 아래 버튼 줄. 창 폭의 주 버튼과 그 아래 글자 한 줄(빨간 `danger` · 흐린 글자 · 바깥 링크)이다. 알림 창도 같은 글자 줄을 쓴다. 저장을 기다리는 동안 누른 쪽(주 버튼이나 글자 줄)이 `busy` 로 글자를 가리고 스피너를 그리며, 다른 쪽은 `disabled` 로 잠긴다 |
+| `apps/web/src/components/molecules/NewsColumn.tsx` | 비로그인 홈과 더보기에 나란히 서는 칸. 굵은 16 제목 · 오른쪽 끝의 `전체` · 이름과 날짜의 글 한 줄(`NewsLine`)이다 |
 | `apps/web/src/components/molecules/WidgetPanel.tsx` | 위젯 판. `panel` 색 · 모서리 24 에 왼쪽 위 제목(굵은 12, `text-muted`)과 오른쪽 끝 자리를 둔다([[ADR-335]] 결정 26) |
 | `apps/web/src/components/molecules/Segment.tsx` · `PageDots.tsx` | 앱 세그먼트와 같은 모양의 고르개(글자 11 의 `xs` · 글자 12 의 `sm` · 글자 12 에 큰 칸인 `md` · `lg` · 앱 `md` 와 같은 칸에 글자 12 인 `card`. `xs` 는 가계부 금액 팝오버의 단위와 통계 카드 제목 줄, `card` 는 판매 분배금 계산기 카드 안의 줄과 MASPI 의 장비 · 소비 · 기간이다. `fill` 이면 칸이 판 폭을 똑같이 나눈다) · 쪽 점(한 쪽이면 그리지 않는다) |
 | `apps/web/src/components/atoms/DifficultyBadge.tsx` | 보스 난이도 배지. 색은 앱 `Badge` 와 같은 `packages/tokens/difficulty-badge.ts` 다. 그림 카드 줄에는 `card` 크기를 쓰고, 난이도 고르개의 접힌 배지는 끝에 `>` 를 단다 |
@@ -421,16 +423,17 @@
 | `apps/web/src/components/atoms/CropImage.tsx` · `apps/web/src/lib/image-crop.ts` | 게임 데이터 그림 상자. 서버가 크롭대로 잘라 둔 그림은 CSS `cover` 로 덮고, 자른 그림이 없으면 원본을 크롭 표의 숫자대로 CSS 배경 크기 · 자리에 놓는다([[ADR-020]] 결정 19) |
 | `apps/web/src/components/atoms/WorldEmblem.tsx` | 월드 엠블럼. 엠블럼이 없는 월드는 그리지 않거나, 폭을 주면 빈 자리를 남긴다 |
 | `apps/web/src/components/organisms/PageTitleRow.tsx` | 페이지 본문 맨 위의 제목 줄. 상단 바에 자기 메뉴가 없는 페이지(설정)는 제목 앞에 ← 를 둔다. 굵은 24 제목과 FAQ 물음표(문항 묶음이 없으면 그리지 않는다), 그 사이의 배지(MASPI 의 `beta`), 그 아래에 값을 받은 시각 같은 흐린 한 줄(주지 않으면 두지 않는다), 오른쪽에 세그먼트 · ＋ 같은 할 일을 둔다 |
-| `apps/web/src/components/organisms/ScheduleCard.tsx` | 스케줄러 페이지의 캐릭터 가로 한 줄 판. 왼쪽 136 칸에 머리(얼굴 44 · 월드 · 이름 · `Lv.n`)와 그 아래 관리 단추, 오른쪽에 묶음 줄과 판 안 안내 · 조회 불가 안내다. 묶음 줄(`TileGroups`)은 남은 폭에 들지 않는 묶음을 다음 줄로 내리고, 묶음(`TileGroup`)은 제목 아래 타일을 7개까지 한 줄, 8개부터 두 줄로 놓는다([[ADR-335]] 결정 7). 컨텐츠 · 보스 스케줄러가 같이 쓴다 |
-| `apps/web/src/components/molecules/ScheduleTile.tsx` | 스케줄러 판의 136 × 74 그림 타일. 그림은 위에서 아래로 사라지고 오른쪽 위 모서리에 그늘을 깐다. 오른쪽 위에 큰 숫자 글자(`TileNumber`) · 흐린 글자(`TileWord`), 왼쪽 아래에 이름 한 줄(`TileNameLine`, 넘치면 말줄임표)이다. 완료는 왼쪽 위 `CLEAR`(Kalam)와 흐리기이고, 완료가 아니면 표시가 없다([[ADR-335]] 결정 7) |
+| `apps/web/src/components/organisms/ScheduleCard.tsx` | 스케줄러 페이지의 캐릭터 판과 판 목록. 판(`ScheduleCard`)은 맨 위 한 줄에 머리(얼굴 44 · 월드 · 이름 · `Lv.n`)와 관리 단추, 그 아래에 묶음 줄이나 판 안 안내 · 조회 불가 안내다. 중간 폭은 판 폭 752 부터 머리와 관리 단추가 왼쪽 136 칸이다. 판 목록(`ScheduleCards`)은 넓은 폭에서 판의 폭을 타일 수에 맞춰 한 줄에 셋까지, 중간 폭에서 하나씩 놓는다. 묶음 줄(`TileGroups`)은 남은 폭에 들지 않는 묶음을 다음 줄로 내리고, `stacked` 면 묶음마다 다른 줄이다(보스). 묶음(`TileGroup`)은 제목 아래 타일을 넓은 폭에서 판이 받은 칸 수만큼 왼쪽부터 놓고, 중간 폭에서 폭 136 으로 고르게 나눠 놓는다([[ADR-335]] 결정 7 · [[ADR-493]] 결정 2). 좁은 폭에서는 묶음을 위아래로 쌓고 타일을 한 줄에 둘씩 놓는다([[ADR-493]] 결정 2). 컨텐츠 · 보스 스케줄러가 같이 쓴다 |
+| `apps/web/src/components/molecules/ScheduleTile.tsx` | 스케줄러의 높이 74 그림 타일. 폭은 묶음의 열을 따른다(넓은 폭은 판을 채우고, 중간 폭은 136). 그림은 위에서 아래로 사라지고 오른쪽 위 모서리에 그늘을 깐다. 오른쪽 위에 큰 숫자 글자(`TileNumber`) · 흐린 글자(`TileWord`), 왼쪽 아래에 이름 한 줄(`TileNameLine`, 넘치면 말줄임표)이다. 완료는 왼쪽 위 `CLEAR`(Kalam)와 흐리기이고, 완료가 아니면 표시가 없다([[ADR-335]] 결정 7) |
 | `apps/web/src/components/atoms/RowArt.tsx` | 56 높이 그림 줄의 왼쪽에 반투명(50%, 흐린 줄은 20%)으로 깔고 오른쪽으로 흐려지는 그림 |
 | `apps/web/src/components/atoms/CheckBox.tsx` | 체크 네모. 앱 `CheckBox` 와 같다. 켜면 `accent`, 꺼진 칸은 글자색 14%. 그림 카드 위(`onMedia`)는 그림 위 글자색 14% 이고, 56 높이 그림 줄에는 22 로 크게 쓴다 |
 | `apps/web/src/components/organisms/LoadingWindow.tsx` · `TaskWindows.tsx` · `molecules/ProgressMeter.tsx` | 불러오는 창 · 작업 진행 창 · 이어서 하기 창(모두 400, 닫을 수 없다)과 그 창들이 같이 쓰는 막대 · `끝난 수 / 전체` · 백분율 줄. 전체를 모르면 숫자 자리에 `-` 다 |
 | `apps/web/src/components/organisms/ToastStack.tsx` | 토스트. 화면 위 가운데(위 16)에 쌓이고 창보다 위에 선다. 판은 `popover` 색 · 모서리 14 · 팝오버와 같은 그림자이고, 성공 · 안내 · 실패는 왼쪽 28 아이콘 원의 색(`success` · `fall` · `rise` 와 그 옅은 색)으로 가른다. 폭은 320 ~ 480 이고 긴 문구는 낱말 단위로 줄을 바꾼다([[ADR-427]] 결정 1). 앱과 달리 남은 시간 링은 없다 |
-| `apps/web/src/components/organisms/NoticeModal.tsx` | 알림 창(400). 아이콘 원 · 제목 · 설명 · 주 버튼과 그 아래 글자 한 줄. 아이콘을 주지 않으면 원 없이 제목부터 선다. 가운데 맞춘 설명은 낱말 단위로 줄을 바꾼다 |
+| `apps/web/src/components/organisms/NoticeModal.tsx` | 알림 창(400). 아이콘 원 · 제목 · 설명 · 주 버튼과 그 아래 글자 한 줄. 아이콘을 주지 않으면 원 없이 제목부터 선다. 가운데 맞춘 설명은 낱말 단위로 줄을 바꾼다. 화면보다 길어지면 내용 칸만 스크롤한다 |
 | `apps/web/src/components/atoms/RadioMark.tsx` | 하나만 고르는 칸의 18 동그라미. 고르면 `accent` 에 체크, 아니면 흐린 테두리다. 테마 칸과 스케줄 관리 방법 칸이 쓴다 |
-| `apps/web/src/components/organisms/AddMenu.tsx` | 제목 줄 오른쪽 끝의 ＋ 와 그 아래로 펴지는 메뉴. 앱의 떠 있는 ＋ 자리다. 가계부는 이 ＋ 가 화면 밖으로 나가면 오른쪽 아래에 `SpeedDial` 을 함께 띄운다 |
+| `apps/web/src/components/organisms/AddMenu.tsx` | 제목 줄 오른쪽 끝의 ＋ 와 그 아래로 펴지는 메뉴. 앱의 떠 있는 ＋ 자리이고 넓은 폭에만 있다. 넓은 폭의 가계부는 이 ＋ 가 화면 밖으로 나가면 오른쪽 아래에 `SpeedDial` 을 함께 띄운다. 1024 미만은 처음부터 `SpeedDial` 을 띄운다([[ADR-335]] 결정 37) |
 | `apps/web/src/components/molecules/PeriodStepper.tsx` | 기간 이동 줄. 앱 `PeriodStepper` 와 같은 차례(이번으로 · 이전 · 이름 · 다음 · 이번으로)이고 쓸 수 없는 쪽은 흐리다. 제목 옆에 서는 작은 크기(`sm`)는 화살표 바탕이 `panel` 이다. 두 크기 모두 좁은 폭에서는 앱의 크기(버튼 폭 32 · 이름 14 · 날짜 11)로 준다 |
+| `apps/web/src/components/molecules/InfoStrip.tsx` · `apps/web/src/components/organisms/StatusStrips.tsx` | 본문 맨 위의 안내 띠와, 결산 띠 · 점검 띠를 차례로 세우는 묶음. 페이지마다 어느 띠가 서는지는 배선 `app/status-strips-host.tsx` 가 정한다. 넓음 · 중간은 본문 폭의 모서리 14 판, 좁음은 화면 양 끝까지 닿는 띠다. 색은 앱 `InfoStrip` 과 같은 `settlement-*` 다([[ADR-335]] 결정 39) |
 | `apps/web/src/components/atoms/HologramSheen.tsx` · `AuroraText.tsx` · `molecules/ValuableDropMark.tsx` | 고가 드롭의 홀로그램 빛 · 오로라 글자 · 고가 드롭 그림 묶음. 앱 부품과 같은 `packages/tokens/aurora.ts` 의 색이다. 빛은 두 띠가 CSS 로 5초마다 흐르고 움직임 줄이기를 켜면 멈춘다 |
 | `apps/web/src/components/atoms/SegmentedRing.tsx` · `molecules/CharacterPortrait.tsx` | 처치 한도만큼 쪼갠 칸 링과 그 링을 두른 얼굴 44. 앱 `SegmentedRing` 처럼 12시에서 반시계로 찬다. 주간 보스 수입 계산기의 캐릭터 카드는 처치 대신 고른 주간 보스 수를 채우고, 읽기 글도 `고른 주간 보스 n / 12` 다 |
 | `apps/web/src/components/atoms/IconBadge.tsx` | 안내 판의 아이콘 원. lucide 아이콘과 직접 그린 아이콘(`ProfitIcon`)을 같은 크기로 담는다 |
@@ -467,7 +470,8 @@
 | 컨트롤 | `control-track` · `control-thumb` · `control-ink-off` |
 | 차트 | `donut-slice-0` ~ `4` · `stats-slice-rise-0` ~ `4` · `stats-slice-rise-rest` · `stats-slice-fall-0` ~ `4` · `stats-slice-fall-rest` |
 | 그림 위 | `media-surface` · `media-surface-2` · `media-ink` · `media-ink-muted` · `media-clear`. 어두운 그림 위에 서서 라이트 · 다크가 같다. `media-clear` 는 스케줄러 타일의 완료 `CLEAR` 다 |
-| 스토어 업데이트 배지 | `third-tint` · `third-ink`. 개발 노트 창의 `스토어 업데이트 필요` 배지이고, 앱 `third` 와 같아 라이트 · 다크가 같다 |
+| 안내 띠 | `settlement-tint` · `settlement-ink` · `settlement-ink-muted` · `settlement-mark`. 본문 맨 위의 점검 · 결산 띠만 쓴다. 앱과 이름 · 값이 같다([[ADR-335]] 결정 39) |
+| 스토어 업데이트 배지 | `third-tint` · `third-ink`. 개발 노트 버전 카드의 `스토어 업데이트 필요` 배지이고, 앱 `third` 와 같아 라이트 · 다크가 같다 |
 
 Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰면 라이트 · 다크 한쪽에서만 맞는 색이 생기기 때문이다. 다크 값은
 `:root[data-theme='dark']` 에 같은 이름으로 다시 적는다.
@@ -502,7 +506,7 @@ Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰
 가운데로 창이 한 번 옮겨 가기 때문이다.
 
 화면에 고정된 판(`fixed`)은 `<body>` 가 아니라 화면을 기준으로 서서 본문이 비운 폭을 받지 못한다. 오른쪽 끝이나 가운데에 붙는 판은
-클래스에서 `--scrollbar-gap` 만큼 오른쪽을 더 띄운다. 기록 추가 단추(`SpeedDial` 의 `right-[calc(1.5rem+var(--scrollbar-gap))]`)와
+클래스에서 `--scrollbar-gap` 만큼 오른쪽을 더 띄운다. 떠 있는 단추(`FloatingButton` · `SpeedDial` 의 `right-[calc(1.5rem+var(--scrollbar-gap))]`)와
 토스트(`ToastStack` 의 `pr-[calc(1rem+var(--scrollbar-gap))]`)가 그렇다. 잠그지 않은 동안 값은 0 이다. 왼쪽 · 위 좌표로 서는 판(인벤토리 창 ·
 팝오버)과 화면을 덮는 막은 움직여 보이지 않아 띄우지 않는다. `theme/__tests__/scroll-lock.test.tsx` 가 오른쪽 끝이나 가운데에 붙는 고정
 판을 찾아 모두 띄우는지 본다.
@@ -524,7 +528,7 @@ Tailwind 기본 색(`red-500` 등)은 지웠다. 표에 없는 색을 골라 쓰
 모든 자리는 커서를 바로 적지 않고 변수를 읽는다. 기본 · 글자 칸 · 단추 · 링크는 `globals.css` 의 기본 층 규칙으로, 나머지는 그 자리의
 클래스로 읽는다. 기본 층은 문서(`:root`)에 기본 커서를 걸고 모든 요소가 그것을 이어받게 한다. 브라우저 기본 스타일이 `label` ·
 `select` · 막힌 단추 · 체크 칸에 시스템 화살표를, 글자 칸에 시스템 I 를 다시 걸기 때문이다. 클래스는 기본 층보다 위라 단추에 달아도
-이긴다. 캐릭터 관리와 파티 스케줄 보스 줄의 끌어 옮기는 손잡이는 `cursor-grab` 의 시스템 커서 그대로다. 스크롤 막대 위도 브라우저의
+이긴다. 캐릭터 관리의 끌어 옮기는 손잡이와 스케줄 창에서 끄는 보스 초상은 `cursor-grab` 의 시스템 커서 그대로다. 스크롤 막대 위도 브라우저의
 시스템 화살표다. 페이지 막대는 브라우저가 페이지 위에 덧그려 그 위에 그림 커서를 그릴 수 없어, 막대 커서는 두지 않았다.
 
 Tailwind v4 의 기본 스타일은 단추 커서를 화살표로 두어, 기본 층 규칙이 없으면 모든 단추가 화살표로 보인다. 단추마다 클래스를 달면 빠뜨린
@@ -570,7 +574,7 @@ Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지 않�
 | 위 여백 | 24 | 24 | 없다 |
 | 양옆 여백 | 24 | 24 | 없다. 머리 · footer 와 페이지 본문이 양옆 16 을 둔다 |
 | 상단 바(`WebTopBar`) | 86. 2차 메뉴가 없는 페이지도 같다([[ADR-335]] 결정 27) | 140(로고 줄 46 · 8 · 캡슐 46 · 8 · 2차 메뉴 32) | 머리 56. 하위 페이지를 보고 있으면 그 아래 2차 메뉴 줄(위 4 · 접힌 줄 40 · 아래 8) |
-| 공지 줄(`WebNoticeBar`) | 위 13 · 높이 54 · 아래 19. 앱 공지가 없어도 자리는 그대로 둔다 | 넓음과 같다 | 없다 |
+| 공지 줄(`WebNoticeBar`) | 위 13 · 높이 54 · 아래 19. 앱 공지가 없어도 자리는 그대로 둔다 | 넓음과 같다. 창 700 미만은 발행일을 뺀다 | 없다 |
 | 맨 위 광고 | 970 × 90 · 아래 19 | 728 × 90(창 776 미만은 468 × 60) · 아래 19 | 머리 아래 12 에 320 × 100 · 아래 12 |
 | 본문 끝 광고 | 없다 | 본문 아래 48 에 맨 위와 같은 크기 | 본문 아래 48 에 300 × 250 |
 | footer(`WebFooter`) | 본문 아래 48. 단풍잎 칸은 footer 위끝에서 228 아래에 높이 120 이다 | 넓음과 같다 | 본문 아래 48. 세 열을 두 열로 접는다. 단풍잎 칸은 footer 위끝에서 430 아래다(저작 고지가 두 줄이면 448) |
@@ -595,8 +599,8 @@ Chrome 은 그림이 스크롤 막대를 뺀 화면 안에 다 들어오지 않�
 것은 그대로 된다([[ADR-335]] 결정 37).
 
 footer 는 로고와 소개 한 줄, `안내` · `문의 · 버그 제보` · `앱 받기` 링크 열, 저작권과 NEXON 출처 · 비제휴 고지, 흩뿌린 단풍잎 열다섯이다.
-바깥 주소는 앱과 같은 core 의 `constants/links.ts` 에서 가져오고 새 탭에서 연다. `개발 노트` 는 페이지가 아니라 더보기와 같은 개발 노트
-창을 연다(`features/settings.md` 의 `## 웹`). 단풍잎은 `accent` 색이고, 자리 · 크기 · 각도 · 불투명도는 Figma 의 `WebFooter` 에서 옮긴 값이다.
+바깥 주소는 앱과 같은 core 의 `constants/links.ts` 에서 가져오고 새 탭에서 연다. `안내` 칸의 `개발 노트` · `NOTICE` · `자주 묻는 질문` 은
+웹의 페이지로 가는 링크다(`features/settings.md` 의 `### 공지 · 개발 노트 · 자주 묻는 질문 페이지`). 단풍잎은 `accent` 색이고, 자리 · 크기 · 각도 · 불투명도는 Figma 의 `WebFooter` 에서 옮긴 값이다.
 좁은 폭은 링크 열을 로고 아래에 두 열(`안내` · `문의 · 버그 제보`, 그 아래 `앱 받기`)로 두고 저작권과 고지를 두 줄로 쌓는다. 중간 폭은
 넓은 폭과 같고, 한 줄에 들어가지 않으면 링크 열을 로고 아래로 내린다.
 
@@ -611,6 +615,7 @@ footer 는 로고와 소개 한 줄, `안내` · `문의 · 버그 제보` · `�
 | `apps/mobile/src/__tests__/require-cycle-policy.test.ts` | 배럴을 거친 순환 import |
 | `apps/mobile/src/__tests__/font-scaling-policy.test.ts` | `Text` · `TextInput` 직접 import 금지, SVG 글자의 배수 |
 | `apps/mobile/src/__tests__/typography-policy.test.ts` | 글자 크기 · 굵기가 표에 있는가, 임의 크기를 쓰지 않는가 |
+| `apps/web/src/__tests__/pill-weight-policy.test.ts` | 웹: 알약 버튼 · 배지 · 세그먼트에서 700 을 쓴 곳이 [글자 체계](./design-system/typography.md) 의 `배지의 두께` 에 있는 것뿐인가, 14 이하의 버튼 글자가 700 인 곳이 고른 메뉴 · 행 금액뿐인가, 체크 상자와 스위치 줄의 이름이 600 인가 |
 | `apps/mobile/src/__tests__/text-input-height-policy.test.ts` | 치는 칸의 높이 |
 | `apps/mobile/src/__tests__/sticky-policy.test.ts` | 고정 영역 금지 |
 | `apps/mobile/src/__tests__/page-header-title-row-policy.test.ts` | 제목 줄과 헤더 경계 |

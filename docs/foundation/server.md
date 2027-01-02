@@ -67,6 +67,7 @@
 | `POST /v1/sync/changed` | 없음 | `{ cursors }`. 받기와 같은 번호(넥슨 계정 줄 id 와 메이플 ID 해시마다의 변경 번호) | `{ changed, nextSeconds }`. 보낸 번호 뒤에 쓴 주인이 있는지와 다시 물을 때까지 쉴 초. `Cache-Control: no-store`. 신원을 찾지 않고 DB 를 읽지 않으며, 서버 메모리의 장부로 답한다([[ADR-575]] 결정 2) | 5초 |
 | `POST /v1/<기능>/<동작>` (손으로 적는 저장 마흔 가지) | 세션 또는 메이플 ID 해시 | `{ records: [{ table, action, row }] }`. 한 저장이 바꾼 기록 전부. 3,000건 · 1MB 까지 | 받으면 `{ results }` 에 기록마다 서버에 남은 줄의 id. 한 트랜잭션에 적어 하나라도 거절되면 아무것도 적지 않고 409 와 `{ code, recordId, reason }`. 그 경로가 받지 않는 표나 틀린 모양은 400. 저장만의 동시 상한(`MANUAL_SAVE_MAX_RUNS`)을 넘으면 자리를 5초까지 기다리고, 그래도 없으면 503 과 `Retry-After` | 10초, 답을 못 받으면 같은 본문으로 한 번 더 5초 |
 | `POST /v1/auth/nexon/login` | 없음 | `{ platform }` | `{ authorizeUrl, redeemKey }` | 15초 |
+| `GET /v1/auth/nexon/web?state=…` | 없음 | | 쿠키를 남기고 넥슨으로 302. 웹의 로그인 시작이 받은 `authorizeUrl` 이고, 웹의 탭이 이 주소로 옮겨 간다([[ADR-016]] 결정 16) | |
 | `POST /v1/auth/nexon/session` | 없음 | `{ redeemKey, receipt }` | `{ status: 'ok', session }` · `{ status: 'pending' }` · 404 | 15초 |
 | `DELETE /v1/auth/nexon/session` | 세션 | | | 15초 |
 | `POST /v1/friends/stream` | 세션 | `{ tasks: [{ kind, date?, ocid? }] }` | gzip NDJSON 줄. 상한을 넘으면 503 · 세션이 죽었으면 401 | 130초 |
@@ -181,6 +182,7 @@ nginx 가 디스크에서 내는 `/assets/` · `/ota/files/` 와 api 주소가 �
 구분선을 쓰지 않는다([[ADR-016]] 결정 13).
 드롭 시세는 `/drop-market` 에서 거래권마다 본다. 관리 화면은 줄마다 하루 작업이 남긴 그날 울타리와 비교해 잘못 적은 값을 뺀다.
 일일 기준가와 드롭 시세 지수 MASPI 는 하루 작업(KST 00:05)이 사람마다 하루 한 표로 계산해 남기고, 앱에 줄 응답을 만들어 저장한다.
+MASPI 에 드는 아이템과 무게(바스켓)는 달이 바뀐 첫날의 작업이 다시 정한다([[ADR-071]] 결정 10).
 앱은 `GET /v1/market/maspi` · `/v1/market/items?world=` · `/v1/market/items/{itemKey}?world=` 로 그 응답을 그대로 받는다(ETag · 304).
 처음 채우기는 2026-11-16 에 `node dist/cli/market-backfill.js` 로 한 번 했다([[ADR-071]]).
 왼쪽 메뉴는 공지 · FAQ · 게임데이터(보스 · 가계부 · 기타) · 로그 · 임시 기능으로 묶여 있고, 묶음마다 접고 펼 수 있다.

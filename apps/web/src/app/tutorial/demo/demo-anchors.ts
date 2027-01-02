@@ -18,8 +18,11 @@ const at = (selector: string): Find => (demo) => all(demo, selector)
 const button = (text: string | RegExp, selector = 'button'): Find => (demo) =>
   all(demo, selector).filter(({ textContent }) => (typeof text === 'string' ? textContent === text : text.test(textContent ?? '')))
 
-/** 좁은 폭의 데모에서만 다른 곳 */
-const narrow = (phone: Find, wide: Find): Find => (demo) => (demo.dataset.frame === 'phone' ? phone : wide)(demo)
+/** 폭 구간마다 다른 곳. 중간 폭은 따로 주지 않으면 넓은 폭과 같다 */
+const byFrame = (phone: Find, wide: Find, mid: Find = wide): Find => (demo) => {
+  const { frame } = demo.dataset
+  return (frame === 'phone' ? phone : frame === 'mid' ? mid : wide)(demo)
+}
 
 /** 찾은 것을 감싼 요소 */
 const around = (find: Find, selector: string): Find => (demo) => find(demo).map((element) => element?.closest(selector))
@@ -37,10 +40,17 @@ const profitRow = (bossKey: string): Find => (demo) =>
 const drawerGroup = (path: string): Find => (demo) =>
   all(demo, 'nav[aria-label="전체 메뉴"] > ul > li').filter((group) => group.querySelector(`a[href="${path}"]`) !== null)
 
-/** 위 메뉴 아래의 페이지 줄. 좁은 폭의 것이 같은 이름으로 뒤에 숨어 있다 */
+/** 위 메뉴 아래의 페이지 줄. 좁은 폭의 접는 줄(`foldedRow`)이 같은 이름으로 뒤에 숨어 있다 */
 const pageRow = (group: string): Find => (demo) => all(demo, `nav[aria-label="${group} 메뉴"]`).slice(0, 1)
+const foldedRow = (group: string): Find => (demo) => all(demo, `nav[aria-label="${group} 메뉴"]`).slice(1)
+
+/** 찾은 것 안의 인벤토리 페이지 링크 */
+const inventoryLinkIn = (find: Find): Find => (demo) => find(demo).map((row) => row?.querySelector('a[href="/inventory"]'))
 
 const openMenu = at('button[aria-label="메뉴 열기"]')
+
+/** 가계부의 떠 있는 ＋ */
+const floatingAdd = at('button[aria-label="기록 추가"]')
 
 const calculatorLink = 'a[href="/utility/boss-profit-calculator"]'
 
@@ -53,7 +63,7 @@ const FIND: Readonly<Partial<Record<TutorialAnchor, Find>>> = {
   'boss-manage-save': button('저장'),
   'party-size-plus': at('[role="dialog"] button[aria-label="하나 늘리기"]'),
   'party-size-apply': button('적용'),
-  'boss-profit-card': narrow(at(`button[aria-label="${KANG_EUNHO.name} 보스 수입"]`), at(`button[aria-label="${KANG_EUNHO.name} 보스 수입 보기"]`)),
+  'boss-profit-card': byFrame(at(`button[aria-label="${KANG_EUNHO.name} 보스 수입"]`), at(`button[aria-label="${KANG_EUNHO.name} 보스 수입 보기"]`)),
   'boss-profit-row': profitRow(DEMO_BOSS_KEY),
   'boss-profit-change': (demo) => profitRow(DEMO_BOSS_KEY)(demo).map((row) => row?.querySelector('[data-party-summary]')),
   'boss-profit-uncleared': profitRow(DEMO_UNCLEARED_KEY),
@@ -64,15 +74,15 @@ const FIND: Readonly<Partial<Record<TutorialAnchor, Find>>> = {
   'boss-profit-total': at('section[aria-label="총 수입"] > div:first-child'),
   'menu-open': openMenu,
   'menu-schedule': at('nav[aria-label="메뉴"] a[href="/appointments"]'),
-  'schedule-pages': narrow(drawerGroup('/appointments'), pageRow('스케줄러')),
-  'ledger-pages': narrow(drawerGroup('/profit'), pageRow('수입·지출')),
-  'utility-pages': narrow(drawerGroup('/utility'), pageRow('유틸리티')),
+  'schedule-pages': byFrame(drawerGroup('/appointments'), pageRow('스케줄러')),
+  'ledger-pages': byFrame(drawerGroup('/profit'), pageRow('수입·지출')),
+  'utility-pages': byFrame(drawerGroup('/utility'), pageRow('유틸리티')),
   'more-notices': (demo) => all(demo, `section[aria-label="${NOTICE_KIND_LABELS.app}"]`).map((column) => column.parentElement),
-  'more-guides': around(button(/^튜토리얼 다시 보기/), 'section'),
+  'more-guides': (demo) => all(demo, 'section[aria-label="튜토리얼 다시 보기"]').map((column) => column.parentElement),
   'more-settings': at('header a[aria-label="설정"]'),
-  'menu-utility': narrow(openMenu, at('nav[aria-label="메뉴"] a[href="/utility"]')),
-  'menu-calculator': narrow(at(`nav[aria-label="전체 메뉴"] ${calculatorLink}`), at(`nav[aria-label="유틸리티 메뉴"] ${calculatorLink}`)),
-  'menu-inventory': at('[data-inventory-toggle] button'),
+  'menu-utility': byFrame(openMenu, at('nav[aria-label="메뉴"] a[href="/utility"]')),
+  'menu-calculator': byFrame(at(`nav[aria-label="전체 메뉴"] ${calculatorLink}`), at(`nav[aria-label="유틸리티 메뉴"] ${calculatorLink}`)),
+  'menu-inventory': byFrame(inventoryLinkIn(foldedRow('수입·지출')), at('[data-inventory-toggle] button'), inventoryLinkIn(pageRow('수입·지출'))),
   'calculator-menu': at('button[aria-label="더 보기"]'),
   'calculator-import': button('스케줄러 데이터 가져오기'),
   'calculator-bosses': at(`section[aria-label="${KANG_EUNHO.name} 보스"]`),
@@ -105,7 +115,7 @@ const FIND: Readonly<Partial<Record<TutorialAnchor, Find>>> = {
   'hunt-sojae': (demo) => all(demo, '[role="dialog"] [role="group"][aria-label="소재"]').map((stepper) => stepper.parentElement),
   'hunt-total': (demo) => all(demo, '[role="dialog"] p').filter(({ textContent }) => textContent?.startsWith('획득 메소')).map((line) => line.parentElement),
   'hunt-fragment': (demo) => all(demo, 'input[aria-label="솔 에르다 조각"]').map((input) => input.closest('label')?.parentElement),
-  'cashbook-add': button('기록 추가'),
+  'cashbook-add': byFrame(floatingAdd, button('기록 추가'), floatingAdd),
   'cashbook-income': button(/^수입/, '[role="menuitem"]'),
   'cashbook-loot-sale': at('[data-cashbook-category="hunt_loot_sale"]'),
   'loot-price': around(at('input[aria-label="솔 에르다 조각 개당 가격"]'), 'label'),

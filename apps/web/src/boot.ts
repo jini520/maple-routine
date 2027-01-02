@@ -15,6 +15,7 @@ import { setManualSaveSync } from '@maple-routine/core/features/manual-save/sync
 import { nexonMaintenanceReporter } from '@maple-routine/core/features/nexon-maintenance/store'
 import { serverSyncForManualSave } from '@maple-routine/core/features/server-sync/manual-save-sync'
 import { showPendingCacheClearNotice } from '@maple-routine/core/features/settings/cache-data'
+import { startSettlementRecheck } from '@maple-routine/core/features/settlement/query'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import {
   setAdsPort,
@@ -162,5 +163,7 @@ export function bootWebOnce(): void {
   // 기록과 상관없는 페이지에서 미룬 대기실 묻기와 스케줄 회차를 다른 종류의 페이지로 옮겨 갈 때 하게 한다. 걸지 않으면 그 페이지로
   // 바로 연 사용자는 대기실을 거치지 않는다.
   startScreenKindRules()
+  // 자정 직후에 연 탭이 받은 `결산 아님` 을 다시 묻는다. 걸지 않으면 탭이 다시 보일 때까지 결산 띠가 서지 않는다.
+  startSettlementRecheck()
   startWebData()
 }

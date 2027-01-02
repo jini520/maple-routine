@@ -83,7 +83,7 @@ export function AmountPopover({
               type="button"
               tabIndex={-1}
               onClick={action.onPress}
-              className="flex h-6 items-center rounded-full bg-accent-soft px-2.5 text-11 font-bold text-accent-ink"
+              className="flex h-6 items-center rounded-full bg-accent-soft px-2.5 text-11 font-semibold text-accent-ink"
             >
               {action.label}
             </button>
@@ -107,7 +107,7 @@ export function AmountPopover({
               type="button"
               tabIndex={-1}
               onClick={() => onChip(chip)}
-              className="flex h-6 items-center rounded-full bg-field px-2 text-11 font-bold text-text-muted tabular-nums hover:text-text"
+              className="flex h-6 items-center rounded-full bg-field px-2 text-11 font-semibold text-text-muted tabular-nums hover:text-text"
             >
               {chip.label}
             </button>

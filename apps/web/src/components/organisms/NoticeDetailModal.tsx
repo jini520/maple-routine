@@ -3,7 +3,7 @@ import { noticeDisplayTitle } from '@maple-routine/core/features/notice/notice-d
 import type { Notice } from '@maple-routine/core/types/notice'
 
 import { detailBody, type DetailLookup } from '../../features/notices/notice-detail'
-import { NoticeBlocks } from '../molecules/NoticeBlocks'
+import { NoticeDetailBody } from '../molecules/NoticeDetailBody'
 import { WebModal } from './WebModal'
 
 /**
@@ -24,14 +24,11 @@ export function NoticeDetailModal({
   readonly onClose: () => void
 }) {
   const shown = lookup.status === 'found' ? lookup.notice : notice
-  const body = detailBody(notice.body, lookup)
   return (
     <WebModal title={noticeDisplayTitle(shown)} width={720} onClose={onClose}>
       <div className="flex flex-col gap-3">
         <p className="text-xs text-text-muted">{formatNoticeDate(shown.publishedAt)}</p>
-        {body.kind === 'blocks' ? <NoticeBlocks blocks={body.blocks} /> : null}
-        {body.kind === 'text' ? <p className="text-sm whitespace-pre-line text-text">{body.text}</p> : null}
-        {body.kind === 'message' ? <p className="py-14 text-center text-sm text-text-muted">{body.text}</p> : null}
+        <NoticeDetailBody body={detailBody(notice.body, lookup)} />
       </div>
     </WebModal>
   )

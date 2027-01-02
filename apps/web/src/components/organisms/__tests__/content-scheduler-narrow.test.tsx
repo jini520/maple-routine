@@ -1,13 +1,14 @@
 /**
  * @jest-environment jsdom
  */
-// 좁음 · 중간 폭의 웹 컨텐츠 스케줄러. 좁은 폭에서 판 대신 앱 화면의 짜임(제목 줄 아래 줄 · 초상화 레일 · 고른 캐릭터의 그림 줄)이 서는지,
-// `관리` 가 창 대신 연 관리 페이지와 그 뒤로 가기 · 확인 창, 중간 폭 판 머리의 자리, 지하 수로 · 무릉도장이 끝난 모양을 본다. 넓은 폭은
-// `content-scheduler.test.tsx` 가 본다.
+// 좁음 · 중간 폭의 웹 컨텐츠 스케줄러. 좁은 폭에서 판 대신 앱 화면의 짜임(제목 줄 아래 줄 · 초상화 레일 · 고른 캐릭터의 두 열 타일)이 서는지,
+// `관리` 가 창 대신 연 관리 페이지와 그 뒤로 가기 · 확인 창, 중간 폭 판 머리의 자리와 타일 폭, 자리가 바뀐 판이 그대로
+// 남는 것, 지하 수로 · 무릉도장이 끝난 모양을 본다. 넓은 폭은 `content-scheduler.test.tsx` 가 본다.
 import { characterContentList } from '@maple-routine/core/features/content-scheduler/content-lists'
 import { useContentSchedulerStore } from '@maple-routine/core/features/content-scheduler/store'
 import type { ContentCharacterView } from '@maple-routine/core/features/content-scheduler/views'
 import type { MapleIdOwners } from '@maple-routine/core/features/maple-id/owners'
+import { nexonMaintenanceReporter, resetNexonMaintenanceForTest } from '@maple-routine/core/features/nexon-maintenance/store'
 import { useTrackingModeStore } from '@maple-routine/core/features/tracking-mode/store'
 import { useCharacterSelectionStore } from '@maple-routine/core/features/character-selection/store'
 import { GUILD_UNDERGROUND_WATERWAY_KEY, MU_LUNG_DOJO_KEY } from '@maple-routine/core/lib/scheduler/content-kinds'
@@ -18,7 +19,6 @@ import { createRoot, type Root } from 'react-dom/client'
 import { ContentHost } from '../../../app/content/content-host'
 import type { FrameKind } from '../../../frame/frame-boot'
 import { FrameScope } from '../../../frame/use-frame'
-import { ScheduleRows } from '../../molecules/ScheduleTile'
 import { ContentSchedulerBody, type ContentCardView } from '../../templates/ContentSchedulerBody'
 import { ContentGroups } from '../ContentScheduleCard'
 
@@ -70,6 +70,7 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
   })
 
   beforeEach(() => {
+    resetNexonMaintenanceForTest()
     window.history.replaceState({ at: 'content' }, '', '/content')
     window.scrollTo = jest.fn()
     saved.length = 0
@@ -100,14 +101,15 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
   const show = (frame: FrameKind, element: ReactElement) => act(() => root.render(<FrameScope value={frame}>{element}</FrameScope>))
   const rail = (label = '캐릭터') => container.querySelector(`ul[aria-label="${label}"]`)
   const slots = (label = '캐릭터') => [...(rail(label)?.querySelectorAll<HTMLButtonElement>('button[aria-pressed]') ?? [])]
-  const rowNames = () => [...container.querySelectorAll('.h-14')].map((row) => row.textContent)
+  /** 한 줄에 둘씩 놓인 타일 */
+  const tiles = () => [...container.querySelectorAll('section > .grid-cols-2 > *')]
   const button = (label: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
   const buttonByText = (text: string) => [...container.querySelectorAll<HTMLButtonElement>('button')].find((candidate) => candidate.textContent === text)
   const dialogButton = (text: string) =>
     [...(container.querySelector('[role="dialog"]')?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find((candidate) => candidate.textContent === text)
   const nextPop = () => new Promise<void>((resolve) => window.addEventListener('popstate', () => resolve(), { once: true }))
 
-  it('좁은 폭은 판 대신 제목 줄 아래 줄의 관리 · 세그먼트, 초상화 레일, 고른 캐릭터 하나의 그림 줄이다', () => {
+  it('좁은 폭은 판 대신 제목 줄 아래 줄의 관리 · 세그먼트, 초상화 레일, 고른 캐릭터 하나의 두 열 타일이다', () => {
     show('phone', <ContentHost />)
 
     expect(container.querySelector('article')).toBeNull()
@@ -116,11 +118,11 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
     expect(below?.querySelector('[role="radiogroup"]')).not.toBeNull()
     expect(below?.contains(container.querySelector('h1'))).toBe(false)
     expect(slots().map((slot) => slot.getAttribute('aria-pressed'))).toEqual(['true', 'false'])
-    expect(rowNames()).toHaveLength(2)
+    expect(tiles()).toHaveLength(2)
 
     act(() => slots()[1].click())
     expect(slots().map((slot) => slot.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
-    expect(rowNames()).toHaveLength(1)
+    expect(tiles()).toHaveLength(1)
   })
 
   it('레일 칸의 링은 왼쪽 일일 · 오른쪽 주간이고, 공유 탭 레일은 링과 레벨이 없는 메이플 ID 칸이다', () => {
@@ -135,14 +137,27 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
     expect(rail('메이플 ID')?.querySelectorAll('[data-ring="empty"]')).toHaveLength(1)
   })
 
-  it('끝난 줄은 그림과 글자를 흐리고 오른쪽 끝에 `CLEAR` 를 단다', () => {
+  it('끝난 타일은 글자를 흐리고 `CLEAR` 를 단다', () => {
     show('phone', <ContentHost />)
-    const [done, open] = [...container.querySelectorAll('.h-14')]
+    const [done, open] = tiles()
 
     expect(done.querySelector('[aria-label="완료"]')?.textContent).toBe('CLEAR')
     expect(done.innerHTML).toContain('opacity-45')
     expect(open.querySelector('[aria-label="완료"]')).toBeNull()
     expect(open.innerHTML).not.toContain('opacity-45')
+  })
+
+  // 앱에서도 컨텐츠 관리에는 띠가 없고, 관리를 누르기 전 페이지에 이미 서 있다.
+  it('점검 띠는 스케줄러의 제목 위에 서고, 관리 페이지에는 없다', () => {
+    nexonMaintenanceReporter.maintenance('game', '/character/basic')
+    show('phone', <ContentHost />)
+    const strip = button('점검 안내 닫기')
+    expect(strip).not.toBeNull()
+    expect(strip!.compareDocumentPosition(container.querySelector('h1')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+
+    act(() => button('컨텐츠 관리')?.click())
+    expect(container.querySelector('h1')?.textContent).toBe('컨텐츠 관리')
+    expect(button('점검 안내 닫기')).toBeNull()
   })
 
   // 앱처럼 화면 하나다. 휴대폰의 뒤로 가기가 스케줄러를 떠나지 않게 방문 기록을 하나 더한다.
@@ -204,39 +219,85 @@ describe('좁음 · 중간 폭의 컨텐츠 스케줄러', () => {
     expect(slots().map((slot) => slot.getAttribute('aria-pressed'))).toEqual(['false', 'true'])
   })
 
-  it('중간 폭의 판 머리는 판 폭 752(창 폭 800)부터 왼쪽이고, 그보다 좁으면 판 위 한 줄이다', () => {
+  it('중간 폭의 판 머리는 판 폭 752(창 폭 800)부터 왼쪽이고, 그보다 좁으면 판 위 한 줄이다. 넓은 폭은 판이 넓어도 위다', () => {
     const cards: ContentCardView[] = [
       { key: 'a', head: { kind: 'character', name: '아델', level: 298, imageUrl: null, worldKey: null, unavailable: false }, body: { kind: 'pending' } },
     ]
     const page = () => <ContentSchedulerBody faq={null} caption="" tab="daily" onSelectTab={() => {}} state={{ kind: 'cards', cards }} onManage={() => {}} />
-    const boardAt = (width: number) => {
+    const boardAt = (frame: FrameKind, width: number) => {
       jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width } as DOMRect)
       act(() => root.render(null))
-      show('mid', page())
+      show(frame, page())
       return (container.querySelector('article')?.getAttribute('class') ?? '').split(' ')
     }
 
-    expect(boardAt(752)).not.toContain('flex-col')
-    expect(boardAt(751)).toContain('flex-col')
+    expect(boardAt('mid', 752)).not.toContain('flex-col')
+    expect(boardAt('mid', 751)).toContain('flex-col')
+    expect(boardAt('wide', 1200)).toContain('flex-col')
+  })
+
+  it('중간 폭의 타일은 136 이고, 한 줄에 다 들지 않으면 고르게 나눈다', () => {
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 772 } as DOMRect)
+    const list = characterContentList(
+      character('a', '아델', 298, ['cernium', 'arcs', 'odium', 'dowonkyung', 'arteria'].map((region) => quest(`daily_quest_${region}`, 0))),
+      'daily',
+      { manualItems: [], mode: 'auto', weeklyPeriodKey: '2026-12-17' },
+    )
+    const cards: ContentCardView[] = [
+      { key: 'a', head: { kind: 'character', name: '아델', level: 298, imageUrl: null, worldKey: null, unavailable: false }, body: { kind: 'list', list } },
+    ]
+    show('mid', <ContentSchedulerBody faq={null} caption="" tab="daily" onSelectTab={() => {}} state={{ kind: 'cards', cards: [...cards, { ...cards[0], key: 'b' }] }} />)
+
+    // 넓은 폭의 줄 나누기는 중간 폭에 걸리지 않는다. 판을 하나씩 쌓는다
+    for (const board of container.querySelectorAll<HTMLElement>('article')) expect(board.parentElement?.style.gridRow).toBe('')
+    const grid = container.querySelector<HTMLElement>('article section > .grid')
+    expect(grid?.children).toHaveLength(5)
+    expect(grid?.style.gridTemplateColumns).toBe('repeat(3, 136px)')
+  })
+
+  // 판이 새로 만들어지면 닫힌 관리 창이 초점을 돌려줄 버튼이 사라진다
+  it('탭이나 창 폭이 바뀌어 판의 자리가 달라져도 판은 그대로 남는다', () => {
+    const cardsOf = (counts: readonly number[]): ContentCardView[] =>
+      counts.map((count, index) => ({
+        key: `c${index}`,
+        head: { kind: 'character', name: `캐릭터 ${index}`, level: 298, imageUrl: null, worldKey: null, unavailable: false },
+        body: {
+          kind: 'list',
+          list: characterContentList(character(`c${index}`, `캐릭터 ${index}`, 298, Array.from({ length: count }, (_, item) => quest(`item_${item}`, 0))), 'daily', {
+            manualItems: [],
+            mode: 'auto',
+            weeklyPeriodKey: '2026-12-17',
+          }),
+        },
+      }))
+    const page = (counts: readonly number[]) => (
+      <ContentSchedulerBody faq={null} caption="" tab="daily" onSelectTab={() => {}} state={{ kind: 'cards', cards: cardsOf(counts) }} onManage={() => {}} />
+    )
+    const boards = () => [...container.querySelectorAll('article')]
+    const rows = () => boards().map((board) => board.parentElement?.style.gridRow)
+
+    show('wide', page([2, 4, 1]))
+    const before = boards()
+    expect(rows()).toEqual(['1 / span 1', '1 / span 1', '1 / span 1'])
+    show('wide', page([18, 2, 1]))
+    expect(rows()).toEqual(['1 / span 2', '1 / span 1', '2 / span 1'])
+    expect(boards().map((board) => before.indexOf(board))).toEqual([0, 1, 2])
+    show('mid', page([18, 2, 1]))
+    expect(boards().map((board) => before.indexOf(board))).toEqual([0, 1, 2])
   })
 
   // 점수와 층수는 상한이 없어 다 했다는 뜻의 흐림과 `CLEAR` 가 맞지 않는다. 그 주에 참여했으면 완료로 센다.
   it.each([
     ['지하 수로', GUILD_UNDERGROUND_WATERWAY_KEY, 2400],
     ['무릉도장', MU_LUNG_DOJO_KEY, 61],
-  ])('%s은(는) 끝나도 타일과 줄 모두 흐리지 않고 `CLEAR` 가 없으며, 묶음 완료 수에는 든다', (_, contentKey, value) => {
+  ])('%s은(는) 끝나도 어느 폭에서나 흐리지 않고 `CLEAR` 가 없으며, 묶음 완료 수에는 든다', (_, contentKey, value) => {
     const list = characterContentList(character('a', '아델', 298, [], [scored(contentKey, value)]), 'weekly', { manualItems: [], mode: 'auto', weeklyPeriodKey: '2026-12-17' })
     const group = list.groups.find((candidate) => candidate.items.some((item) => item.content.contentKey === contentKey))
     expect(group?.count?.completed).toBe(1)
 
-    for (const element of [
-      <ContentGroups key="tiles" list={list} />,
-      <ScheduleRows key="rows">
-        <ContentGroups list={list} />
-      </ScheduleRows>,
-    ]) {
+    for (const frame of ['wide', 'phone'] as const) {
       act(() => root.render(null))
-      show('wide', element)
+      show(frame, <ContentGroups list={list} />)
       expect(container.innerHTML).not.toMatch(/opacity-(45|20|\[)/)
       expect(container.querySelector('[aria-label="완료"]')).toBeNull()
       expect(container.textContent).toContain(String(value))

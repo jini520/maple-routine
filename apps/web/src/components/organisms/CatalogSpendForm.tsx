@@ -18,6 +18,7 @@ import { imageSrc } from '../../lib/image-ref'
 import { AmountFigure } from '../molecules/AmountFigure'
 import {
   AmountRow,
+  CharacterSelectRow,
   CountStepper,
   FieldCard,
   INPUT_ROW_CLASS,
@@ -26,7 +27,6 @@ import {
   RowLabel,
   SaveFooter,
   SegmentRow,
-  SelectRow,
   ownerSelectOptions,
   type CashbookCharacter,
 } from './CashbookFields'
@@ -160,9 +160,8 @@ export function CatalogSpendForm(props: {
         <>
           <div className="min-h-0 flex-1 overflow-y-auto px-[22px]">
             <FieldCard>
-              <SelectRow
-                label="캐릭터"
-                placeholder="캐릭터 선택"
+              <CharacterSelectRow
+                optionCount={props.characters.length + props.accounts.length}
                 options={ownerSelectOptions(props.characters, props.accounts)}
                 selected={form.owner}
                 onSelect={form.selectOwner}

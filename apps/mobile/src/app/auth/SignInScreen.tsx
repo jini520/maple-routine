@@ -34,7 +34,7 @@ import {
 import { useScreenNavigation } from '../../hooks/useScreenNavigation'
 import { Svg } from '../../lib/nativewind-interop'
 
-import { Text } from '../../components/atoms'
+import { Button, Text } from '../../components/atoms'
 import { ApiKeyLoginButton } from '../../components/molecules/ApiKeyLoginButton/ApiKeyLoginButton'
 import { NexonLoginButton } from '../../components/molecules/NexonLoginButton/NexonLoginButton'
 import { FaqButton } from '../../components/organisms/FaqSheet/FaqButton'
@@ -46,6 +46,7 @@ import { ApiKeyWarningModal } from './ApiKeyWarningModal'
 import { DataUtilLoginLink } from './DataUtilLoginLink'
 import { DevelopmentStageKeyModal } from './DevelopmentStageKeyModal'
 import { FirstSyncGuide } from '../server-sync/FirstSyncGuide'
+import { ContactModal } from '../settings/ContactModal'
 
 /** 이름 글자 크기. 잎 높이(117%)와 획 윤곽선(em 의 1000 분의 18)은 스플래시와 같아야 두 화면의 이름이 같은 글자로 보인다. */
 const NAME_PX = 34
@@ -99,6 +100,7 @@ export function SignInScreen(): React.JSX.Element {
   const [savedKey, setSavedKey] = useState<string | null>(null)
   const [warningOpen, setWarningOpen] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [contactOpen, setContactOpen] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -166,6 +168,12 @@ export function SignInScreen(): React.JSX.Element {
         <View className="absolute left-4 top-0">
           <FaqButton sheet={faq} variant="text" />
         </View>
+        {/* 로그인하지 못한 사람은 더보기를 열 수 없어 문의할 곳이 여기뿐이다. */}
+        <View className="absolute right-4 top-0">
+          <Button variant="text" onPress={() => setContactOpen(true)}>
+            문의 · 버그 제보
+          </Button>
+        </View>
         <View className="flex-1">
           <View className="flex-1 justify-center gap-8 px-2">
             <View className="items-center gap-16">
@@ -205,6 +213,7 @@ export function SignInScreen(): React.JSX.Element {
         </View>
       </EntryScroll>
 
+      {contactOpen && <ContactModal onClose={() => setContactOpen(false)} />}
       {warningOpen && (
         <ApiKeyWarningModal
           onClose={() => setWarningOpen(false)}

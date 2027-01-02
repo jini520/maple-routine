@@ -3,6 +3,8 @@ import { emptyNoticeText, NOTICE_KIND_LABELS, noticeDisplayTitle } from '@maple-
 import type { Notice, NoticeKind } from '@maple-routine/core/types/notice'
 
 import { latestNotices, NOTICE_FAILED_TEXT, type KindFeed, type NoticeFeed } from '../../features/notices/notice-feed'
+import { NOTICE_LIST_PATH } from '../../navigation/post-paths'
+import { NEWS_LINE_CLASS, NewsColumn, NewsLine } from '../molecules/NewsColumn'
 import { NoticeLink } from '../molecules/NoticeLink'
 
 /** 한 블록에 세 칸으로 놓는 글 분류. 차례가 곧 칸의 차례다 */
@@ -19,6 +21,8 @@ export interface LandingNoticesProps {
 
 /**
  * 비로그인 홈의 공지 블록. NOTICE · 공지 사항 · 업데이트를 한 줄에 세 칸으로 두고 칸마다 최근 글 세 줄까지 보인다.
+ *
+ * NOTICE 의 `전체` 는 NOTICE 페이지로 가는 링크이고, 넥슨 분류의 `전체` 는 목록 창을 연다. 넥슨 공지는 다른 사이트의 글이라 페이지로 내지 않는다.
  *
  * @example
  * <LandingNotices feed={feed} onOpenDetail={openDetail} onOpenList={openList} />
@@ -46,16 +50,14 @@ function NoticeColumn({
 }) {
   const label = NOTICE_KIND_LABELS[kind]
   return (
-    <section aria-label={label} aria-busy={feed.status === 'loading'} className="flex min-w-0 flex-col gap-[3px]">
-      <div className="flex items-center gap-1.5 pb-1.5">
-        <h2 className="text-base font-bold text-text">{label}</h2>
-        <span className="flex-1" />
-        <button type="button" onClick={() => onOpenList(kind)} className="text-xs font-bold text-accent-ink hover:underline">
-          전체
-        </button>
-      </div>
+    <NewsColumn
+      label={label}
+      busy={feed.status === 'loading'}
+      allHref={kind === 'app' ? NOTICE_LIST_PATH : undefined}
+      onOpenAll={kind === 'app' ? undefined : () => onOpenList(kind)}
+    >
       <ColumnBody label={label} feed={feed} onOpenDetail={onOpenDetail} />
-    </section>
+    </NewsColumn>
   )
 }
 
@@ -75,14 +77,8 @@ function ColumnBody({
   if (feed.notices.length === 0) return <p className="py-[7px] text-xs text-text-muted">{emptyNoticeText(label)}</p>
 
   return latestNotices(feed.notices, LANDING_NOTICE_LINES).map((notice) => (
-    <NoticeLink
-      key={notice.id}
-      notice={notice}
-      onOpenDetail={onOpenDetail}
-      className="group flex w-full items-center gap-2.5 rounded-xl py-[7px] text-xs"
-    >
-      <span className="min-w-0 flex-1 truncate text-text group-hover:text-accent-ink">{noticeDisplayTitle(notice)}</span>
-      <span className="shrink-0 text-text-muted">{formatNoticeDate(notice.publishedAt)}</span>
+    <NoticeLink key={notice.id} notice={notice} onOpenDetail={onOpenDetail} className={NEWS_LINE_CLASS}>
+      <NewsLine text={noticeDisplayTitle(notice)} date={formatNoticeDate(notice.publishedAt)} />
     </NoticeLink>
   ))
 }

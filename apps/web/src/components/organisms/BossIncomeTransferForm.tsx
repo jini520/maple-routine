@@ -11,13 +11,13 @@ import { useRef } from 'react'
 import { AmountFigure } from '../molecules/AmountFigure'
 import {
   AmountInput,
+  CharacterSelectRow,
   CheckLine,
   FeeFieldRow,
   FieldCard,
   INPUT_ROW_CLASS,
   RowLabel,
   SaveFooter,
-  SelectRow,
   characterSelectOptions,
   focusRowInput,
   type CashbookCharacter,
@@ -56,16 +56,16 @@ export function BossIncomeTransferForm(props: {
     <>
       <div className="min-h-0 flex-1 overflow-y-auto px-[22px]">
         <FieldCard>
-          <SelectRow
+          <CharacterSelectRow
             label="보내는 캐릭터"
-            placeholder="캐릭터 선택"
+            optionCount={props.characters.length}
             options={characterSelectOptions(props.characters)}
             selected={form.sender}
             onSelect={form.selectSender}
           />
-          <SelectRow
+          <CharacterSelectRow
             label="받는 캐릭터"
-            placeholder="캐릭터 선택"
+            optionCount={props.characters.length}
             options={characterSelectOptions(form.receivers)}
             selected={form.receiver}
             onSelect={form.setReceiver}

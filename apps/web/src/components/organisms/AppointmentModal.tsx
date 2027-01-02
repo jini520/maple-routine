@@ -1,7 +1,7 @@
 'use client'
 
 import { orderByCharacter } from '@maple-routine/core/features/party-appointments/boss-groups'
-import { isPicked, scheduledBossKeys, togglePick } from '@maple-routine/core/features/party-appointments/boss-picker'
+import { pickedDifficultyOf, scheduledBossKeys, togglePick } from '@maple-routine/core/features/party-appointments/boss-picker'
 import {
   canSave,
   dateInWeek,
@@ -162,7 +162,7 @@ export function AppointmentModal({
   /** 보스 추가 단계에서 고른 첫 보스의 난이도 캡슐을 연 채로 그리는가. 튜토리얼의 데모 화면이 준다 */
   readonly pickedOpened?: boolean
   /** 약속과 파티. 화면에 보이는 것 · 저장된 그대로 · 숨길 캐릭터 */
-  readonly party: Pick<PartyAppointments, 'appointments' | 'stored' | 'hidden'> & Parties
+  readonly party: Pick<PartyAppointments, 'appointments' | 'stored' | 'hidden'> & Pick<Parties, 'parties' | 'storedParties'>
   /** 보스 추가 단계의 캐릭터 · 보스 묶음 */
   readonly pickerSource: BossPickerSource
   /** 캐릭터 `ocid → 이름 · 얼굴 · 월드` */
@@ -370,7 +370,7 @@ export function AppointmentModal({
               { key: 'scheduler', label: '스케줄러', tiles: sections.scheduler },
               { key: 'all', label: '모든 보스', tiles: sections.all, onlyWithAll: true },
             ]}
-            isSelected={(tile) => isPicked(picked, pickerOcid, tile.bossKey)}
+            selectedDifficulty={(tile) => pickedDifficultyOf(picked, pickerOcid, tile.bossKey)}
             isRegistered={(tile) => registered.has(tile.bossKey)}
             page={page}
             onPressTile={(tile) => setPicked((current) => togglePick(current, pickerOcid, tile))}
@@ -448,7 +448,7 @@ export function AppointmentModal({
             className="flex items-center gap-2 self-start"
           >
             <CheckBox checked />
-            <span className="text-sm font-bold text-text">매주 시간 정하기</span>
+            <span className="text-sm font-semibold text-text">매주 시간 정하기</span>
           </button>
           {editableBand({ weekStart: linked.weekStart })}
           <AppointmentBossList readOnly bosses={draft.bosses} characters={characters} onChange={() => undefined} onAdd={() => undefined} />
@@ -488,7 +488,7 @@ export function AppointmentModal({
               className="flex items-center gap-2 self-start disabled:opacity-40"
             >
               <CheckBox checked={timeEachWeek} />
-              <span className="text-sm font-bold text-text">매주 시간 정하기</span>
+              <span className="text-sm font-semibold text-text">매주 시간 정하기</span>
             </button>
           ) : null}
           {editableBand({ disabled: timeEachWeek })}
@@ -521,7 +521,7 @@ export function AppointmentModal({
               className="flex items-center gap-2 self-start disabled:opacity-40"
             >
               <CheckBox checked={thisWeekOnly} />
-              <span className="text-sm font-bold text-text">이 주만 적용하기</span>
+              <span className="text-sm font-semibold text-text">이 주만 적용하기</span>
               <span className="text-xs text-text-muted tabular-nums">
                 {startDate.getUTCMonth() + 1}/{startDate.getUTCDate()} ({WEEKDAY_LABELS[startDate.getUTCDay()]})
               </span>

@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-// 좁음 · 중간 폭의 웹 파티 스케줄. 좁은 폭에서 제목 아래 줄로 내려간 단추, 회차 카드의 캐릭터 칸, 손으로 넘기는 보드, 창 대신 본문 자리에 서는
+// 좁음 · 중간 폭의 웹 파티 스케줄. 떠 있는 두 단추, 회차 카드의 캐릭터 칸, 손으로 넘기는 보드, 창 대신 본문 자리에 서는
 // 페이지와 그 뒤로 가기 · 바닥 고정 영역을 본다. 넓은 폭은 `party-schedule.test.tsx` 와 `party-time.test.tsx` 가 본다.
 import { occurrencesInWeek } from '@maple-routine/core/features/party-appointments/occurrences'
 import { weekTimeline } from '@maple-routine/core/features/party-appointments/timeline'
@@ -30,7 +30,7 @@ jest.mock('@maple-routine/core/features/party-appointments/query', () => ({
   usePartyAppointments: () => ({ appointments: mockAppointments, stored: mockAppointments, hidden: () => false, loaded: true }),
   useParties: () => {
     const parties = mockPartyStore((state) => state.parties)
-    return { parties, storedParties: parties }
+    return { parties, storedParties: parties, loaded: true }
   },
   savePartySchedule: (book: { parties: Party[] }) => mockWriteParties(book),
   removePartySchedule: (book: { parties: Party[] }) => mockWriteParties(book),
@@ -131,16 +131,24 @@ const PARTY_TIME = '파티 시간 정하기, 시간 미정 1개'
 const pressParty = () => act(async () => seen<HTMLButtonElement>('button').find((one) => one.textContent?.includes('시간 정하기'))!.click())
 
 describe('목록과 보드', () => {
-  // 폭 390 에서 넷을 한 줄에 두면 제목이 잘린다.
-  it('좁은 폭은 세그먼트 · 시간 미정 · ＋ 가 제목 아래 줄에 서고, 중간 폭은 제목 줄에 함께 선다', async () => {
-    const row = () => button('스케줄 추가').closest('.items-center:has([role="radiogroup"])')
-    await show('phone')
-    expect(row()?.contains(button(PARTY_TIME))).toBe(true)
-    expect(row()?.querySelector('h1')).toBeNull()
+  it('두 폭 모두 제목 줄에는 `목록 · 보드` 만 있고, ＋ 와 파티 시간 정하기가 떠 있다. 파티 시간 정하기가 위다', async () => {
+    for (const next of ['phone', 'mid'] as const) {
+      await show(next)
+      const line = seen('h1')[0]!.closest(':has([role="radiogroup"])')!
+      expect([PARTY_TIME, '스케줄 추가'].map((name) => line.contains(button(name)))).toEqual([false, false])
+      const floating = (name: string) => button(name).closest('[data-fab]')
+      expect(floating(PARTY_TIME)?.getAttribute('data-fab')).toBe('upper')
+      expect(floating(PARTY_TIME)?.textContent).toBe('1')
+      expect(floating('스케줄 추가')?.getAttribute('data-fab')).toBe('')
+    }
+  })
 
-    await show('mid')
-    expect(row()?.contains(button(PARTY_TIME))).toBe(true)
-    expect(row()?.querySelector('h1')).not.toBeNull()
+  it('떠 있는 ＋ 를 누르면 `매주 반복` · `한 번만` 이 펴지고, 고르면 스케줄을 적는 곳이 열린다', async () => {
+    await show('phone')
+    await press('스케줄 추가')
+    expect(seen('[role="menuitem"]').map((one) => one.textContent)).toEqual(['매주 반복고정 파티 등록', '한 번만일회성 파티 등록'])
+    await press('매주 반복고정 파티 등록')
+    expect(title()).toBe('반복 스케줄 추가')
   })
 
   it('회차 카드의 캐릭터 칸은 좁은 폭에서 반 폭에 드는 이웃끼리 둘씩 서고, 중간 폭은 240 열에 맞춘다', async () => {
@@ -184,7 +192,9 @@ describe('스케줄 페이지', () => {
 
     expect(dialog()).toBeNull()
     expect(title()).toBe('스케줄')
-    expect(seen('[aria-label="시간표"]')).toHaveLength(0)
+    expect(seen('[aria-label="시간표"], [data-fab]')).toHaveLength(0)
+    // 가려진 떠 있는 단추의 높이만큼 문서 끝에 여백을 두면, 바닥 고정 영역의 여백과 달라진다.
+    expect(container.querySelector('[data-fab]:not([data-page-covered] *)')).toBeNull()
     expect(button('수정').closest('[data-bottom-dock]')).not.toBeNull()
     expect(pageEntries()).toBe(1)
   })
@@ -293,8 +303,7 @@ describe('파티 시간 정하기 페이지', () => {
     expect(window.history.state).toEqual({ at: 'appointments' })
   })
 
-  // 마지막 파티를 지우면 두 페이지가 함께 닫힌다. 방문 기록을 하나만 걷으면 다음 뒤로 가기 한 번이 아무 일도 하지 않는다.
-  it('마지막 파티를 지우면 파티 스케줄로 돌아가고 더한 방문 기록이 남지 않는다', async () => {
+  it('마지막 파티를 지우면 파티 시간 정하기에 남아 빈 상태를 보이고, 뒤로 단추로 닫으면 더한 방문 기록이 남지 않는다', async () => {
     await show('phone')
     await press(PARTY_TIME)
     await pressParty()
@@ -303,7 +312,20 @@ describe('파티 시간 정하기 페이지', () => {
     await press('이번 주부터 삭제')
     await act(async () => new Promise<void>((resolve) => setTimeout(resolve, 50)))
 
+    expect(title()).toBe('파티 시간 정하기')
+    expect(container.textContent).toContain('매주 시간을 정하는 파티가 없어요')
+    expect(pageEntries()).toBe(1)
+
+    await pressAndRelease('뒤로')
     expect(title()).toBe('파티 스케줄')
     expect(window.history.state).toEqual({ at: 'appointments' })
+  })
+
+  it('등록한 파티가 없어도 버튼이 서고, 누르면 빈 상태의 창이 열린다', async () => {
+    mockPartyStore.setState({ parties: [] })
+    await show('mid')
+    await press('파티 시간 정하기')
+
+    expect(dialog()?.textContent).toContain('매주 시간을 정하는 파티가 없어요')
   })
 })

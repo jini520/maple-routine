@@ -291,6 +291,13 @@ describe('테마 상자', () => {
     expect(css).toContain('.canvas-page [data-frame-column]{min-height:0}')
   })
 
+  // 캔버스 문서에 여백이 들어가면 칸이 아니라 캔버스 화면 전체가 길어지고, 떠 있는 단추는 바닥글을 덮는다
+  it('떠 있는 단추의 끝 여백은 문서가 아니라 페이지 상자가 든다', () => {
+    expect(css).toContain('body{padding-bottom:0!important}')
+    expect(css).toMatch(/\.canvas-page:has\(\[data-fab\][^{]*\{padding-bottom:92px\}/)
+    expect(css).toMatch(/\.canvas-page:has\(\[data-fab=upper\][^{]*\{padding-bottom:160px\}/)
+  })
+
   // 칸 문서는 캔버스 화면만큼 높아서, `dvh` 로 센 창 높이(`82dvh`)가 화면 한 장이 아니라 캔버스 화면 높이에서 선다
   it('웹 화면 CSS 는 `dvh` 를 칸의 화면 높이(넓음 `VIEWPORT_HEIGHT`, 좁음 · 중간 `FRAME_SCREENS`)로 센다', () => {
     const declarations = [...css.matchAll(/\{([^{}]*)\}/g)].map((match) => match[1])
@@ -631,20 +638,21 @@ describe('Web/더보기', () => {
     return [...html.matchAll(/<button type="button" class="text-left [^"]*">(.*?)<\/button>/g)].map((match) => textOf(match[1]))
   }
 
-  // 더보기의 NOTICE 줄과 소식 전체 창은 한 공지 묶음을 그린다. 장면마다 공지를 따로 적으면 두 장면의 공지가 갈린다
-  it('더보기 맨 위의 NOTICE 세 줄은 소식 전체 · NOTICE 장면의 첫 세 줄과 같다', () => {
+  // 더보기의 NOTICE 줄과 NOTICE 페이지의 목록은 한 공지 묶음을 그린다. 장면마다 공지를 따로 적으면 두 장면의 공지가 갈린다
+  it('더보기 맨 위의 NOTICE 세 줄은 NOTICE 페이지 목록의 첫 세 줄과 같다', () => {
     const more = moreCell('더보기')
     const section = more.slice(more.indexOf(`aria-label="${NOTICE_KIND_LABELS.app}"`))
     const lines = noticeRows(section.slice(0, section.indexOf('</section>')))
-    const list = moreCell('소식 전체 · NOTICE')
-    const listed = noticeRows(list.slice(list.indexOf('role="dialog"')))
+    const list = moreCell('NOTICE')
+    const nav = list.slice(list.indexOf(`aria-label="${NOTICE_KIND_LABELS.app} 목록"`))
+    const listed = [...nav.slice(0, nav.indexOf('</nav>')).matchAll(/<a [^>]*>(.*?)<\/a>/g)].map((match) => textOf(match[1]))
 
     expect(listed.length).toBeGreaterThan(3)
     expect(lines).toEqual(listed.slice(0, 3))
   })
 
-  // 설정의 배지는 캐릭터 관리에서 고른 캐릭터 수다. 따로 적으면 배지와 목록의 수가 갈린다
-  it('설정의 캐릭터 관리 배지 수는 캐릭터 관리 장면의 선택된 캐릭터 줄 수와 같다', () => {
+  // 설정의 캐릭터 관리에는 그 창에서 고른 캐릭터 수가 있다. 따로 적으면 카드와 목록의 수가 갈린다
+  it('설정의 캐릭터 관리에 적은 수는 캐릭터 관리 장면의 선택된 캐릭터 줄 수와 같다', () => {
     const settings = textOf(moreCell('설정'))
     const manage = moreCell('캐릭터 관리')
     const selected = manage.slice(manage.indexOf('aria-label="선택된 캐릭터"')).match(/<li draggable="true"/g) ?? []

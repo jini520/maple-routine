@@ -2,10 +2,14 @@
  * 광고를 어느 페이지에 어떤 크기로 띄우는지. 여백 광고 수치는 1200 폭 본문(`PageFrame`) 기준이다.
  */
 import type { FrameKind } from '../../frame/frame-boot'
+import { POST_LIST_PATHS, POST_ROUTES } from '../../navigation/post-paths'
+import { matchesRoute } from '../../navigation/route-pattern'
 
 /**
  * 광고를 띄우는 페이지. 웹의 페이지마다 여기나 `AD_FREE_PATHS` 의 한쪽에 적는다. 적지 않은 주소에는 광고가 없어서, 없는 주소를 받는
  * 404 페이지(AdSense 가 오류 페이지의 광고를 금지한다)에도 광고가 나오지 않는다. `scripts/check-export.mjs` 의 `AD_PAGES` 와 같아야 한다.
+ *
+ * 공지 · 개발 노트 · 자주 묻는 질문의 글 주소는 라우트 모양(`[id]`)으로 적는다. 글마다 주소가 하나씩이다.
  */
 export const AD_PATHS: readonly string[] = [
   '/',
@@ -17,11 +21,14 @@ export const AD_PATHS: readonly string[] = [
   '/cashbook',
   '/cashbook/trades',
   '/stats',
+  '/inventory',
   '/settings',
   '/utility',
   '/utility/boss-profit-calculator',
   '/utility/item-split',
   '/utility/maspi',
+  ...POST_LIST_PATHS,
+  ...POST_ROUTES,
 ]
 
 /**
@@ -61,7 +68,7 @@ const MARGIN_AD_GAP = 24
 
 /** 이 페이지에 광고를 띄우는가 */
 export function showsAds(pathname: string): boolean {
-  return AD_PATHS.includes(pathname)
+  return AD_PATHS.some((route) => matchesRoute(route, pathname))
 }
 
 /** 이 페이지에 여백 광고를 띄우는가. 광고를 띄우는 페이지인지는 따로 본다 */

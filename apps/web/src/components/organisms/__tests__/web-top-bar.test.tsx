@@ -181,7 +181,7 @@ describe('로고', () => {
   })
 
   it('footer 의 로고도 같은 글자 패스를 그리고 `메이플 루틴` 으로 읽힌다', () => {
-    act(() => root.render(<WebFooter onOpenReleaseNotes={noop} />))
+    act(() => root.render(<WebFooter />))
 
     const logo = host.querySelector('[role="img"][aria-label="메이플 루틴"]')
 
@@ -190,19 +190,31 @@ describe('로고', () => {
 })
 
 describe('인벤토리', () => {
-  // 인벤토리는 오른쪽 아래에 떠 있는 가방 단추가 연다. 상단 바에는 여는 자리가 없다.
-  it('상단 바의 오른쪽에도 2차 메뉴에도 인벤토리 단추가 없다', () => {
+  // 구운 HTML 은 폭을 모른다. 자바스크립트로 가르면 첫 그림에 없는 칸이 한 번 보인다.
+  it('2차 메뉴의 인벤토리는 1024 미만에만 보이게 CSS 로 가르고, 나머지 칸은 늘 보인다', () => {
     render({ pathname: '/profit' })
 
-    expect(rightSide()).not.toContain('인벤토리')
-    // 첫 메뉴가 넓은 폭의 밑줄 메뉴이고, 둘째가 좁은 폭의 접는 줄이다.
-    expect([...(host.querySelector('nav[aria-label="수입·지출 메뉴"]')?.children ?? [])].map((each) => each.textContent)).toEqual([
-      '수입·지출',
-      '보스 수입',
-      '가계부',
-      '거래 내역',
-      '통계',
+    const shown = [...host.querySelectorAll('nav[aria-label="수입·지출 메뉴"] a')].map((link) => {
+      const classes = link.className.split(' ')
+      return [link.textContent, classes.includes('hidden') ? '숨김' : '보임', classes.includes('mid:flex')]
+    })
+    expect(shown).toEqual([
+      ['보스 수입', '보임', false],
+      ['가계부', '보임', false],
+      ['거래 내역', '보임', false],
+      ['통계', '보임', false],
+      ['인벤토리', '숨김', true],
     ])
+    expect(rightSide()).not.toContain('인벤토리')
+  })
+
+  it('좁은 폭의 접는 줄에는 다른 칸처럼 보인다', () => {
+    render({ pathname: '/inventory' })
+    const fold = host.querySelector<HTMLButtonElement>('nav button[aria-expanded]')!
+    expect(fold.textContent).toBe('수입·지출인벤토리')
+    act(() => fold.click())
+    const link = [...fold.closest('nav')!.querySelectorAll('a')].at(-1)!
+    expect([link.textContent, link.getAttribute('href'), link.className.includes('hidden')]).toEqual(['인벤토리', '/inventory', false])
   })
 })
 

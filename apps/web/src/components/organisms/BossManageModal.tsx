@@ -102,7 +102,7 @@ export function BossManageContent({ head, showAll, sections, openKey = null, not
           // 글자가 스위치 안이라 글자를 눌러도 켜고 꺼진다. 끄면 무엇이 걸러지는지 설명을 함께 적는다.
           <button type="button" role="switch" aria-checked={showAll.on} onClick={showAll.onToggle} className="flex shrink-0 items-center gap-2.5 text-right">
             <span className="flex flex-col items-end gap-0.5">
-              <span className="text-xs font-bold text-text">모든 보스 보기</span>
+              <span className="text-xs font-semibold text-text">모든 보스 보기</span>
               <span className="text-11 text-text-muted">끄면 스케줄러에 등록한 보스만 보여요</span>
             </span>
             <Switch on={showAll.on} size="md" />
@@ -116,7 +116,7 @@ export function BossManageContent({ head, showAll, sections, openKey = null, not
               <h3 className="flex min-h-5 items-center justify-between">
                 <span className="text-xs text-text">{section.label}</span>
                 {section.count === null ? null : (
-                  <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip font-bold text-accent-ink tabular-nums">{section.count}</span>
+                  <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-chip font-semibold text-accent-ink tabular-nums">{section.count}</span>
                 )}
               </h3>
               <div className={`grid gap-x-4 gap-y-2 ${oneColumn ? 'grid-cols-1' : 'grid-cols-2'}`}>

@@ -158,24 +158,24 @@ export function useSelectionDraft(trackedOcids: string[] | null): SelectionDraft
   useEffect(
     () =>
       useWorldLeapStore.subscribe((state, previous) => {
-        const resolved = state.resolved
-        if (resolved === null || resolved === previous.resolved) {
+        if (state.resolved === previous.resolved) {
           return
         }
-        // 지역 상수로 푼다. 속성으로 두면 `to === null` 로 좁힌 것이 아래 콜백 안에서 풀린다.
-        const { from, to } = resolved
-        setEditedOcids((current) => {
-          if (current === null || !current.includes(from)) {
-            return current
-          }
-          return to === null
-            ? current.filter((ocid) => ocid !== from)
-            : current.map((ocid) => (ocid === from ? to : ocid))
-        })
-        // 고른 대표도 함께 간다. 안 옮기면 `resolveRepresentative` 가 목록에 없는 값으로 읽어
-        // 사용자가 방금 찍은 별이 사라진다. 뺀 것이면 `null`(없음으로 고름)이 맞는 값이다. 안
-        // 골랐으면(`undefined`) 그대로 둔다.
-        setPickedRepresentative((current) => (current === from ? to : current))
+        for (const { from, to } of state.resolved) {
+          setEditedOcids((current) => {
+            if (current === null || !current.includes(from)) {
+              return current
+            }
+            // 옮겨간 캐릭터를 초안에 이미 더해 두었으면 옛 것만 뺀다. 바꾸면 같은 ocid 가 둘이 된다.
+            return to === null || current.includes(to)
+              ? current.filter((ocid) => ocid !== from)
+              : current.map((ocid) => (ocid === from ? to : ocid))
+          })
+          // 고른 대표도 함께 간다. 안 옮기면 `resolveRepresentative` 가 목록에 없는 값으로 읽어
+          // 사용자가 방금 찍은 별이 사라진다. 뺀 것이면 `null`(없음으로 고름)이 맞는 값이다. 안
+          // 골랐으면(`undefined`) 그대로 둔다.
+          setPickedRepresentative((current) => (current === from ? to : current))
+        }
       }),
     [],
   )

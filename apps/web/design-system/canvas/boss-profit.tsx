@@ -251,7 +251,7 @@ interface ProfitView {
   readonly selected: string
   readonly issues: Readonly<Record<string, CharacterIssue>>
   /** 카드 대신 서는 상태. 없으면 카드다 */
-  readonly status: 'no-characters' | 'loading' | 'failed' | 'no-kills' | null
+  readonly status: 'no-characters' | 'loading' | 'failed' | 'awaits-names' | 'no-kills' | null
   /** 이전 화살표가 잠기나. 기록 시작일이 든 기간에서 잠긴다 */
   readonly prevDisabled?: boolean
 }
@@ -376,6 +376,7 @@ function stateOf(view: ProfitView, phone: boolean): BossProfitBodyState {
   if (view.status === 'no-characters') return { kind: 'no-characters' }
   if (view.status === 'loading') return { kind: 'loading', message: `${periodName} 기록을 불러오고 있어요` }
   if (view.status === 'failed') return { kind: 'failed', onRetry: noop }
+  if (view.status === 'awaits-names') return { kind: 'awaits-names' }
   if (view.status === 'no-kills') return { kind: 'no-kills' }
   const { summary, crystals, cards, shown } = factsOf(view)
   return {
@@ -407,7 +408,7 @@ function stateOf(view: ProfitView, phone: boolean): BossProfitBodyState {
 }
 
 /**
- * 보스 수입 페이지 한 장. 머리 줄의 아이템 가격 입력 배지는 이 기간에 값을 매기지 않은 드롭 수다. 좁은 폭의 아이템 가격 입력은 본문 자리에 서는
+ * 보스 수입 페이지 한 장. 아이템 가격 입력 버튼의 배지는 이 기간에 값을 매기지 않은 드롭 수다. 좁은 폭의 아이템 가격 입력은 본문 자리에 서는
  * 페이지라, 배선처럼 `covered` 로 본문을 숨긴다
  */
 export function ProfitPage({
@@ -658,9 +659,9 @@ const START_MONTHLY: ProfitView = {
 export const page: CanvasPage = {
   name: 'Web/보스 수입',
   rows: [
-    [board('web-profit-page', '보스 수입 · 페이지', [pageScene('강은호 고름', 1312, WEEKLY), pageScene('진격캐넌 고름', 1312, { ...WEEKLY, selected: JINGYEOK_CANNON.ocid })])],
-    [board('web-profit-monthly', '보스 수입 · 월간', [pageScene('월간 · 강은호 고름', 1232, MONTHLY)])],
-    [board('web-profit-start', '보스 수입 · 월간 · 기록 시작일 11월 24일(화)', [pageScene('월간 · 앞의 두 주 기간 외', 1232, START_MONTHLY)])],
+    [board('web-profit-page', '보스 수입 · 페이지', [pageScene('강은호 고름', 1376, WEEKLY), pageScene('진격캐넌 고름', 1376, { ...WEEKLY, selected: JINGYEOK_CANNON.ocid })])],
+    [board('web-profit-monthly', '보스 수입 · 월간', [pageScene('월간 · 강은호 고름', 1296, MONTHLY)])],
+    [board('web-profit-start', '보스 수입 · 월간 · 기록 시작일 11월 24일(화)', [pageScene('월간 · 앞의 두 주 기간 외', 1296, START_MONTHLY)])],
     [
       board('web-profit-windows', '보스 수입 · 아이템 가격 입력 · 드롭 기록 창', [
         overlayScene('아이템 가격 입력 · 머리 줄의 버튼을 누르면', PRICES()),
@@ -685,24 +686,25 @@ export const page: CanvasPage = {
     ],
     [
       board('web-profit-states', '보스 수입 · 빈 상태 · 불러오는 중 · 동기화 실패', [
-        pageScene('추적 중인 캐릭터가 없을 때', 731, { ...WEEKLY, status: 'no-characters' }),
-        pageScene('이 기간에 처치한 보스가 없을 때', 750, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'no-kills' }),
-        pageScene('이 기간을 불러오지 못했을 때', 750, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'failed' }),
-        pageScene('이 기간을 처음 읽는 동안', 775, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'loading' }),
-        pageScene('세나 동기화 실패', 1312, CARD_STATES),
+        pageScene('추적 중인 캐릭터가 없을 때', 795, { ...WEEKLY, status: 'no-characters' }),
+        pageScene('이 기간에 처치한 보스가 없을 때', 814, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'no-kills' }),
+        pageScene('넥슨 점검 중이라 캐릭터 이름을 하나도 모를 때', 814, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'awaits-names' }),
+        pageScene('이 기간을 불러오지 못했을 때', 814, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'failed' }),
+        pageScene('이 기간을 처음 읽는 동안', 839, { ...WEEKLY, rows: [], dropsByRowKey: {}, status: 'loading' }),
+        pageScene('세나 동기화 실패', 1376, CARD_STATES),
       ]),
     ],
     [board('web-profit-issue', '보스 수입 · 부품 · 캐릭터 문제 설명', [issueScene('unavailable', '조회 불가'), issueScene('failed', '동기화 실패')], ['light'])],
     [
       board('web-profit-phone', '보스 수입 · 좁은 폭', [
-        narrowScene('phone', '주간 · 강은호 카드를 펼친 뒤', (theme) => <ProfitPage theme={theme} view={WEEKLY} />, { height: 2325 }),
-        narrowScene('phone', '월간 · 강은호 카드를 펼친 뒤', (theme) => <ProfitPage theme={theme} view={MONTHLY} />, { height: 1909 }),
-        pricePage('아이템 가격 입력 페이지 · 머리 줄의 버튼을 누르면', 1277),
+        narrowScene('phone', '주간 · 강은호 카드를 펼친 뒤', (theme) => <ProfitPage theme={theme} view={WEEKLY} />, { height: 2436 }),
+        narrowScene('phone', '월간 · 강은호 카드를 펼친 뒤', (theme) => <ProfitPage theme={theme} view={MONTHLY} />, { height: 1930 }),
+        pricePage('아이템 가격 입력 페이지 · 떠 있는 단추를 누르면', 1341),
         pricePage('아이템 가격 입력 · 페이지 위에 뜨는 가격 단계 창', FRAME_SCREENS.phone.height, PRICE_STEPS),
       ]),
       board('web-profit-mid', '보스 수입 · 중간 폭', [
-        narrowScene('mid', '주간 · 강은호 고름', (theme) => <ProfitPage theme={theme} view={WEEKLY} />, { height: 1856 }),
-        narrowScene('mid', '월간 · 강은호 고름', (theme) => <ProfitPage theme={theme} view={MONTHLY} />, { height: 1346 }),
+        narrowScene('mid', '주간 · 강은호 고름', (theme) => <ProfitPage theme={theme} view={WEEKLY} />, { height: 2012 }),
+        narrowScene('mid', '월간 · 강은호 고름', (theme) => <ProfitPage theme={theme} view={MONTHLY} />, { height: 1410 }),
       ]),
     ],
   ],
