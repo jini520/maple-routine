@@ -188,7 +188,7 @@
     "organisms/NextPartyWidget": "40e2febb956931c0",
     "organisms/NoticeDetailModal": "fb5e8cb214da950e",
     "organisms/NoticeListModal": "d6d4e3e3c9f75678",
-    "organisms/NoticeModal": "1e14ce7954454ebf",
+    "organisms/NoticeModal": "5e30fbecc0e289b4",
     "organisms/OccurrenceCard": "206b04fca122de96",
     "organisms/OnboardingWindow": "0ac50a090f80bd36",
     "organisms/PageTitleRow": "03772980e4433983",
@@ -240,6 +240,7 @@
     "organisms/WebTopBar": "9e6fdeddd84a9825",
     "organisms/WeeklyIncomeWidget": "5c1dca2782d1544c",
     "organisms/WorldCrystalPopover": "fafefb74b0be1c9a",
+    "organisms/WorldLeapNoticeModal": "60c978fb471d560e",
     "templates/AppSettingsBody": "e9b88ceb68e35aef",
     "templates/BossManageBody": "abe5b5dbb8bed81d",
     "templates/BossProfitBody": "3feacd887e6c3302",
@@ -261,25 +262,25 @@
   },
   "screens": {
     "Canvas": {
-      "hash": "618d016ad9491c77"
+      "hash": "48aba99a77e4f062"
     },
     "Web/비로그인": {
       "hash": "11180abb02d114a3"
     },
     "Web/진입": {
-      "hash": "2d0d51bca60a15a2"
+      "hash": "a476246d824b30d7"
     },
     "Web/today": {
       "hash": "d665941c43f1dfb4"
     },
     "Web/파티 스케줄": {
-      "hash": "928a375cd29beeaf"
+      "hash": "781d341e96e8c4a8"
     },
     "Web/컨텐츠 스케줄러": {
-      "hash": "45c49d1c291acc1f"
+      "hash": "7ba5a6995311eb5b"
     },
     "Web/보스 스케줄러": {
-      "hash": "b22cb2ff9f038353"
+      "hash": "52c9aee5ac74f296"
     },
     "Web/보스 수입": {
       "hash": "5cd3cd32508bffe5"
@@ -294,22 +295,22 @@
       "hash": "eceaf3c4d0d65e5d"
     },
     "Web/인벤토리": {
-      "hash": "8656906befd5318d"
+      "hash": "a28246e891c50724"
     },
     "Web/더보기": {
-      "hash": "705126affbe99e9d"
+      "hash": "eeaf37962729f0e3"
     },
     "Web/유틸리티": {
-      "hash": "a24d64a1a3551312"
+      "hash": "965e1c0a2456e371"
     },
     "Web/없는 주소": {
       "hash": "56536319aa0dc957"
     },
     "Web/튜토리얼": {
-      "hash": "d6fbaf37a20b1890"
+      "hash": "697cadf740eebc76"
     },
     "Web/Modal": {
-      "hash": "d6ed3f5be0a9245b"
+      "hash": "15fe25116ded9f21"
     }
   }
 }
