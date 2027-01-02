@@ -6,7 +6,7 @@ const noop = () => undefined
 
 export const cards = {
   WorldLeapNoticeModal: {
-    height: 440,
+    height: 480,
     render: () => (
       <WorldLeapNoticeModal
         notices={[KANG_EUNHO, ADELE].map((who) => ({
